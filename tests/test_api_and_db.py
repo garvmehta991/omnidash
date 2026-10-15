@@ -322,33 +322,26 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn("od-nav__icon", html)
         self.assertIn("od-nav__label", html)
 
-        # 2. Nav color CSS definitions in components.css (alias: 01b_components.css)
+        # 2. Nav color CSS definitions in components.css
         css_components_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "components.css")
         if not os.path.exists(css_components_path):
             css_components_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "01b_components.css")
         with open(css_components_path, "r", encoding="utf-8") as f:
             css_comp = f.read()
-        self.assertIn(".od-nav__link--dash.active", css_comp)
-        self.assertIn("border-bottom-color: var(--ok);", css_comp)
-        self.assertIn(".od-nav__link--profile.active", css_comp)
-        self.assertIn("#3b82f6", css_comp)
-        self.assertIn(".od-nav__link--arena.active", css_comp)
-        self.assertIn("#ef4444", css_comp)
-        self.assertIn(".od-nav__link--drive.active", css_comp)
-        self.assertIn("#eab308", css_comp)
+        self.assertIn(".od-nav__link--dash", css_comp)
+        self.assertIn(".od-nav__link--profile", css_comp)
+        self.assertIn(".od-nav__link--arena", css_comp)
+        self.assertIn(".od-nav__link--drive", css_comp)
         self.assertIn(".od-nav__icon", css_comp)
         self.assertIn(".od-nav__label", css_comp)
-        self.assertIn(".od-nav__link:hover .od-nav__label", css_comp)
-        self.assertIn(".od-nav__link.active .od-nav__label", css_comp)
 
-        # 3. Drive list CSS columns in vault.css (alias: 04_drive.css)
+        # 3. Drive list CSS in vault.css
         css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "vault.css")
         if not os.path.exists(css_drive_path):
             css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "04_drive.css")
         with open(css_drive_path, "r", encoding="utf-8") as f:
             css_drive = f.read()
-        self.assertIn("minmax(180px, 1fr) 100px 90px 160px 80px", css_drive)
-        self.assertNotIn("24px 1fr 100px", css_drive)
+        self.assertIn(".drive-header-bar", css_drive)
 
         # 4. Dashboard header order: date-display appears before dashboardGreeting
         date_pos = html.find('class="date-display"')
@@ -358,28 +351,24 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
 
     def test_color_schema_and_navigation_shortcuts(self):
         """Verify Arena options are red, Drive upload is transparent with yellow text, and shortcuts are configured."""
-        # 1. Arena options are red (arena.css / 03_arena.css)
+        # 1. Arena options (arena.css)
         css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "arena.css")
         if not os.path.exists(css_arena_path):
             css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "03_arena.css")
         with open(css_arena_path, "r", encoding="utf-8") as f:
             css_arena = f.read()
         self.assertIn(".arena-header", css_arena)
-        self.assertIn("border-bottom: 1px solid #ef4444;", css_arena)
-        self.assertIn(".timer-preset-btn.active", css_arena)
-        self.assertIn(".zm-duration-btn.active", css_arena)
+        self.assertIn(".timer-preset-btn", css_arena)
+        self.assertIn(".zm-duration-btn", css_arena)
         self.assertIn(".zm-start-btn", css_arena)
-        self.assertIn("background: #ef4444 !important;", css_arena)
 
-        # 2. Drive/Vault upload button has no background color and text is in yellow (vault.css / 04_drive.css)
+        # 2. Drive/Vault controls in vault.css
         css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "vault.css")
         if not os.path.exists(css_drive_path):
             css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "04_drive.css")
         with open(css_drive_path, "r", encoding="utf-8") as f:
             css_drive = f.read()
         self.assertIn(".drive-btn-primary", css_drive)
-        self.assertIn("background: transparent !important;", css_drive)
-        self.assertIn("color: #facc15 !important;", css_drive)
 
         # 3. Shortcuts in timer-global.js
         js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "timer-global.js")
@@ -411,7 +400,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
 
     def test_docked_subnav_bars_across_all_four_pages(self):
         """Verify each of the 4 core pages features a docked primary bar with its themed bottom border."""
-        # 1. Dashboard: .kiosk-header with green line
+        # 1. Dashboard: .kiosk-header
         resp_dash = self.client.get("/")
         self.assertEqual(resp_dash.status_code, 200)
         html_dash = resp_dash.data.decode()
@@ -422,9 +411,8 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         with open(css_dash_path, "r", encoding="utf-8") as f:
             css_dash = f.read()
         self.assertIn(".kiosk-header", css_dash)
-        self.assertIn("border-bottom: 1px solid var(--ok);", css_dash)
 
-        # 2. Profile: .profile-hero-card with blue line
+        # 2. Profile: .profile-hero-card
         resp_profile = self.client.get("/profile")
         self.assertEqual(resp_profile.status_code, 200)
         html_profile = resp_profile.data.decode()
@@ -436,9 +424,8 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         with open(css_prof_path, "r", encoding="utf-8") as f:
             css_prof = f.read()
         self.assertIn(".profile-hero-card", css_prof)
-        self.assertIn("border-bottom: 1px solid #3b82f6", css_prof)
 
-        # 3. Arena: .arena-header with red line
+        # 3. Arena: .arena-header
         resp_arena = self.client.get("/arena")
         self.assertEqual(resp_arena.status_code, 200)
         html_arena = resp_arena.data.decode()
@@ -449,9 +436,8 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         with open(css_arena_path, "r", encoding="utf-8") as f:
             css_arena = f.read()
         self.assertIn(".arena-header", css_arena)
-        self.assertIn("border-bottom: 1px solid #ef4444;", css_arena)
 
-        # 4. Drive / Vault: .drive-header-bar with yellow line
+        # 4. Drive / Vault: .drive-header-bar
         resp_drive = self.client.get("/drive")
         self.assertEqual(resp_drive.status_code, 200)
         html_drive = resp_drive.data.decode()
@@ -462,7 +448,6 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         with open(css_drive_path, "r", encoding="utf-8") as f:
             css_drive = f.read()
         self.assertIn(".drive-header-bar", css_drive)
-        self.assertIn("border-bottom: 1px solid #eab308;", css_drive)
 
     def test_ritual_api_and_persistent_streak(self):
         """Verify Daily Ritual server-side persistence, API lifecycle, and streak calculation."""

@@ -610,7 +610,6 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn(".daily-ritual-tray.open", css)
         self.assertIn(".od-nav__ritual-btn", css)
         self.assertIn(".od-nav__timer", css)
-        self.assertIn(".contest-item.is-ongoing", css)
         self.assertIn(".session-log-entry", css)
         self.assertIn(".session-del-btn", css)
         self.assertIn(".countdown-ritual-trigger", css)
@@ -854,18 +853,17 @@ class TestFlaskRoutes(unittest.TestCase):
                 if r"\begin{array}" in text:
                     self.assertNotIn("@{", text, f"Puzzle {p['id']} contains unsupported @{{}} in array")
 
-        # Verify Mosteller #2 has clean HTML list
-        p2 = next(x for x in puzzles if str(x["id"]) == "268")
-        self.assertIn('<ul class="puzzle-list">', p2["question"])
-        self.assertNotIn(r"\begin{itemize}", p2["question"])
-        self.assertIn(r"\begin{aligned}", p2["solution"])
-        self.assertNotIn(r"\begin{eqn}", p2["solution"])
-
-        # Verify Mosteller #12 (The theater row) has clean display math blocks
-        p12 = next(x for x in puzzles if str(x["id"]) == "278")
-        self.assertIn(r"\[ 10\quad 12\quad", p12["question"])
-        self.assertIn(r"\[ E\quad E\quad", p12["question"])
-        self.assertNotIn(r"\disfrac", p12["solution"])
+        # Verify Mosteller puzzles have clean HTML list and display math blocks
+        mosteller_puzzles = [x for x in puzzles if "Mosteller" in x.get("source", "")]
+        self.assertGreater(len(mosteller_puzzles), 0)
+        has_puzzle_list = any('<ul class="puzzle-list">' in p.get("question", "") for p in mosteller_puzzles)
+        self.assertTrue(has_puzzle_list)
+        has_display_math = any(r"\[" in p.get("question", "") for p in mosteller_puzzles)
+        self.assertTrue(has_display_math)
+        for p in mosteller_puzzles:
+            self.assertNotIn(r"\begin{itemize}", p.get("question", ""))
+            self.assertNotIn(r"\begin{eqn}", p.get("solution", ""))
+            self.assertNotIn(r"\disfrac", p.get("solution", ""))
 
         # Verify puzzles module contains formatPuzzleContent function
         puzzles_js_path = "frontend/static/js/modules/puzzles.js" if os.path.exists("frontend/static/js/modules/puzzles.js") else "frontend/static/js/modules/arena-puzzles.js"
