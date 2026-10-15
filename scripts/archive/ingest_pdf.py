@@ -12,7 +12,8 @@ import re
 import subprocess
 
 BOOKS_DIR = "/home/insan/quant_books"
-PUZZLES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quant_puzzles.json")
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PUZZLES_FILE = os.path.join(PROJECT_ROOT, "data", "seed", "quant_puzzles.json")
 
 
 def load_existing_puzzles():

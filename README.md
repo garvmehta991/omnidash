@@ -52,7 +52,7 @@
 | **Push Notifications** | ntfy (Self-hosted or ntfy.sh) | Non-blocking daemon dispatcher for <24h deadlines, upcoming contests, and CF solves |
 | **Test Automation** | pytest 8.3+, unittest | 68 automated unit and integration tests covering routes, APIs, database, and design tokens |
 | **Client Presentation** | Semantic HTML5, Jinja2, PWA | Server-side rendered views, Service Worker shell, standalone manifest |
-| **Typography & Assets**| 100% Self-Hosted WOFF2 | Zero external CDN or Google Fonts calls; local JetBrains Mono, Share Tech Mono, Orbitron, and VT323 |
+| **Typography & Assets**| 100% Self-Hosted WOFF2 | Zero external CDN or Google Fonts calls; local JetBrains Mono, Share Tech Mono, and VT323 |
 | **Modular CSS** | Vanilla CSS3 (Tokens & BEM) | Mission-control terminal kiosk instrument panel (warm near-black `#0a0c0a` canvas, JetBrains Mono tabular readouts, strict semantic signal colors, single interaction accent `#2ea043`, sharp 3px corners, zero drop shadows) |
 | **Client Logic** | Vanilla ES6+ JavaScript | Decoupled controllers: timer sync, Zetamac engine, typing validator, puzzle viewer, vault explorer, command palette |
 | **Math Typesetting** | KaTeX 0.16.9 (Vendored) | 100% offline self-hosted LaTeX math engine with 19 WOFF2 fonts for quant puzzles |
@@ -167,8 +167,10 @@ omnidash/
 │
 ├── scripts/                           # Maintenance & Ingestion Scripts
 │   ├── launch_kiosk.sh                # Kiosk browser launch script polling /healthz
-│   ├── ingest_quant_puzzles.py        # Quant puzzle scraper and JSON sanitizer
-│   └── ingest_pdf.py                  # Syllabus and PDF document text extractor
+│   └── archive/                       # Archived one-off migration and scraper utilities
+│       ├── ingest_quant_puzzles.py    # Quant puzzle scraper and JSON sanitizer
+│       ├── ingest_pdf.py              # Syllabus and PDF document text extractor
+│       └── migrate_data_layout.py     # Legacy data-layout migration tool
 │
 ├── tests/                             # Automated Test Suites (61 Tests, 100% Passing)
 │   ├── conftest.py                    # Isolated test environment fixtures

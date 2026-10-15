@@ -13,7 +13,8 @@ import os
 import re
 import urllib.request
 
-DEST_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "quant_puzzles.json")
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+DEST_FILE = os.path.join(PROJECT_ROOT, "data", "seed", "quant_puzzles.json")
 
 def clean_latex(text):
     if not text:

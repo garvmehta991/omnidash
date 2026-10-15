@@ -455,10 +455,10 @@
 - [`docs/setup_scripts/setup_obsidian_livesync.sh`](file:///home/insan/omnidash/docs/setup_scripts/setup_obsidian_livesync.sh)  
   **Role**: Automation script for local Apache CouchDB synchronization with Obsidian mobile.
 
-- [`scripts/ingest_quant_puzzles.py`](file:///home/insan/omnidash/scripts/ingest_quant_puzzles.py)  
+- [`scripts/archive/ingest_quant_puzzles.py`](file:///home/insan/omnidash/scripts/archive/ingest_quant_puzzles.py)  
   **Role**: Data extraction and sanitization utility for ingesting quant interview problem sets into JSON.
 
-- [`scripts/ingest_pdf.py`](file:///home/insan/omnidash/scripts/ingest_pdf.py)  
+- [`scripts/archive/ingest_pdf.py`](file:///home/insan/omnidash/scripts/archive/ingest_pdf.py)  
   **Role**: PDF text extraction and syllabus ingestion helper.
 
 - [`scripts/launch_kiosk.sh`](file:///home/insan/omnidash/scripts/launch_kiosk.sh)  

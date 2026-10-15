@@ -14,12 +14,12 @@ import requests
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
 
-from backend.core.config import DATA_DIR
+from backend.core.config import settings
 from backend.core.timeutil import IST, format_duration
 from backend.core.io import atomic_write_json, safe_read_json
 
 logger = logging.getLogger("omnidash.contests")
-CONTESTS_CACHE_FILE = os.path.join(DATA_DIR, "contests_cache.json")
+CONTESTS_CACHE_FILE = settings.CONTESTS_CACHE_FILE
 
 contest_lock = threading.Lock()
 _worker_started = False
