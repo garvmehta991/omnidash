@@ -7,11 +7,21 @@ Wants=network-online.target
 Type=simple
 User=insan
 WorkingDirectory=/home/insan/omnidash
-ExecStart=/home/insan/omnidash/venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
-Restart=always
-RestartSec=5
+EnvironmentFile=-/home/insan/omnidash/.env
 Environment=PYTHONUNBUFFERED=1
 Environment=PORT=5000
+ExecStart=/home/insan/omnidash/venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Security & Sandboxing Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/insan/omnidash/data /home/insan/omnidash/user_vault
 
 [Install]
 WantedBy=multi-user.target

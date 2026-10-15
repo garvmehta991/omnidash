@@ -23,7 +23,8 @@ pages_bp = Blueprint('pages', __name__)
 
 @pages_bp.app_template_filter("format_due")
 def format_due(value: str) -> str:
-    if not value: return ""
+    if not value:
+        return ""
     try:
         d = datetime.fromisoformat(value)
         return d.strftime("%d %b • %I:%M %p")

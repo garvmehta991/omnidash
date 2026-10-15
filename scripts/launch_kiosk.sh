@@ -7,7 +7,7 @@ TIMEOUT=30
 ELAPSED=0
 
 while [ $ELAPSED -lt $TIMEOUT ]; do
-    HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/api/v1/status 2>/dev/null || true)
+    HTTP_CODE=$(curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:5000/healthz 2>/dev/null || true)
     if [ "$HTTP_CODE" = "200" ]; then
         break
     fi

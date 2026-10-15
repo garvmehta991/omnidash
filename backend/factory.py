@@ -119,6 +119,10 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(api_bp, name="api_v1", url_prefix="/api/v1")
 
+    @app.route("/healthz")
+    def healthz():
+        return jsonify({"status": "ok", "service": "omnidash"}), 200
+
     # NOTE: Background watchers (CF and Contests) are intentionally NOT started
     # inside create_app() to keep create_app() import-safe and prevent duplicate
     # threads under Gunicorn master preloading. They are managed explicitly via

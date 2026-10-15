@@ -3,6 +3,12 @@ import os
 from datetime import timezone, timedelta
 from werkzeug.security import generate_password_hash
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
+
 # Root directory of the project (omnidash)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -87,7 +93,7 @@ class Settings:
     if not _admin_pw:
         if os.environ.get("FLASK_ENV") == "production" or os.environ.get("OMNIDASH_ENV") == "production":
             raise RuntimeError("OMNIDASH_ADMIN_PASSWORD environment variable must be set in production")
-        _admin_pw = "quant2027"
+        _admin_pw = "dev-insecure-admin-pass"
 
     ADMIN_PASSWORD = _admin_pw
     ADMIN_PASSWORD_HASH = generate_password_hash(_admin_pw)

@@ -25,7 +25,7 @@ def _atomic_json_dump(filepath: str, data: Any) -> bool:
 
 def load_config() -> Dict[str, Any]:
     """Loads system configuration with environment variable fallbacks."""
-    default_config = {
+    default_config: Dict[str, Any] = {
         "clist_username": os.environ.get("CLIST_USERNAME", ""),
         "clist_api_key": os.environ.get("CLIST_API_KEY", ""),
         "cf_handle": os.environ.get("CF_HANDLE", "garvmehta991"),
@@ -54,7 +54,9 @@ def load_config() -> Dict[str, Any]:
                     user_cfg = json.load(f)
                     for k, v in user_cfg.items():
                         if k == "handles" and isinstance(v, dict):
-                            default_config["handles"].update(v)
+                            handles = default_config.get("handles")
+                            if isinstance(handles, dict):
+                                handles.update(v)
                         elif v is not None:
                             default_config[k] = v
             except Exception as e:

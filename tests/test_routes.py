@@ -83,7 +83,7 @@ class TestFlaskRoutes(unittest.TestCase):
         from backend.core.config import settings
         from backend.services.db import db_load_timer_sessions
         cls.client = create_app().test_client()
-        
+
         cls.config_file = settings.CONFIG_FILE
         cls.courses_file = settings.COURSES_FILE
         cls.deadlines_file = settings.DEADLINES_FILE
@@ -233,6 +233,13 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn("cpu_percent", data)
         self.assertIn("memory", data)
         self.assertIn("uptime", data)
+
+    def test_healthz(self):
+        resp = self.client.get("/healthz")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data["status"], "ok")
+        self.assertEqual(data["service"], "omnidash")
 
     def test_api_stream(self):
         resp = self.client.get("/api/stream?once=1")
@@ -823,7 +830,8 @@ class TestFlaskRoutes(unittest.TestCase):
 
     def test_quant_puzzles_sanitization(self):
         """Verify all 315 puzzles in quant_puzzles.json are properly sanitized and valid."""
-        import json, re
+        import json
+        import re
         with open(settings.PUZZLES_FILE, "r", encoding="utf-8") as f:
             puzzles = json.load(f)
 

@@ -65,8 +65,8 @@ def load_typing_snippets(category: Optional[str] = None) -> List[Dict[str, Any]]
             for fname in json_files:
                 fpath = os.path.join(settings.TYPING_DIR, fname)
                 try:
-                    with open(fpath, "r", encoding="utf-8") as f:
-                        data = json.load(f)
+                    with open(fpath, "r", encoding="utf-8") as fh:
+                        data = json.load(fh)
                     items = data if isinstance(data, list) else data.get("snippets", [])
                     for item in items:
                         if not isinstance(item, dict) or not item.get("code") or not item.get("title"):

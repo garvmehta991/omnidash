@@ -189,11 +189,11 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
 
         solved_problem_ids = set()
         solved_days = set()
-        daily_solve_counts = {}
+        daily_solve_counts: Dict[str, int] = {}
         today_solved_count = 0
-        recent_solves = []
-        rating_counts = {}
-        tag_counts = {}
+        recent_solves: List[Dict[str, Any]] = []
+        rating_counts: Dict[str, int] = {}
+        tag_counts: Dict[str, int] = {}
 
         today_ist_str = datetime.now(IST).strftime("%Y-%m-%d")
 
@@ -528,8 +528,8 @@ def fetch_github_stats(username: str) -> Dict[str, Any]:
         if r.status_code == 200:
             d = r.json()
             repos_res = requests.get(f"https://api.github.com/users/{username}/repos?per_page=6&sort=updated", headers=headers, timeout=6)
-            repos = []
-            top_langs = {}
+            repos: List[Dict[str, Any]] = []
+            top_langs: Dict[str, int] = {}
             if repos_res.status_code == 200:
                 for rp in repos_res.json():
                     lang = rp.get("language")

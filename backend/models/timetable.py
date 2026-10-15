@@ -216,7 +216,7 @@ def parse_cell(raw_text: str) -> Dict[str, Any]:
     # Split by comma
     parts = [p.strip() for p in text.split(",")]
     first_part = parts[0]  # e.g. "L MSO-103 Batch 1" or "T MAB-103"
-    
+
     # Extract ONLY the course code (e.g. MSO-103, HSS-210, MAB-103, CST-107)
     course_tokens = first_part.split()
     if len(course_tokens) >= 2:
@@ -230,7 +230,7 @@ def parse_cell(raw_text: str) -> Dict[str, Any]:
         last_part = parts[-1]
         if any(prefix in last_part for prefix in ["GB-", "APJ", "AKB", "Room", "Lab", "LH"]):
             room = last_part
-    
+
     return {
         "type": cell_type,
         "type_label": cell_type,
@@ -259,7 +259,7 @@ def get_full_timetable() -> List[Dict[str, Any]]:
         for day in DAYS:
             raw_content = raw_row.get(day, "—")
             day_cells[day] = parse_cell(raw_content)
-        
+
         grid.append({
             "slot": slot_info,
             "cells": day_cells,

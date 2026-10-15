@@ -64,7 +64,7 @@ def _scan_vault_dir(current_dir: str) -> List[Dict[str, Any]]:
     if not os.path.exists(current_dir):
         return []
 
-    items = []
+    items: List[Dict[str, Any]] = []
     try:
         with os.scandir(current_dir) as entries:
             for entry in entries:
@@ -108,7 +108,7 @@ def _scan_vault_dir(current_dir: str) -> List[Dict[str, Any]]:
     except Exception:
         return []
 
-    items.sort(key=lambda x: (0 if x["type"] == "folder" else 1, x["name"].lower()))
+    items.sort(key=lambda x: (0 if x["type"] == "folder" else 1, str(x["name"]).lower()))
     return items
 
 
@@ -116,9 +116,7 @@ def build_vault_tree(current_dir: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Scans the vault directory with in-memory caching to avoid repeated disk stat calls across 700+ files.
     """
-    is_root = not current_dir or os.path.abspath(current_dir) == os.path.abspath(USER_VAULT_DIR)
-
-    if is_root:
+    if not current_dir or os.path.abspath(current_dir) == os.path.abspath(USER_VAULT_DIR):
         cached = _vault_cache.get("root_tree")
         if cached is not None:
             return cached

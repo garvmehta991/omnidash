@@ -29,8 +29,10 @@ def isolated_test_environment():
         shutil.copy2(settings.DB_FILE, test_db)
     if os.path.exists(settings.CONFIG_FILE):
         shutil.copy2(settings.CONFIG_FILE, test_config)
-    if os.path.exists(settings.TYPING_SNIPPETS_FILE):
-        shutil.copy2(settings.TYPING_SNIPPETS_FILE, test_snippets)
+    if os.path.exists(settings.TYPING_DIR):
+        for fname in os.listdir(settings.TYPING_DIR):
+            if fname.endswith(".json"):
+                shutil.copy2(os.path.join(settings.TYPING_DIR, fname), os.path.join(test_typing_dir, fname))
 
     orig_db = settings.DB_FILE
     orig_config = settings.CONFIG_FILE
