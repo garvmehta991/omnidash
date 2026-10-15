@@ -265,21 +265,24 @@
     </div>
 
     <!-- Course Attendance Tracker (Mission E2) -->
+    {% set att = attendance_summary if attendance_summary is defined and attendance_summary else {} %}
+    {% set att_overall = att.overall if att.overall is defined and att.overall else {'percentage': 100.0, 'has_warnings': false, 'attended': 0, 'total': 0, 'status': 'safe'} %}
+    {% set att_courses = att.courses if att.courses is defined and att.courses else {} %}
     <section class="attendance-tracker-section od-panel" id="attendanceSection" style="margin-bottom: var(--space-4);">
       <div class="od-panel__header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
         <div style="display: flex; align-items: center; gap: 0.75rem;">
           <span class="od-panel__title">Course Attendance Tracker</span>
-          <span class="cf-rank-pill {% if attendance_summary.overall.percentage < 75 %}rank-newbie{% elif attendance_summary.overall.has_warnings %}rank-specialist{% else %}rank-expert{% endif %}" style="font-size: var(--text-xs); padding: 2px 8px;">
-            {{ attendance_summary.overall.percentage }}% Overall
+          <span class="cf-rank-pill {% if att_overall.percentage < 75 %}rank-newbie{% elif att_overall.has_warnings %}rank-specialist{% else %}rank-expert{% endif %}" style="font-size: var(--text-xs); padding: 2px 8px;">
+            {{ att_overall.percentage }}% Overall
           </span>
         </div>
         <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim);">
-          Minimum Target: <strong>75% Cutoff</strong> • Logged: {{ attendance_summary.overall.attended }}/{{ attendance_summary.overall.total }} classes held
+          Minimum Target: <strong>75% Cutoff</strong> • Logged: {{ att_overall.attended }}/{{ att_overall.total }} classes held
         </div>
       </div>
 
       <div class="attendance-courses-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); padding: var(--space-3);">
-        {% for code, c in attendance_summary.courses.items() %}
+        {% for code, c in att_courses.items() %}
           <div class="attendance-course-card" style="border: 1px solid var(--line); padding: var(--space-3); border-radius: 4px; background: var(--bg-surface, #121214);">
             <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.35rem;">
               <span style="font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: var(--text);">

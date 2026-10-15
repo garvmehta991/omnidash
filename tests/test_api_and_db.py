@@ -245,15 +245,30 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         resp.close()
         self.assertEqual(stream_mod._active_clients, 0)
 
-        # 3. Flocking in gunicorn.conf.py ensures single-watcher startup
-        gunicorn_path = os.path.join(settings.BASE_DIR, "gunicorn.conf.py")
-        spec = importlib.util.spec_from_file_location("gconf", gunicorn_path)
-        gconf = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(gconf)
+        # 3. Flocking in gunicorn.conf.py ensures single-watcher startup (isolated from running daemons)
+        import tempfile
+        test_lock = os.path.join(tempfile.gettempdir(), f"test_watchers_{os.getpid()}.lock")
+        old_lock_env = os.environ.get("OMNIDASH_WATCHER_LOCK_PATH")
+        os.environ["OMNIDASH_WATCHER_LOCK_PATH"] = test_lock
+        try:
+            gunicorn_path = os.path.join(settings.BASE_DIR, "gunicorn.conf.py")
+            spec = importlib.util.spec_from_file_location("gconf", gunicorn_path)
+            gconf = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(gconf)
 
-        self.assertTrue(gconf._try_acquire_watcher_lock())
-        gconf._release_watcher_lock()
-        self.assertIsNone(gconf._watcher_lock_fd)
+            self.assertTrue(gconf._try_acquire_watcher_lock())
+            gconf._release_watcher_lock()
+            self.assertIsNone(gconf._watcher_lock_fd)
+        finally:
+            if old_lock_env is not None:
+                os.environ["OMNIDASH_WATCHER_LOCK_PATH"] = old_lock_env
+            else:
+                os.environ.pop("OMNIDASH_WATCHER_LOCK_PATH", None)
+            if os.path.exists(test_lock):
+                try:
+                    os.remove(test_lock)
+                except OSError:
+                    pass
 
     def test_api_500_hardening_malformed_bodies(self):
         """Verify mutating endpoints return 400 with JSON error on malformed/non-dict bodies and invalid types."""

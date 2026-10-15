@@ -72,7 +72,7 @@ def _try_acquire_watcher_lock() -> bool:
     try:
         import fcntl
         import tempfile
-        lock_path = os.path.join(tempfile.gettempdir(), "omnidash_watchers.lock")
+        lock_path = os.environ.get("OMNIDASH_WATCHER_LOCK_PATH") or os.path.join(tempfile.gettempdir(), "omnidash_watchers.lock")
         fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
         fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
         _watcher_lock_fd = fd
