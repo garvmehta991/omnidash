@@ -1100,6 +1100,7 @@
   // Global window exposes
   window.loadZetamacStorage = loadStorage;
   window.startZetamacGame = () => startSession();
+  window.isZetamacActive = () => Boolean(currentSession && currentSession.active);
 
   // Initialization
   if (document.readyState === 'loading') {

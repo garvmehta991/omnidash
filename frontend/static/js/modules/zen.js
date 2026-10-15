@@ -24,6 +24,9 @@
         if (hiddenInput) hiddenInput.focus();
       } else if (target === 'zetamac-view') {
         document.body.classList.add('zen-math');
+        if (typeof window.startZetamacGame === 'function' && (!window.isZetamacActive || !window.isZetamacActive())) {
+          window.startZetamacGame();
+        }
         const zmInput = document.getElementById('zmAnswerInput');
         if (zmInput) zmInput.focus();
       } else if (target === 'puzzles-view') {
@@ -50,7 +53,7 @@
         if (isZenMode) {
           if (e.target.closest('#timerDisplay')) return; // Number click toggles start/pause
           if (e.target.closest('#typingCard')) return; // Typing card interaction
-          if (e.target.closest('#zmProblemCard') || e.target.closest('#zmAnswerInput') || e.target.closest('#zmGameScreen')) return;
+          if (e.target.closest('#zmProblemCard') || e.target.closest('#zmAnswerInput') || e.target.closest('#zmGameScreen') || e.target.closest('.zm-equation-card')) return;
           if (e.target.closest('#puzzleCardContainer') || e.target.closest('.quant-puzzle-card')) return;
           exitZenMode();
         }
