@@ -10,7 +10,7 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.1.3-black.svg)](https://flask.palletsprojects.com/)
-[![Tests](https://img.shields.io/badge/Tests-68%2F68%20Passing-emerald.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-70%2F70%20Passing-emerald.svg)]()
 [![Architecture](https://img.shields.io/badge/Architecture-Frontend%20%7C%20Backend%20%7C%20API-orange.svg)]()
 [![PWA](https://img.shields.io/badge/PWA-Offline%20Shell-purple.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)]()
@@ -50,7 +50,7 @@
 | **Database & Storage** | SQLite 3 (`WAL` mode + FTS5) | Thread-safe, zero-corruption ACID persistence in `data/runtime/omnidash.db` with user_version migrations and FTS5 full-text indexing |
 | **Networking & HTTP** | requests 2.34.2 | External scrapers and APIs (Codeforces official API, LeetCode, GitHub API, AtCoder/CodeChef feeds) with exponential backoff sessions |
 | **Push Notifications** | ntfy (Self-hosted or ntfy.sh) | Non-blocking daemon dispatcher for <24h deadlines, upcoming contests, and CF solves |
-| **Test Automation** | pytest 8.3+, unittest | 68 automated unit and integration tests covering routes, APIs, database, and design tokens |
+| **Test Automation** | pytest 8.3+, unittest | 70 automated unit and integration tests covering routes, APIs, database, and design tokens |
 | **Client Presentation** | Semantic HTML5, Jinja2, PWA | Server-side rendered views, Service Worker shell, standalone manifest |
 | **Typography & Assets**| 100% Self-Hosted WOFF2 | Zero external CDN or Google Fonts calls; local JetBrains Mono, Share Tech Mono, and VT323 |
 | **Modular CSS** | Vanilla CSS3 (Tokens & BEM) | Mission-control terminal kiosk instrument panel (warm near-black `#0a0c0a` canvas, JetBrains Mono tabular readouts, strict semantic signal colors, single interaction accent `#2ea043`, sharp 3px corners, zero drop shadows) |
@@ -74,15 +74,17 @@ omnidash/
 │       ├── schemas.py                 # Request validation and sliding-window rate limiter
 │       └── routes/                    # Domain-split route handlers
 │           ├── vitals.py              # System vitals endpoint
-│           ├── cf.py                  # Codeforces stats and async refresh
+│           ├── profiles.py            # Codeforces stats, LeetCode, GitHub, and async refresh
 │           ├── contests.py            # Aggregated contest feed
 │           ├── ritual.py              # Daily ritual checkmarks and streak
 │           ├── typing.py              # Typing snippets and user stats
 │           ├── puzzles.py             # Quant puzzles API with ETag support
 │           ├── vault.py               # Drive/Vault filesystem explorer and uploader
 │           ├── deadlines.py           # Academic deadlines CRUD
-│           ├── timer.py               # Focus timer sessions CRUD
-│           ├── config.py              # Configuration and course links
+│           ├── timer.py               # Focus timer sessions CRUD and summary heatmap
+│           ├── courses.py             # Academic course registry
+│           ├── config.py              # Configuration settings
+│           ├── search.py              # SQLite FTS5 full-text search and reindexing
 │           └── stream.py              # SSE live synchronization stream
 │
 ├── backend/                           # Core Application Logic & Services
@@ -279,7 +281,7 @@ Navigate instantly across all views using single-key shortcuts:
 ## 🔒 Security & Multi-Device Mesh Networking
 
 - **Private Mesh Isolation**: Access is restricted strictly to `localhost` (`127.0.0.1`, `::1`) and private Tailscale IP ranges (`100.64.0.0/10`, `fd7a:115c:a1e0::/48`). Public requests routed via Tailscale Funnel are blocked automatically with `403 Forbidden`.
-- **Zero-Corruption WAL Storage**: SQLite runs with Write-Ahead Logging (`PRAGMA journal_mode = WAL`) and dual-writes to JSON to ensure zero data loss during sudden power cuts or kiosk reboots.
+- **Zero-Corruption WAL Storage**: SQLite runs with Write-Ahead Logging (`PRAGMA journal_mode = WAL`) and low-footprint checkpointing to ensure zero data loss during sudden power cuts or kiosk reboots.
 - **Offline Self-Sufficiency**: KaTeX, Highlight.js, Marked.js, and all fonts are 100% self-hosted; the dashboard boots and operates with zero internet access.
 
 ---

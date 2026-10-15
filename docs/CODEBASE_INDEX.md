@@ -42,7 +42,7 @@
 | **System Diagnostics**| Direct Linux `/proc` | Kernel Filesystem | Real-time CPU usage (`/proc/stat`), RAM utilization (`/proc/meminfo`), uptime (`/proc/uptime`) with zero external dependencies |
 | **Networking/HTTP** | requests | `2.34.2` | External API fetching (Codeforces, LeetCode, GitHub, contest feeds) with retry backoff |
 | **Push Alerts** | ntfy | REST API | Non-blocking push alerts for deadlines, contests, and CF solves |
-| **Testing** | pytest | `8.3.4` | 68 passing automated unit and integration tests |
+| **Testing** | pytest | `8.3.4` | 70 passing automated unit and integration tests |
 
 ### Persistence & Storage
 | Component | Technology | Storage Mechanism | Purpose |
@@ -127,14 +127,14 @@
 - [`backend/core/config.py`](file:///home/insan/omnidash/backend/core/config.py)  
   **Role**: Single Source of Truth for system configuration.  
   **Key Exports**:  
-  - `settings`: Central singleton containing `PROJECT_ROOT`, `DATA_DIR`, `SEED_DATA_DIR`, `RUNTIME_DATA_DIR`, `USER_VAULT_DIR`, `DB_FILE`, and `ALLOWED_NETWORKS`.  
+  - `settings`: Central singleton containing `PROJECT_ROOT`, `DATA_DIR`, `SEED_DIR`, `RUNTIME_DIR`, `USER_VAULT_DIR`, `DB_FILE`, and `ALLOWED_NETWORKS`.  
   - `ALLOWED_NETWORKS`: Enforces IP restrictions allowing only localhost and Tailscale mesh subnets.
 
 - [`backend/core/io.py`](file:///home/insan/omnidash/backend/core/io.py)  
   **Role**: Robust atomic file writing with fsync (`atomic_write_json`) and safe JSON loading (`safe_read_json`).
 
 - [`backend/core/timeutil.py`](file:///home/insan/omnidash/backend/core/timeutil.py)  
-  **Role**: Standardized Indian Standard Time (`IST`, `UTC+05:30`) helpers: `now_ist()`, `format_duration()`, and `parse_iso_or_none()`.
+  **Role**: Standardized Indian Standard Time (`IST`, `UTC+05:30`) helpers: `now_ist()` and `format_duration()`.
 
 - [`backend/core/cache.py`](file:///home/insan/omnidash/backend/core/cache.py)  
   **Role**: Thread-safe in-memory `TTLCache` with TTL invalidation.
@@ -151,7 +151,7 @@
   **Key Exports**:  
   - `DAYS`: Mon–Fri array.  
   - `TIME_SLOTS`: Precise slot definitions matching IIT Roorkee lecture/lab timings (08:00 to 18:00).  
-  - `RAW_TIMETABLE`: Raw schedule matrix mapping slots to course codes, lecture halls, and practical tags.  
+  - `RAW_SCHEDULE`: Raw schedule matrix mapping slots to course codes, lecture halls, and practical tags.  
   - `get_full_timetable()`: Builds normalized grid data for Jinja template rendering.
 
 ---
@@ -198,12 +198,13 @@
   - `load_quant_puzzles()`: Reads sanitized puzzle database from `data/seed/quant_puzzles.json`.  
   - `get_daily_puzzle()`: Computes deterministic daily puzzle based on epoch date hash.  
   - `get_random_puzzle(exclude_id)`: Selects randomized problem for rapid quant drill practice.  
-  - `toggle_puzzle_mastery(puzzle_id)`: Tracks user mastery state.
+  - `get_puzzle_reviews()`, `save_puzzle_reviews(...)`: Persists SM-2 spaced repetition review intervals and scores in SQLite.
 
 - [`backend/services/timer.py`](file:///home/insan/omnidash/backend/services/timer.py)  
   **Role**: Arena stopwatch and Pomodoro session manager.  
   **Key Functions**:  
-  - `add_timer_session(...)`, `delete_timer_session(...)`, `clear_all_timer_sessions()`: CRUD helpers backed directly by SQLite.
+  - `add_timer_session(...)`, `delete_timer_session(...)`, `clear_all_timer_sessions()`: CRUD helpers backed directly by SQLite.  
+  - `get_timer_summary(...)`: Computes daily focus minutes and session counts for the activity heatmap.
 
 - [`backend/services/typing.py`](file:///home/insan/omnidash/backend/services/typing.py)  
   **Role**: Typing practice snippet loader and typing telemetry tracker.  
@@ -227,10 +228,15 @@
 - [`backend/services/config.py`](file:///home/insan/omnidash/backend/services/config.py)  
   **Role**: Configuration, courses, and deadlines persistence backed by SQLite single source of truth.  
   **Key Functions**:  
-  - `_atomic_json_dump(filepath, data)`: Internal helper utilizing fsync atomic writes.  
   - `load_config()`, `save_config(...)`: Manages persistent user configuration.  
   - `load_courses()`, `save_courses(...)`: Manages academic courses in SQLite.  
   - `load_deadlines()`, `save_deadlines(...)`, `toggle_deadline(...)`: Manages academic deadlines in SQLite with 120-day retention for completed items.
+
+- [`backend/services/search.py`](file:///home/insan/omnidash/backend/services/search.py)  
+  **Role**: Offline SQLite FTS5 search service indexing notes and puzzles.  
+  **Key Functions**:  
+  - `search_fts(query, limit=50)`: Executes full-text search with highlighted snippets.  
+  - `reindex_all()`: Rebuilds search virtual table across vault files and quant puzzles.
 
 ---
 
@@ -268,15 +274,17 @@
 - [`api/v1/routes/`](file:///home/insan/omnidash/api/v1/routes/)  
   **Role**: Domain-split modular route controllers:  
   - `vitals.py`: `/api/v1/vitals`, `/api/v1/status`  
-  - `cf.py`: `/api/v1/cf-stats`, `/api/v1/refresh-cf` (async 202 acceptance), `/api/v1/profile`  
+  - `profiles.py`: `/api/v1/cf-stats`, `/api/v1/refresh-cf` (async 202 acceptance), `/api/v1/profile`  
   - `contests.py`: `/api/v1/contests`  
   - `ritual.py`: `/api/v1/ritual`  
   - `typing.py`: `/api/v1/typing`, `/api/v1/typing/stats`  
-  - `puzzles.py`: `/api/v1/puzzles`, `/api/v1/puzzles/daily`, `/api/v1/puzzles/random`, `/api/v1/puzzles/toggle-mastery` (ETag conditional caching)  
-  - `vault.py`: `/api/v1/vault/tree`, `/api/v1/vault/view`, upload, move, rename, delete  
+  - `puzzles.py`: `/api/v1/puzzles`, `/api/v1/puzzles/daily`, `/api/v1/puzzles/random`, `/api/v1/puzzles/reviews` (ETag conditional caching)  
+  - `vault.py`: `/api/v1/vault/tree`, `/api/v1/vault/files`, upload, move, rename, delete, batch-delete  
   - `deadlines.py`: `/api/v1/deadlines` CRUD and toggle  
-  - `timer.py`: `/api/v1/timer/sessions` CRUD  
-  - `config.py`: `/api/v1/config`, `/api/v1/courses`  
+  - `timer.py`: `/api/v1/timer/sessions` CRUD and `/api/v1/timer/summary`  
+  - `courses.py`: `/api/v1/courses`  
+  - `config.py`: `/api/v1/config`  
+  - `search.py`: `/api/v1/search`, `/api/v1/reindex` (SQLite FTS5 full-text search)  
   - `stream.py`: `/api/v1/stream` (Server-Sent Events live sync)
 
 ---
@@ -600,20 +608,21 @@ All endpoints are accessible via `/api/...` and `/api/v1/...`:
 | `/api/v1/puzzles` | `GET` | None | Full list of quant interview puzzles (supports ETag) |
 | `/api/v1/puzzles/daily`| `GET` | None | Deterministic daily quant puzzle |
 | `/api/v1/puzzles/random`| `GET` | `?exclude_id=...` | Random quant puzzle for rapid drill |
-| `/api/v1/puzzles/toggle-mastery` | `POST` | `{"puzzle_id": "...", "mastered": true}` | Toggles mastered status for a puzzle |
+| `/api/v1/puzzles/reviews` | `GET` / `POST` | `{"reviews": {...}}` | Reads or updates SM-2 spaced repetition review intervals and recall scores |
+| `/api/v1/timer/summary` | `GET` | `?range=365d` | Daily focus minutes and session counts for the activity heatmap |
 | `/api/v1/timer/sessions` | `GET` | `?limit=1000` | Historical arena timer sessions |
 | `/api/v1/timer/sessions` | `POST` | `{"duration_ms": 300000, "label": "Focus"}` | Logs completed timer session |
-| `/api/v1/timer/sessions/<id>` | `DELETE` | None | Deletes specific timer session |
-| `/api/v1/timer/sessions/clear` | `DELETE` | None | Clears all timer sessions |
+| `/api/v1/timer/sessions` | `DELETE` | `?id=...` or `{"id": "..."}` | Deletes specific timer session, or clears all with `id=all` |
 | `/api/v1/typing` | `GET` | `?category=cpp` | Loads typing snippets for selected domain |
 | `/api/v1/typing` | `POST` | `{"category": "...", "title": "...", "code": "...", "password": "..."}` | Appends new typing snippet (Admin password protected) |
 | `/api/v1/typing/stats` | `GET` / `POST` | WPM, accuracy payload | Reads or saves typing practice telemetry |
 | `/api/v1/vault/tree` | `GET` | None | Returns recursive directory tree of `user_vault/` |
-| `/api/v1/vault/view` | `GET` | `?path=relative/path` | Returns text or markdown content for in-browser viewer |
+| `/api/v1/vault/files` | `GET` | None | Returns flat list of all vault files |
+| `/vault/<path:filename>` | `GET` | None | Serves text, markdown, or binary files from vault |
 | `/api/v1/vault/upload` | `POST` | `multipart/form-data` | Uploads files to destination vault directory |
 | `/api/v1/vault/mkdir` | `POST` | `{"path": "relative/path"}` | Creates new vault directory |
 | `/api/v1/vault/rename` | `POST` | `{"old_path": "...", "new_path": "..."}` | Renames a file or folder in the vault |
-| `/api/v1/vault/delete` | `POST` | `{"path": "relative/path"}` | Deletes a file or directory from the vault |
+| `/api/v1/vault/delete` | `POST` / `DELETE` | `{"path": "relative/path"}` | Deletes a file or directory from the vault |
 | `/api/v1/vault/batch-delete` | `POST` | `{"paths": ["..."]}` | Batch deletes multiple vault items |
 | `/api/v1/vault/move` | `POST` | `{"source_paths": [...], "target_directory": "..."}` | Moves files into target folder |
 | `/api/v1/courses` | `GET` / `POST` | Course code, name, and URL payload | Reads or updates academic course registry |
@@ -621,6 +630,8 @@ All endpoints are accessible via `/api/...` and `/api/v1/...`:
 | `/api/v1/deadlines/<id>/toggle` | `PUT` | None | Toggles deadline completion state |
 | `/api/v1/deadlines/<id>` | `DELETE` | None | Deletes academic deadline |
 | `/api/v1/config` | `GET` / `POST` | Config JSON payload | Reads or updates user settings |
+| `/api/v1/search` | `GET` | `?q=query` | SQLite FTS5 full-text search across vault documents and puzzles |
+| `/api/v1/reindex` | `POST` | None | Rebuilds SQLite FTS5 search index |
 
 ---
 
@@ -677,4 +688,4 @@ make check
 # Or directly via pytest:
 ./venv/bin/pytest tests/
 ```
-*Current test count: 61 tests, 100% passing.*
+*Current test count: 70 tests, 100% passing.*

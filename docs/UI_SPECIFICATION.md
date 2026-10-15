@@ -281,7 +281,7 @@ All API routes return standardized JSON payloads:
 ### 6.3 Quant Puzzles
 - `GET /api/puzzles/daily` — Returns the pinned daily puzzle.
 - `GET /api/puzzles/random?category=Expected%20Value` — Returns random puzzle matching query.
-- `POST /api/puzzles/toggle-mastery` — Toggles puzzle solved status: `{"puzzle_id": "die-100", "mastered": true}`.
+- `POST /api/puzzles/reviews` — Persists SM-2 spaced repetition review progress: `{"reviews": {...}}`.
 
 ### 6.4 Academic Events & Deadlines
 - `GET /api/deadlines` — Returns active deadline records from SQLite.
