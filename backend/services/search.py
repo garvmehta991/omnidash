@@ -242,47 +242,50 @@ def search_fts(query: str, scope: Optional[str] = None, limit: int = 30) -> List
                 logger.debug("FTS5 query failed (%s), falling back to LIKE: %s", fts_query, e)
 
         # Fallback Graceful Degradation: Substring LIKE query
-        like_pat = f"%{query}%"
-        if scope and scope in ("vault", "puzzles"):
-            cursor.execute(
-                """
-                SELECT path, title, scope, content
-                FROM vault_fts
-                WHERE (title LIKE ? OR content LIKE ?) AND scope = ?
-                LIMIT ?
-                """,
-                (like_pat, like_pat, scope, limit)
-            )
-        else:
-            cursor.execute(
-                """
-                SELECT path, title, scope, content
-                FROM vault_fts
-                WHERE title LIKE ? OR content LIKE ?
-                LIMIT ?
-                """,
-                (like_pat, like_pat, limit)
-            )
-
-        for r in cursor.fetchall():
-            c = r["content"] or ""
-            # Simple snippet generation around match
-            idx = c.lower().find(query.lower())
-            if idx != -1:
-                start = max(0, idx - 40)
-                end = min(len(c), idx + len(query) + 40)
-                sub = c[start:end]
-                sub = sub.replace(query, f"<mark>{query}</mark>")
-                snip = ("..." if start > 0 else "") + sub + ("..." if end < len(c) else "")
+        try:
+            like_pat = f"%{query}%"
+            if scope and scope in ("vault", "puzzles"):
+                cursor.execute(
+                    """
+                    SELECT path, title, scope, content
+                    FROM vault_fts
+                    WHERE (title LIKE ? OR content LIKE ?) AND scope = ?
+                    LIMIT ?
+                    """,
+                    (like_pat, like_pat, scope, limit)
+                )
             else:
-                snip = r["title"]
+                cursor.execute(
+                    """
+                    SELECT path, title, scope, content
+                    FROM vault_fts
+                    WHERE title LIKE ? OR content LIKE ?
+                    LIMIT ?
+                    """,
+                    (like_pat, like_pat, limit)
+                )
 
-            results.append({
-                "path": r["path"],
-                "title": r["title"],
-                "scope": r["scope"],
-                "snippet": snip,
-                "score": 1.0
-            })
+            for r in cursor.fetchall():
+                c = r["content"] or ""
+                # Simple snippet generation around match
+                idx = c.lower().find(query.lower())
+                if idx != -1:
+                    start = max(0, idx - 40)
+                    end = min(len(c), idx + len(query) + 40)
+                    sub = c[start:end]
+                    sub = sub.replace(query, f"<mark>{query}</mark>")
+                    snip = ("..." if start > 0 else "") + sub + ("..." if end < len(c) else "")
+                else:
+                    snip = r["title"]
+
+                results.append({
+                    "path": r["path"],
+                    "title": r["title"],
+                    "scope": r["scope"],
+                    "snippet": snip,
+                    "score": 1.0
+                })
+        except Exception as e:
+            logger.warning("FTS fallback LIKE search error: %s", e)
 
     return results

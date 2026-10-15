@@ -4,6 +4,7 @@ Courses API Endpoints.
 
 from flask import Blueprint, jsonify, request
 from backend.services import load_courses, save_courses
+from api.v1.schemas import require_json_dict
 
 courses_bp = Blueprint("courses", __name__)
 
@@ -11,7 +12,9 @@ courses_bp = Blueprint("courses", __name__)
 @courses_bp.route("/courses", methods=["GET", "POST"])
 def api_courses():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data, err = require_json_dict()
+        if err:
+            return err
         courses = load_courses()
         if "code" in data and "url" in data:
             c_code = data["code"]

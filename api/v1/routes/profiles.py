@@ -16,7 +16,7 @@ from backend.services import (
     fetch_leetcode_stats,
     fetch_github_stats,
 )
-from api.v1.schemas import rate_limit
+from api.v1.schemas import rate_limit, require_json_dict
 
 logger = logging.getLogger(__name__)
 profiles_bp = Blueprint("profiles", __name__)
@@ -25,8 +25,10 @@ profiles_bp = Blueprint("profiles", __name__)
 @profiles_bp.route("/cf-stats", methods=["GET", "POST"])
 def api_cf_stats():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
-        handle = data.get("handle", "").strip()
+        data, err = require_json_dict()
+        if err:
+            return err
+        handle = str(data.get("handle", "")).strip()
         if handle:
             save_config({"cf_handle": handle})
             threading.Thread(target=fetch_cf_user_stats, args=(handle,), daemon=True).start()
@@ -49,7 +51,9 @@ def api_cf_stats():
 @profiles_bp.route("/profile", methods=["GET", "POST"])
 def api_profile():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data, err = require_json_dict()
+        if err:
+            return err
         cfg = load_config()
         for field in ["display_name", "batch", "target_role", "cf_handle"]:
             if field in data and str(data[field]).strip():
@@ -115,10 +119,13 @@ def api_refresh_cf():
 
 @profiles_bp.route("/cf-handle", methods=["POST"])
 def api_cf_handle():
-    data = request.get_json(silent=True) or {}
-    handle = data.get("handle", "").strip()
+    data, err = require_json_dict()
+    if err:
+        return err
+    handle = str(data.get("handle", "")).strip()
     if handle:
         save_config({"cf_handle": handle})
         threading.Thread(target=fetch_cf_user_stats, args=(handle,), daemon=True).start()
         return jsonify({"status": "success", "handle": handle})
     return jsonify({"status": "error", "message": "Handle cannot be empty"}), 400
+

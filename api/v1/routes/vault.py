@@ -12,6 +12,7 @@ from backend.services import (
     batch_delete_vault_items,
     move_vault_items,
 )
+from api.v1.schemas import require_json_dict
 
 vault_bp = Blueprint("vault", __name__)
 
@@ -49,8 +50,10 @@ def api_vault_delete_file_compat(filename):
 
 @vault_bp.route("/vault/mkdir", methods=["POST"])
 def api_vault_mkdir():
-    data = request.get_json() or {}
-    path = data.get("path", "").strip()
+    data, err = require_json_dict()
+    if err:
+        return err
+    path = str(data.get("path", "")).strip()
     success, message = create_vault_folder(path)
     if not success:
         return jsonify({"status": "error", "message": message}), 400
@@ -72,9 +75,11 @@ def api_vault_upload():
 
 @vault_bp.route("/vault/rename", methods=["POST"])
 def api_vault_rename():
-    data = request.get_json() or {}
-    old_path = data.get("old_path", "").strip()
-    new_path = data.get("new_path", "").strip()
+    data, err = require_json_dict()
+    if err:
+        return err
+    old_path = str(data.get("old_path", "")).strip()
+    new_path = str(data.get("new_path", "")).strip()
     success, msg = rename_vault_item(old_path, new_path)
     if not success:
         return jsonify({"status": "error", "message": msg}), 400
@@ -83,8 +88,11 @@ def api_vault_rename():
 
 @vault_bp.route("/vault/delete", methods=["POST", "DELETE"])
 def api_vault_delete():
-    data = request.get_json() or {}
-    path = data.get("path", "").strip() or request.args.get("path", "")
+    data = request.get_json(silent=True)
+    if data is not None and not isinstance(data, dict):
+        return jsonify({"status": "error", "message": "Payload must be a JSON object"}), 400
+    data = data or {}
+    path = str(data.get("path", "")).strip() or str(request.args.get("path", "")).strip()
     success, msg = delete_vault_item(path)
     if not success:
         return jsonify({"status": "error", "message": msg}), 404
@@ -93,21 +101,30 @@ def api_vault_delete():
 
 @vault_bp.route("/vault/batch-delete", methods=["POST"])
 def api_vault_batch_delete():
-    data = request.get_json() or {}
-    paths = data.get("paths") or []
+    data, err = require_json_dict()
+    if err:
+        return err
+    paths = data.get("paths")
+    if not isinstance(paths, list):
+        return jsonify({"status": "error", "message": "'paths' must be a list"}), 400
     res = batch_delete_vault_items(paths)
     return jsonify({"status": "ok", **res})
 
 
 @vault_bp.route("/vault/move", methods=["POST"])
 def api_vault_move():
-    data = request.get_json() or {}
-    sources = data.get("source_paths") or []
-    if not sources and data.get("source_path"):
+    data, err = require_json_dict()
+    if err:
+        return err
+    sources = data.get("source_paths")
+    if sources is None and data.get("source_path"):
         sources = [data.get("source_path")]
-    target_folder = data.get("target_folder", "").strip()
+    if not isinstance(sources, list):
+        return jsonify({"status": "error", "message": "'source_paths' must be a list"}), 400
+    target_folder = str(data.get("target_folder", "")).strip()
 
     res = move_vault_items(sources, target_folder)
     if res.get("status") == "error":
         return jsonify(res), 400
     return jsonify(res)
+

@@ -255,6 +255,45 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         gconf._release_watcher_lock()
         self.assertIsNone(gconf._watcher_lock_fd)
 
+    def test_api_500_hardening_malformed_bodies(self):
+        """Verify mutating endpoints return 400 with JSON error on malformed/non-dict bodies and invalid types."""
+        endpoints = [
+            ("POST", "/api/courses", [1, 2, 3]),
+            ("POST", "/api/config", [1, 2, 3]),
+            ("POST", "/api/cf-stats", [1, 2, 3]),
+            ("POST", "/api/profile", [1, 2, 3]),
+            ("POST", "/api/cf-handle", [1, 2, 3]),
+            ("POST", "/api/deadlines", [1, 2, 3]),
+            ("POST", "/api/timer/sessions", [1, 2, 3]),
+            ("DELETE", "/api/timer/sessions", [1, 2, 3]),
+            ("POST", "/api/typing", [1, 2, 3]),
+            ("POST", "/api/typing/stats", [1, 2, 3]),
+            ("POST", "/api/vault/mkdir", [1, 2, 3]),
+            ("POST", "/api/vault/rename", [1, 2, 3]),
+            ("POST", "/api/vault/delete", [1, 2, 3]),
+            ("POST", "/api/vault/batch-delete", [1, 2, 3]),
+            ("POST", "/api/vault/move", [1, 2, 3]),
+            ("POST", "/api/typing", {"code": 123}),
+        ]
+
+        for method, ep, body in endpoints:
+            if method == "POST":
+                r = self.client.post(ep, json=body)
+            else:
+                r = self.client.delete(ep, json=body)
+            self.assertEqual(
+                r.status_code,
+                400,
+                f"{method} {ep} returned {r.status_code}, expected 400. Body: {r.get_data(as_text=True)}"
+            )
+            self.assertTrue(r.is_json)
+
+        # Search routes should never return 500
+        sr = self.client.get("/api/search?q=test")
+        self.assertEqual(sr.status_code, 200)
+        reindex_r = self.client.post("/api/search/reindex")
+        self.assertIn(reindex_r.status_code, (200, 400))
+
     def test_nav_theming_drive_columns_and_dashboard_header(self):
         """Verify nav color coding, Drive list column sizing, and dashboard header quote/time layout."""
         # 1. Nav color classes rendered in HTML

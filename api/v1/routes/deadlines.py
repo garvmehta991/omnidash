@@ -11,7 +11,7 @@ from backend.services import (
     toggle_deadline,
     delete_deadline,
 )
-from api.v1.schemas import validate_deadline_payload
+from api.v1.schemas import validate_deadline_payload, require_json_dict
 
 deadlines_bp = Blueprint("deadlines", __name__)
 
@@ -19,7 +19,9 @@ deadlines_bp = Blueprint("deadlines", __name__)
 @deadlines_bp.route("/deadlines", methods=["GET", "POST"])
 def api_deadlines():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data, err = require_json_dict()
+        if err:
+            return err
         valid, err_msg = validate_deadline_payload(data)
         if not valid:
             return jsonify({"status": "error", "message": err_msg}), 400

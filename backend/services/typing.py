@@ -132,9 +132,9 @@ def add_typing_snippet(
     if not verify_typing_admin_password(password):
         return False, 401, {"status": "error", "message": "Invalid admin password"}
 
-    title_clean = (title or "").strip()
-    code_clean = (code or "").replace("\r\n", "\n").strip("\n")
-    cat_clean = (category or "algebra").strip().lower()
+    title_clean = str(title or "").strip()
+    code_clean = str(code or "").replace("\r\n", "\n").strip("\n")
+    cat_clean = str(category or "algebra").strip().lower()
 
     if not title_clean or not code_clean:
         return False, 400, {"status": "error", "message": "Title and code are required"}

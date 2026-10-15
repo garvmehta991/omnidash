@@ -11,6 +11,14 @@ from typing import Any, Dict, List, Optional, Tuple
 from flask import jsonify, request
 
 
+def require_json_dict() -> Tuple[Optional[dict], Optional[Tuple[Any, int]]]:
+    """Helper to safely extract JSON dict payload or return a 400 JSON error."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None, (jsonify({"status": "error", "message": "Payload must be a JSON object"}), 400)
+    return data, None
+
+
 def validate_deadline_payload(data: Any) -> Tuple[bool, Optional[str]]:
     """Validates payload for a single deadline or deadline list."""
     if not isinstance(data, dict):
@@ -67,20 +75,22 @@ def validate_typing_snippet_payload(data: Any) -> Tuple[bool, Optional[str]]:
     if not isinstance(data, dict):
         return False, "Payload must be a JSON object"
 
-    code = str(data.get("code", "")).strip()
-    title = str(data.get("title", "")).strip()
-    category = str(data.get("category", "")).strip()
+    code_val = data.get("code")
+    if code_val is None or not isinstance(code_val, str) or not code_val.strip():
+        return False, "Snippet code cannot be empty and must be a string"
 
-    if not code:
-        return False, "Snippet code cannot be empty"
-    if not title:
-        return False, "Snippet title is required"
-    if len(title) > 200:
+    title_val = data.get("title")
+    if title_val is None or not isinstance(title_val, str) or not title_val.strip():
+        return False, "Snippet title is required and must be a string"
+    if len(title_val.strip()) > 200:
         return False, "Snippet title exceeds 200 characters"
-    if not category:
-        return False, "Snippet category is required"
+
+    category_val = data.get("category")
+    if category_val is None or not isinstance(category_val, str) or not category_val.strip():
+        return False, "Snippet category is required and must be a string"
 
     return True, None
+
 
 
 class InMemoryRateLimiter:

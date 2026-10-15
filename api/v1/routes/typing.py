@@ -9,7 +9,7 @@ from backend.services import (
     load_typing_stats,
     save_typing_stats,
 )
-from api.v1.schemas import validate_typing_snippet_payload, rate_limit
+from api.v1.schemas import validate_typing_snippet_payload, rate_limit, require_json_dict
 
 typing_bp = Blueprint("typing", __name__)
 
@@ -19,18 +19,20 @@ typing_bp = Blueprint("typing", __name__)
 @rate_limit(max_requests=60, window_seconds=60.0)
 def api_typing_snippets():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data, err = require_json_dict()
+        if err:
+            return err
         valid, err_msg = validate_typing_snippet_payload(data)
         if not valid:
             return jsonify({"status": "error", "message": err_msg}), 400
 
         ok, status_code, payload = add_typing_snippet(
-            title=data.get("title", ""),
-            category=data.get("category", "algebra"),
-            code=data.get("code", ""),
-            password=data.get("password", ""),
-            snippet_id=data.get("id"),
-            category_label=data.get("categoryLabel"),
+            title=str(data.get("title", "")),
+            category=str(data.get("category", "algebra")),
+            code=str(data.get("code", "")),
+            password=str(data.get("password", "")),
+            snippet_id=str(data.get("id")) if data.get("id") is not None else None,
+            category_label=str(data.get("categoryLabel")) if data.get("categoryLabel") is not None else None,
         )
         return jsonify(payload), status_code
 
@@ -47,7 +49,10 @@ def api_typing_snippets():
 @typing_bp.route("/typing/stats", methods=["GET", "POST"])
 def api_typing_stats():
     if request.method == "POST":
-        data = request.get_json(silent=True) or {}
+        data, err = require_json_dict()
+        if err:
+            return err
         saved = save_typing_stats(data)
         return jsonify({"status": "ok", "stats": saved})
     return jsonify({"status": "ok", "stats": load_typing_stats()})
+
