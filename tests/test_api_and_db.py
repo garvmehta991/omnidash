@@ -609,6 +609,48 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIsNone(c.get("k1"))
         self.assertFalse(c.is_valid("k1"))
 
+    def test_api_layer_split_validation_and_ratelimit(self):
+        """Verify API modular blueprint split, dual /api and /api/v1 routing, validation, and rate limiting."""
+        # 1. Test dual prefix parity
+        r_api = self.client.get("/api/status").get_json()
+        r_v1 = self.client.get("/api/v1/status").get_json()
+        self.assertEqual(r_api["service"], r_v1["service"])
+        self.assertEqual(r_api["status"], "healthy")
+
+        # 2. Test Puzzles ETag 304 handling
+        p_resp = self.client.get("/api/puzzles")
+        self.assertEqual(p_resp.status_code, 200)
+        etag = p_resp.headers.get("ETag")
+        self.assertIsNotNone(etag)
+        p_304 = self.client.get("/api/puzzles", headers={"If-None-Match": etag})
+        self.assertEqual(p_304.status_code, 304)
+
+        # 3. Test request validation 400 responses
+        # Deadlines invalid due date
+        d_bad = self.client.post("/api/deadlines", json={"title": "Test", "course": "CS", "due_date": "not-a-date"})
+        self.assertEqual(d_bad.status_code, 400)
+        self.assertEqual(d_bad.get_json()["status"], "error")
+
+        # Timer invalid duration
+        t_bad = self.client.post("/api/timer/sessions", json={"label": "Bad", "duration_ms": -500})
+        self.assertEqual(t_bad.status_code, 400)
+        self.assertEqual(t_bad.get_json()["status"], "error")
+
+        # Typing empty code
+        tp_bad = self.client.post("/api/typing", json={"title": "Empty", "category": "math", "code": ""})
+        self.assertEqual(tp_bad.status_code, 400)
+        self.assertEqual(tp_bad.get_json()["status"], "error")
+
+        # 4. Test in-memory rate limiter logic
+        from api.v1.schemas import InMemoryRateLimiter
+        limiter = InMemoryRateLimiter(max_requests=3, window_seconds=10.0)
+        self.assertTrue(limiter.is_allowed("1.2.3.4"))
+        self.assertTrue(limiter.is_allowed("1.2.3.4"))
+        self.assertTrue(limiter.is_allowed("1.2.3.4"))
+        self.assertFalse(limiter.is_allowed("1.2.3.4"))
+        self.assertTrue(limiter.is_allowed("5.6.7.8"))
+
 
 if __name__ == "__main__":
     unittest.main()
+

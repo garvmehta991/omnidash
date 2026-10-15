@@ -1,0 +1,44 @@
+"""
+OmniDash API Domain Blueprints.
+"""
+
+from .vitals import vitals_bp
+from .contests import contests_bp
+from .vault import vault_bp
+from .timer import timer_bp
+from .puzzles import puzzles_bp
+from .typing import typing_bp
+from .profiles import profiles_bp
+from .courses import courses_bp
+from .deadlines import deadlines_bp
+from .config import config_bp
+from .ritual import ritual_bp
+
+ALL_BLUEPRINTS = [
+    vitals_bp,
+    contests_bp,
+    vault_bp,
+    timer_bp,
+    puzzles_bp,
+    typing_bp,
+    profiles_bp,
+    courses_bp,
+    deadlines_bp,
+    config_bp,
+    ritual_bp,
+]
+
+__all__ = [
+    "vitals_bp",
+    "contests_bp",
+    "vault_bp",
+    "timer_bp",
+    "puzzles_bp",
+    "typing_bp",
+    "profiles_bp",
+    "courses_bp",
+    "deadlines_bp",
+    "config_bp",
+    "ritual_bp",
+    "ALL_BLUEPRINTS",
+]
