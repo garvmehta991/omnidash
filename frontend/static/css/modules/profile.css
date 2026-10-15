@@ -197,28 +197,26 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  background: transparent;
-  border: none;
-  padding: 0;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: 3px 8px;
   margin: 0;
 }
 
 .level-pill-badge {
   font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 11px;
+  font-weight: 700;
   color: var(--text);
-  border: 1px solid var(--line);
-  padding: 1px 6px;
-  background: var(--surface-2);
-  border-radius: 0;
+  letter-spacing: 0.04em;
 }
 
 .level-mini-track {
-  width: 60px;
-  height: 4px;
-  background: var(--surface-2);
-  border: 1px solid var(--line);
+  width: 64px;
+  height: 5px;
+  background: var(--bg);
+  border-radius: 999px;
   overflow: hidden;
   position: relative;
   flex-shrink: 0;
@@ -227,28 +225,31 @@
 .level-mini-fill {
   height: 100%;
   background: var(--section-profile);
-  transition: width 0.3s ease;
+  border-radius: 999px;
+  transition: width var(--transition-base);
 }
 
 .level-mini-xp {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
 }
 
 .hero-ref-link {
   font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-dim);
+  font-size: 11px;
+  color: var(--text-faint);
   text-decoration: none;
   padding: 0 4px;
   border: 1px solid var(--line);
+  border-radius: var(--radius-tag);
   line-height: 1.2;
 }
 
 .hero-ref-link:hover {
   color: var(--text);
-  border-color: var(--section-profile);
+  border-color: var(--line-hi);
 }
 
 /* 2-Column Analytics Grid */
@@ -735,7 +736,7 @@
 
 .platform-chips-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
   gap: var(--space-2);
 }
 
@@ -743,9 +744,10 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  padding: 6px 10px;
+  min-height: 42px;
+  padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   background: var(--surface);
   text-decoration: none;
   color: inherit;
@@ -759,9 +761,13 @@
 
 .chip-glyph {
   font-family: var(--font-mono);
-  font-size: var(--text-label);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--text);
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-tag);
+  padding: 2px 5px;
   flex-shrink: 0;
 }
 
@@ -770,26 +776,25 @@
   flex-direction: column;
   min-width: 0;
   flex: 1;
+  gap: 1px;
 }
 
 .chip-name {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text);
+  line-height: 1.2;
 }
 
 .chip-handle {
   font-family: var(--font-mono);
-  font-size: var(--text-label);
+  font-size: 11px;
   color: var(--text-dim);
-}
-
-.chip-stat-tag {
-  font-family: var(--font-mono);
-  font-size: var(--text-label);
-  color: var(--text-dim);
-  flex-shrink: 0;
+  line-height: 1.2;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Profile Modal */
@@ -855,17 +860,9 @@
   color: var(--blue);
 }
 
-.level-mini-fill {
-  height: 100%;
-  background: var(--blue);
-  width: 0%;
-  transition: width var(--transition-base);
-}
-
 .hist-bar-fill {
   height: 100%;
-  background: var(--line-hi);
-  width: 4%;
+  background: var(--blue);
   transition: width var(--transition-fast);
 }
 
@@ -877,16 +874,18 @@
   padding: var(--space-4);
   background: var(--surface);
   border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
 }
 
 .heatmap-header-left {
   display: flex;
   align-items: baseline;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 .heatmap-subtitle {
-  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   color: var(--text-dim);
 }
 
@@ -905,18 +904,22 @@
 .heatmap-stat-val {
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 
 .heatmap-stat-lbl {
-  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
   color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
 }
 
 .heatmap-stat-sep {
-  color: var(--line-hi);
+  color: var(--text-faint);
+  font-size: 11px;
 }
 
 .heatmap-scroll-wrap {
@@ -932,7 +935,7 @@
 
 .heatmap-axis-text {
   font-family: var(--font-mono);
-  font-size: 9px;
+  font-size: 10px;
   fill: var(--text-faint);
   user-select: none;
 }
@@ -942,7 +945,7 @@
   ry: 2px;
   stroke: var(--bg);
   stroke-width: 1.5px;
-  transition: opacity var(--transition-fast);
+  transition: opacity var(--transition-fast), stroke var(--transition-fast);
   cursor: pointer;
 }
 
@@ -951,23 +954,23 @@
 }
 
 .heatmap-cell.level-0 {
-  fill: var(--surface-2);
+  fill: #161b22;
 }
 
 .heatmap-cell.level-1 {
-  fill: color-mix(in srgb, var(--accent-action) 25%, transparent);
+  fill: #0e4429;
 }
 
 .heatmap-cell.level-2 {
-  fill: color-mix(in srgb, var(--accent-action) 50%, transparent);
+  fill: #006d32;
 }
 
 .heatmap-cell.level-3 {
-  fill: color-mix(in srgb, var(--accent-action) 75%, transparent);
+  fill: #26a641;
 }
 
 .heatmap-cell.level-4 {
-  fill: var(--accent-action);
+  fill: #39d353;
 }
 
 .heatmap-footer {
@@ -975,10 +978,11 @@
   align-items: center;
   justify-content: flex-end;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 .heatmap-legend-label {
+  font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-dim);
 }
@@ -991,8 +995,8 @@
 
 .heatmap-legend-cells .heatmap-cell {
   display: inline-block;
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
 }
 

@@ -78,7 +78,7 @@
       <div class="level-progression-panel" title="Level {{ lvl }}: {{ cur_xp }}/{{ target_xp }} XP ({{ target_xp - cur_xp }} XP to Level {{ lvl + 1 }})">
         <span class="level-pill-badge">LVL {{ lvl }}</span>
         <div class="level-mini-track">
-          <div class="level-mini-fill" data-fill="{{ xp_pct }}"></div>
+          <div class="level-mini-fill" style="width: {{ xp_pct }}%;" data-fill="{{ xp_pct }}"></div>
         </div>
         <span class="level-mini-xp">{{ cur_xp }}/{{ target_xp }} XP</span>
         <a href="/reference#level-matrix" class="hero-ref-link" title="Coder Level Ladder &amp; XP Specifications" aria-label="Level Reference">?</a>
@@ -116,7 +116,7 @@
                 <span class="hist-label">{{ item.rating }}</span>
                 <div class="hist-bar-track">
                   {% set pct = [((item.count / max_count) * 100)|int, 4]|max %}
-                  <div class="hist-bar-fill" data-fill="{{ pct }}"></div>
+                  <div class="hist-bar-fill" style="width: {{ pct }}%;" data-fill="{{ pct }}"></div>
                 </div>
                 <span class="hist-val">{{ item.count }}</span>
               </div>
@@ -318,7 +318,6 @@
             <span class="chip-name">Codeforces</span>
             <span class="chip-handle">@{{ profile.handles.codeforces or handle }}</span>
           </div>
-          <span class="chip-stat-tag">{{ cf_stats.total_solved or 102 }} AC</span>
         </a>
 
         <!-- 2. LeetCode -->
@@ -328,7 +327,6 @@
             <span class="chip-name">LeetCode</span>
             <span class="chip-handle">@{{ profile.handles.leetcode or handle }}</span>
           </div>
-          <span class="chip-stat-tag">{% if leetcode_stats.total_solved %}{{ leetcode_stats.total_solved }} AC{% else %}Practice{% endif %}</span>
         </a>
 
         <!-- 3. CodeChef -->
@@ -338,7 +336,6 @@
             <span class="chip-name">CodeChef</span>
             <span class="chip-handle">@{{ profile.handles.codechef or handle }}</span>
           </div>
-          <span class="chip-stat-tag">Rated</span>
         </a>
 
         <!-- 4. AtCoder -->
@@ -348,7 +345,6 @@
             <span class="chip-name">AtCoder</span>
             <span class="chip-handle">@{{ profile.handles.atcoder or handle }}</span>
           </div>
-          <span class="chip-stat-tag">Contests</span>
         </a>
 
         <!-- 5. HackerRank -->
@@ -358,7 +354,6 @@
             <span class="chip-name">HackerRank</span>
             <span class="chip-handle">@{{ profile.handles.hackerrank or handle }}</span>
           </div>
-          <span class="chip-stat-tag">Solves</span>
         </a>
 
         <!-- 6. HackerEarth -->
@@ -368,7 +363,6 @@
             <span class="chip-name">HackerEarth</span>
             <span class="chip-handle">@{{ profile.handles.hackerearth or handle }}</span>
           </div>
-          <span class="chip-stat-tag">Circuits</span>
         </a>
 
         <!-- 7. GitHub -->
@@ -378,7 +372,6 @@
             <span class="chip-name">GitHub</span>
             <span class="chip-handle">@{{ profile.handles.github or handle }}</span>
           </div>
-          <span class="chip-stat-tag">{{ github_stats.public_repos or 4 }} Repos</span>
         </a>
       </div>
     </section>
