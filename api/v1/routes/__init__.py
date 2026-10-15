@@ -13,6 +13,7 @@ from .courses import courses_bp
 from .deadlines import deadlines_bp
 from .config import config_bp
 from .ritual import ritual_bp
+from .stream import stream_bp
 
 ALL_BLUEPRINTS = [
     vitals_bp,
@@ -26,6 +27,7 @@ ALL_BLUEPRINTS = [
     deadlines_bp,
     config_bp,
     ritual_bp,
+    stream_bp,
 ]
 
 __all__ = [
@@ -40,5 +42,6 @@ __all__ = [
     "deadlines_bp",
     "config_bp",
     "ritual_bp",
+    "stream_bp",
     "ALL_BLUEPRINTS",
 ]

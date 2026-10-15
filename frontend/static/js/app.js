@@ -114,23 +114,26 @@
       })
       .catch(() => {});
 
-    fetch("/api/contests")
-      .then((r) => r.json())
-      .then((data) => {
-        if (data && data.platform_counts) {
-          const cf = document.getElementById("cntNumCF");
-          const cc = document.getElementById("cntNumCC");
-          const ac = document.getElementById("cntNumAC");
-          if (cf) cf.textContent = data.platform_counts.codeforces ?? 0;
-          if (cc) cc.textContent = data.platform_counts.codechef ?? 0;
-          if (ac) ac.textContent = data.platform_counts.atcoder ?? 0;
-        }
-        if (data && data.cache_info && data.cache_info.last_updated_ist) {
-          const lu = document.getElementById("contestsLastUpdated");
-          if (lu) lu.textContent = data.cache_info.last_updated_ist;
-        }
-      })
-      .catch(() => {});
+  function updateContestsDisplay(data) {
+    if (!data) return;
+    if (data.platform_counts) {
+      const cf = document.getElementById("cntNumCF");
+      const cc = document.getElementById("cntNumCC");
+      const ac = document.getElementById("cntNumAC");
+      if (cf) cf.textContent = data.platform_counts.codeforces ?? 0;
+      if (cc) cc.textContent = data.platform_counts.codechef ?? 0;
+      if (ac) ac.textContent = data.platform_counts.atcoder ?? 0;
+    }
+    if (data.cache_info && data.cache_info.last_updated_ist) {
+      const lu = document.getElementById("contestsLastUpdated");
+      if (lu) lu.textContent = data.cache_info.last_updated_ist;
+    }
+  }
+
+  fetch("/api/contests")
+    .then((r) => r.json())
+    .then(updateContestsDisplay)
+    .catch(() => {});
   }
 
   let lastGreetingMinute = -1;
@@ -1394,6 +1397,65 @@
       }
     }
 
+  let eventSource = null;
+  let sseConnected = false;
+
+  function initEventStream() {
+    if (!window.EventSource) return;
+
+    try {
+      eventSource = new EventSource("/api/stream");
+
+      eventSource.onopen = function () {
+        sseConnected = true;
+      };
+
+      eventSource.addEventListener("vitals", function (e) {
+        try {
+          const v = JSON.parse(e.data);
+          if (v && v.uptime) {
+            const el = document.getElementById("navVitalUptime");
+            if (el) el.textContent = v.uptime;
+          }
+          if (window.bus) window.bus.emit("stream:vitals", v);
+        } catch (err) {}
+      });
+
+      eventSource.addEventListener("cfstats", function (e) {
+        try {
+          const data = JSON.parse(e.data);
+          updateCfDisplay(data);
+          if (window.bus) window.bus.emit("stream:cfstats", data);
+        } catch (err) {}
+      });
+
+      eventSource.addEventListener("contests", function (e) {
+        try {
+          const data = JSON.parse(e.data);
+          updateContestsDisplay(data);
+          if (window.bus) window.bus.emit("stream:contests", data);
+        } catch (err) {}
+      });
+
+      eventSource.addEventListener("ritual", function (e) {
+        try {
+          const data = JSON.parse(e.data);
+          if (window.GlobalTimer && typeof window.GlobalTimer.syncRitualTrayUI === "function") {
+            window.GlobalTimer.syncRitualTrayUI();
+          }
+          if (window.bus) window.bus.emit("stream:ritual", data);
+        } catch (err) {}
+      });
+
+      eventSource.onerror = function () {
+        sseConnected = false;
+      };
+    } catch (err) {
+      console.warn("EventSource init failed", err);
+      sseConnected = false;
+    }
+  }
+
     initDailyQuote();
     updateClock();
     if (window.ticker) {
@@ -1402,18 +1464,22 @@
       setInterval(updateClock, 1000);
     }
 
+    // Initial first-paint fetch and live SSE stream subscription
     pollSystemVitals();
-    if (window.ticker) {
-      window.ticker.subscribe(pollSystemVitals, 3000);
-    } else {
-      setInterval(pollSystemVitals, 3000);
-    }
-
     pollCfStats(false);
+    initEventStream();
+
+    // 60s fallback poll (runs if SSE is disconnected OR tab was hidden)
+    const fallbackPoll = () => {
+      if (!sseConnected || document.hidden) {
+        pollSystemVitals();
+        pollCfStats(false);
+      }
+    };
     if (window.ticker) {
-      window.ticker.subscribe(() => pollCfStats(false), 20000);
+      window.ticker.subscribe(fallbackPoll, 60000);
     } else {
-      setInterval(() => pollCfStats(false), 20000);
+      setInterval(fallbackPoll, 60000);
     }
   });
 })();

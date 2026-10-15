@@ -234,6 +234,16 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn("memory", data)
         self.assertIn("uptime", data)
 
+    def test_api_stream(self):
+        resp = self.client.get("/api/stream?once=1")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("text/event-stream", resp.mimetype)
+        data = resp.get_data(as_text=True)
+        self.assertIn("event: vitals", data)
+        self.assertIn("event: cfstats", data)
+        self.assertIn("event: contests", data)
+        self.assertIn("event: ritual", data)
+
     def test_api_courses(self):
         # GET courses
         resp = self.client.get("/api/courses")
