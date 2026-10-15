@@ -16,7 +16,7 @@ import unittest
 
 from backend.factory import create_app
 from backend.core.config import settings
-from backend.services.db import get_db_connection, init_db
+from backend.services.db import db_conn, init_db
 
 
 class TestLowMaintenanceAndFeatures(unittest.TestCase):
@@ -74,7 +74,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         """Verify the SQLite database can be opened and queried across all core tables."""
         init_db()
         self.assertTrue(os.path.exists(settings.DB_FILE))
-        with get_db_connection() as conn:
+        with db_conn() as conn:
             cursor = conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table'"
             )
@@ -435,7 +435,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             self.assertEqual(reset_data["count"], 0)
         finally:
             # Clean up the isolated test dates from database
-            with get_db_connection() as conn:
+            with db_conn() as conn:
                 conn.cursor().execute("DELETE FROM ritual_history WHERE date IN (?, ?)", (d1, d2))
                 conn.commit()
 
