@@ -1055,6 +1055,47 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertNotIn("vaultQuickGuide", html_drive)
         self.assertIn('/reference#vault-specs', html_drive)
 
+    def test_phase_4_mobile_responsiveness(self):
+        """Verify Phase 4 mobile responsiveness: fixed bottom nav, 40px+ touch targets, 16px inputs, full-screen modals."""
+        with open("frontend/static/css/modules/responsive.css", "r", encoding="utf-8") as f:
+            css = f.read()
+
+        # Fixed bottom dock on mobile
+        self.assertIn(".od-nav__menu", css)
+        self.assertIn("position: fixed", css)
+        self.assertIn("bottom: 0", css)
+
+        # Touch targets >= 40px
+        self.assertIn("min-height: 40px", css)
+
+        # iOS zoom prevention: font-size: 16px on inputs
+        self.assertIn("font-size: 16px", css)
+
+        # Edge-to-edge full-screen modals
+        self.assertIn("100vw", css)
+        self.assertIn("100vh", css)
+
+        # Momentum scrolling containers
+        self.assertIn(".arena-nav-pills", css)
+        self.assertIn(".ref-jump-bar", css)
+        self.assertIn(".drive-breadcrumbs", css)
+        self.assertIn("-webkit-overflow-scrolling: touch", css)
+
+        # Body bottom padding for dock
+        self.assertIn("safe-area-inset-bottom", css)
+
+        # Verify all main pages include instrument header & mobile-ready menu
+        for route in ["/", "/profile", "/arena", "/drive", "/reference"]:
+            resp = self.client.get(route)
+            self.assertEqual(resp.status_code, 200, f"Route {route} failed")
+            html = resp.data.decode()
+            self.assertIn("od-nav", html)
+            self.assertIn("od-nav__menu", html)
+            self.assertIn("od-nav__link--dash", html)
+            self.assertIn("od-nav__link--profile", html)
+            self.assertIn("od-nav__link--arena", html)
+            self.assertIn("od-nav__link--drive", html)
+
 
 if __name__ == "__main__":
     unittest.main()
