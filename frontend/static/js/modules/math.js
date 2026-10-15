@@ -171,16 +171,15 @@
   // --- Storage & Config ---
   function loadStorage() {
     try {
-      const savedStats = localStorage.getItem(ZM_STORAGE_V2);
+      const savedStats = window.storage ? window.storage.get(ZM_STORAGE_V2) : JSON.parse(localStorage.getItem(ZM_STORAGE_V2) || 'null');
       if (savedStats) {
-        zmStats = Object.assign({ pb: 0, totalDrills: 0, totalSolved: 0, totalSeconds: 0, history: [] }, JSON.parse(savedStats));
+        zmStats = Object.assign({ pb: 0, totalDrills: 0, totalSolved: 0, totalSeconds: 0, history: [] }, savedStats);
       }
     } catch (e) {}
 
     try {
-      const savedSettings = localStorage.getItem(ZM_SETTINGS_KEY);
-      if (savedSettings) {
-        const parsed = JSON.parse(savedSettings);
+      const parsed = window.storage ? window.storage.get(ZM_SETTINGS_KEY) : JSON.parse(localStorage.getItem(ZM_SETTINGS_KEY) || 'null');
+      if (parsed) {
         if (parsed.ops) zmSettings.ops = Object.assign(zmSettings.ops, parsed.ops);
         if (parsed.countTarget) zmSettings.countTarget = parsed.countTarget;
         if (parsed.ranges) zmSettings.ranges = Object.assign(zmSettings.ranges, parsed.ranges);
@@ -195,10 +194,12 @@
 
   function saveStorage() {
     try {
-      localStorage.setItem(ZM_STORAGE_V2, JSON.stringify(zmStats));
+      if (window.storage) window.storage.set(ZM_STORAGE_V2, zmStats);
+      else localStorage.setItem(ZM_STORAGE_V2, JSON.stringify(zmStats));
     } catch (e) {}
     try {
-      localStorage.setItem(ZM_SETTINGS_KEY, JSON.stringify(zmSettings));
+      if (window.storage) window.storage.set(ZM_SETTINGS_KEY, zmSettings);
+      else localStorage.setItem(ZM_SETTINGS_KEY, JSON.stringify(zmSettings));
     } catch (e) {}
   }
 

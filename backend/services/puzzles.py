@@ -37,6 +37,49 @@ def _build_caches(puzzles: List[Dict[str, Any]], mtime: float):
     _last_mtime = mtime
 
 
+def compute_puzzle_id(title: str, question: str) -> str:
+    """Computes a stable deterministic SHA-1 content hash from puzzle title and question."""
+    content = ((title or "").strip() + (question or "").strip()).encode("utf-8")
+    return hashlib.sha1(content).hexdigest()
+
+
+def migrate_legacy_puzzle_identifier(identifier: Any, puzzles: Optional[List[Dict[str, Any]]] = None) -> Optional[str]:
+    """
+    Resolves a legacy puzzle identifier (positional integer index, legacy title, or sha1 hash)
+    to its stable content-hash puzzle ID.
+    """
+    if identifier is None:
+        return None
+    raw_str = str(identifier).strip()
+    if not raw_str:
+        return None
+
+    if puzzles is None:
+        puzzles = load_quant_puzzles()
+
+    # 1. Direct match on current stable IDs
+    puzzles_by_id = {p["id"]: p for p in puzzles if "id" in p}
+    if raw_str in puzzles_by_id:
+        return raw_str
+
+    # 2. Match by exact or normalized title
+    raw_lower = raw_str.lower()
+    for p in puzzles:
+        p_title = (p.get("title") or "").strip().lower()
+        if p_title and p_title == raw_lower:
+            return p["id"]
+
+    # 3. Match by 1-based positional index
+    try:
+        idx = int(raw_str)
+        if 1 <= idx <= len(puzzles):
+            return puzzles[idx - 1]["id"]
+    except ValueError:
+        pass
+
+    return raw_str
+
+
 def load_quant_puzzles() -> List[Dict[str, Any]]:
     """Loads all puzzles with mtime caching to avoid parsing large JSON repeatedly."""
     global _cached_puzzles, _last_mtime
@@ -51,6 +94,8 @@ def load_quant_puzzles() -> List[Dict[str, Any]]:
         raw = safe_read_json(settings.PUZZLES_FILE, default=[])
         _FALLBACK_DIFFS = ["medium", "medium", "easy", "hard", "easy", "hard", "easy", "medium", "hard", "medium"]
         for idx, p in enumerate(raw):
+            p["positional_id"] = idx + 1
+            p["id"] = compute_puzzle_id(p.get("title", ""), p.get("question", ""))
             if not p.get("difficulty"):
                 p["difficulty"] = _FALLBACK_DIFFS[idx % len(_FALLBACK_DIFFS)]
         _build_caches(raw, mtime)

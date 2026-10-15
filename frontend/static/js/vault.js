@@ -8,7 +8,7 @@
     let moveTargetPaths = [];
     let selectedMoveDestination = '';
     let contextItem = null;
-    let currentViewMode = localStorage.getItem('kiosk_drive_view_mode') || 'grid'; // 'grid' | 'list'
+    let currentViewMode = (window.storage && window.storage.get('kiosk_drive_view_mode')) || localStorage.getItem('kiosk_drive_view_mode') || 'grid'; // 'grid' | 'list'
 
     // Drive offline state handler
     function setDriveOfflineState(isOffline) {
@@ -135,7 +135,8 @@
     // View Mode Toggle (Grid vs List)
     function toggleDriveViewMode() {
       currentViewMode = currentViewMode === 'grid' ? 'list' : 'grid';
-      localStorage.setItem('kiosk_drive_view_mode', currentViewMode);
+      if (window.storage) window.storage.set('kiosk_drive_view_mode', currentViewMode);
+      else localStorage.setItem('kiosk_drive_view_mode', currentViewMode);
       updateViewToggleUI();
       renderCurrentView();
     }

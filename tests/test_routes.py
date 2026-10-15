@@ -1267,6 +1267,97 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn('id="section-inbox"', dash_html)
         self.assertIn('id="inboxListContainer"', dash_html)
 
+    def test_phase_7_data_integrity_and_stable_puzzles(self):
+        """Phase 7: Test stable content-hash puzzle IDs, legacy marks migration, and SQLite mastery source of truth."""
+        from backend.services.puzzles import (
+            load_quant_puzzles,
+            compute_puzzle_id,
+            migrate_legacy_puzzle_identifier,
+        )
+        from backend.services.db import (
+            db_set_puzzle_mastered,
+            db_is_puzzle_mastered,
+            db_get_mastered_puzzle_ids,
+            db_bulk_sync_mastered_puzzles,
+        )
+
+        # 1. Verify stable puzzle IDs
+        puzzles = load_quant_puzzles()
+        self.assertGreater(len(puzzles), 0)
+        p0 = puzzles[0]
+        expected_hash = compute_puzzle_id(p0.get("title", ""), p0.get("question", ""))
+        self.assertEqual(len(p0["id"]), 40)
+        self.assertEqual(p0["id"], expected_hash)
+        # Verify positional_id is preserved
+        self.assertEqual(p0.get("positional_id"), 1)
+
+        # 2. Verify legacy identifier migration
+        # Match by stable hash
+        self.assertEqual(migrate_legacy_puzzle_identifier(p0["id"]), p0["id"])
+        # Match by title
+        self.assertEqual(migrate_legacy_puzzle_identifier(p0["title"]), p0["id"])
+        # Match by 1-based index
+        self.assertEqual(migrate_legacy_puzzle_identifier(1), p0["id"])
+        self.assertEqual(migrate_legacy_puzzle_identifier("1"), p0["id"])
+
+        # 3. Test SQLite Server Source of Truth CRUD
+        test_id = p0["id"]
+        # Ensure clean state
+        db_set_puzzle_mastered(test_id, mastered=False)
+        self.assertFalse(db_is_puzzle_mastered(test_id))
+
+        # Mark mastered
+        ok = db_set_puzzle_mastered(test_id, title=p0["title"], mastered=True)
+        self.assertTrue(ok)
+        self.assertTrue(db_is_puzzle_mastered(test_id))
+        mastered_list = db_get_mastered_puzzle_ids()
+        self.assertIn(test_id, mastered_list)
+
+        # Unmark mastered
+        db_set_puzzle_mastered(test_id, mastered=False)
+        self.assertFalse(db_is_puzzle_mastered(test_id))
+
+        # 4. Test Bulk Sync with Legacy Identifiers (titles + indices + hashes)
+        p1 = puzzles[1] if len(puzzles) > 1 else p0
+        synced = db_bulk_sync_mastered_puzzles([p0["title"], 2, p1["id"]])
+        self.assertIn(p0["id"], synced)
+        self.assertIn(p1["id"], synced)
+        self.assertTrue(db_is_puzzle_mastered(p0["id"]))
+        self.assertTrue(db_is_puzzle_mastered(p1["id"]))
+
+        # 5. Test API Endpoints
+        # GET /api/puzzles/mastered
+        resp_m = self.client.get("/api/puzzles/mastered")
+        self.assertEqual(resp_m.status_code, 200)
+        data_m = resp_m.get_json()
+        self.assertEqual(data_m["status"], "ok")
+        self.assertIn(p0["id"], data_m["mastered"])
+
+        # POST /api/puzzles/<id>/master toggle
+        resp_post = self.client.post(f"/api/puzzles/{p0['id']}/master", json={"mastered": False})
+        self.assertEqual(resp_post.status_code, 200)
+        data_post = resp_post.get_json()
+        self.assertFalse(data_post["mastered"])
+        self.assertFalse(db_is_puzzle_mastered(p0["id"]))
+
+        # POST /api/puzzles/mastered/sync
+        resp_sync = self.client.post("/api/puzzles/mastered/sync", json={"mastered": [p0["title"]]})
+        self.assertEqual(resp_sync.status_code, 200)
+        data_sync = resp_sync.get_json()
+        self.assertIn(p0["id"], data_sync["mastered"])
+        self.assertTrue(db_is_puzzle_mastered(p0["id"]))
+
+        # 6. Verify storage.js assets & migration version
+        resp_storage = self.client.get("/static/js/utils/storage.js")
+        self.assertEqual(resp_storage.status_code, 200)
+        storage_code = resp_storage.data.decode()
+        self.assertIn("STORAGE_VERSION = 2", storage_code)
+        self.assertIn("omnidash:", storage_code)
+
+        # Clean up test marks
+        db_set_puzzle_mastered(p0["id"], mastered=False)
+        db_set_puzzle_mastered(p1["id"], mastered=False)
+
 
 if __name__ == "__main__":
     unittest.main()

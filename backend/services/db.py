@@ -139,6 +139,23 @@ def run_migrations(conn: sqlite3.Connection):
         conn.commit()
         logger.info("Migrated SQLite schema to version 4 (inbox tables)")
 
+    if current_version < 5:
+        # Migration 5: mastered_puzzles table for puzzle data integrity and cross-device sync
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS mastered_puzzles (
+                puzzle_id TEXT PRIMARY KEY,
+                title TEXT DEFAULT '',
+                mastered_at TEXT NOT NULL,
+                timestamp INTEGER NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_mastered_puzzles_ts ON mastered_puzzles(timestamp DESC);
+        """)
+        cursor.execute("PRAGMA user_version = 5;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 5 (mastered_puzzles)")
+
 
 def db_checkpoint() -> bool:
     """Runs WAL checkpoint to truncate WAL log file."""
@@ -960,5 +977,82 @@ def db_update_inbox_item_status(item_id: str, status: str) -> bool:
             (status, now, item_id)
         )
         return cursor.rowcount > 0
+
+
+# -----------------------------------------------------------------------------
+# Mastered Puzzles Helpers (Phase 7 - Data Integrity)
+# -----------------------------------------------------------------------------
+
+def db_list_mastered_puzzles() -> List[Dict[str, Any]]:
+    """Lists all mastered puzzles from SQLite ordered by most recently mastered."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT puzzle_id, title, mastered_at, timestamp FROM mastered_puzzles ORDER BY timestamp DESC")
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def db_get_mastered_puzzle_ids() -> List[str]:
+    """Returns set/list of all mastered puzzle IDs from SQLite."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT puzzle_id FROM mastered_puzzles ORDER BY timestamp DESC")
+        return [row["puzzle_id"] for row in cursor.fetchall()]
+
+
+def db_is_puzzle_mastered(puzzle_id: str) -> bool:
+    """Checks if a puzzle is marked as mastered in SQLite."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1 FROM mastered_puzzles WHERE puzzle_id = ?", (puzzle_id,))
+        return cursor.fetchone() is not None
+
+
+def db_set_puzzle_mastered(puzzle_id: str, title: str = "", mastered: bool = True) -> bool:
+    """Marks or unmarks a puzzle as mastered in SQLite."""
+    from backend.services.puzzles import migrate_legacy_puzzle_identifier
+    stable_id = migrate_legacy_puzzle_identifier(puzzle_id) or puzzle_id
+
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        if mastered:
+            now_iso = datetime.now().isoformat()
+            now_ts = int(time.time())
+            cursor.execute(
+                """INSERT INTO mastered_puzzles (puzzle_id, title, mastered_at, timestamp)
+                   VALUES (?, ?, ?, ?)
+                   ON CONFLICT(puzzle_id) DO UPDATE SET title = excluded.title, mastered_at = excluded.mastered_at, timestamp = excluded.timestamp""",
+                (stable_id, title, now_iso, now_ts)
+            )
+        else:
+            cursor.execute("DELETE FROM mastered_puzzles WHERE puzzle_id = ?", (stable_id,))
+        return True
+
+
+def db_bulk_sync_mastered_puzzles(raw_identifiers: List[Any]) -> List[str]:
+    """
+    Syncs/merges a list of client mastered puzzle identifiers (which may include legacy titles or IDs)
+    into SQLite, and returns the full set of current mastered puzzle IDs.
+    """
+    from backend.services.puzzles import migrate_legacy_puzzle_identifier, load_quant_puzzles
+    puzzles = load_quant_puzzles()
+    puzzles_by_id = {p["id"]: p for p in puzzles}
+
+    now_iso = datetime.now().isoformat()
+    now_ts = int(time.time())
+
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        for raw_id in (raw_identifiers or []):
+            stable_id = migrate_legacy_puzzle_identifier(raw_id, puzzles)
+            if stable_id:
+                title = puzzles_by_id.get(stable_id, {}).get("title", "")
+                cursor.execute(
+                    """INSERT OR IGNORE INTO mastered_puzzles (puzzle_id, title, mastered_at, timestamp)
+                       VALUES (?, ?, ?, ?)""",
+                    (stable_id, title, now_iso, now_ts)
+                )
+
+        cursor.execute("SELECT puzzle_id FROM mastered_puzzles ORDER BY timestamp DESC")
+        return [row["puzzle_id"] for row in cursor.fetchall()]
 
 

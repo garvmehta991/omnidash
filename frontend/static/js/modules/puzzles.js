@@ -20,8 +20,15 @@
 
     function loadMastered() {
       try {
-        const raw = localStorage.getItem('mastered_puzzle_ids') || localStorage.getItem('omnidash:mastered_puzzles');
-        return new Set(JSON.parse(raw || '[]'));
+        let list = [];
+        if (window.storage) {
+          list = window.storage.get('mastered_puzzles', []);
+        } else {
+          const raw = localStorage.getItem('mastered_puzzle_ids') || localStorage.getItem('omnidash:mastered_puzzles');
+          list = JSON.parse(raw || '[]');
+        }
+        if (!Array.isArray(list)) list = [];
+        return new Set(list);
       } catch (e) {
         return new Set();
       }
@@ -29,10 +36,73 @@
 
     function saveMastered(setObj) {
       try {
-        const val = JSON.stringify(Array.from(setObj));
-        localStorage.setItem('mastered_puzzle_ids', val);
-        localStorage.setItem('omnidash:mastered_puzzles', val);
+        const arr = Array.from(setObj);
+        if (window.storage) {
+          window.storage.set('mastered_puzzles', arr);
+        } else {
+          const val = JSON.stringify(arr);
+          localStorage.setItem('mastered_puzzle_ids', val);
+          localStorage.setItem('omnidash:mastered_puzzles', val);
+        }
       } catch (e) {}
+    }
+
+    function syncMasteredWithServer() {
+      const localMastered = Array.from(loadMastered());
+      fetch('/api/puzzles/mastered/sync', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mastered: localMastered })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data && data.status === 'ok' && Array.isArray(data.mastered)) {
+          const merged = new Set(data.mastered);
+          saveMastered(merged);
+          updateMasterButtonState();
+          updateMasteryStats();
+          renderUpcomingPuzzlesStrip();
+        }
+      })
+      .catch(err => {
+        console.debug('Server puzzle sync offline/failed, using local cache', err);
+      });
+    }
+
+    function migrateLocalMasteredMarks(puzzlesList) {
+      if (!puzzlesList || puzzlesList.length === 0) return;
+      const mastered = loadMastered();
+      let changed = false;
+      const titleMap = new Map();
+      const posMap = new Map();
+      for (const p of puzzlesList) {
+        if (p.title) titleMap.set(p.title.trim().toLowerCase(), p.id);
+        if (p.positional_id) posMap.set(String(p.positional_id), p.id);
+      }
+
+      for (const item of Array.from(mastered)) {
+        const itemStr = String(item).trim();
+        const lower = itemStr.toLowerCase();
+        if (titleMap.has(lower)) {
+          const stableId = titleMap.get(lower);
+          if (item !== stableId) {
+            mastered.delete(item);
+            mastered.add(stableId);
+            changed = true;
+          }
+        } else if (posMap.has(itemStr)) {
+          const stableId = posMap.get(itemStr);
+          if (item !== stableId) {
+            mastered.delete(item);
+            mastered.add(stableId);
+            changed = true;
+          }
+        }
+      }
+
+      if (changed) {
+        saveMastered(mastered);
+      }
     }
 
     function renderMathOnElement(element) {
@@ -58,12 +128,16 @@
       }
     }
 
-    const PUZZLE_SEQ_KEY = 'omnidash_puzzle_seq_idx';
+    const PUZZLE_SEQ_KEY = 'puzzle_seq_idx';
 
     function savePuzzleSequenceIndex(idx) {
       try {
-        localStorage.setItem(PUZZLE_SEQ_KEY, String(idx));
-        localStorage.setItem('omnidash:puzzle_seq_idx', String(idx));
+        if (window.storage) {
+          window.storage.set(PUZZLE_SEQ_KEY, idx);
+        } else {
+          localStorage.setItem('omnidash_puzzle_seq_idx', String(idx));
+          localStorage.setItem('omnidash:puzzle_seq_idx', String(idx));
+        }
       } catch (e) {}
     }
 
@@ -73,9 +147,13 @@
       const mastered = loadMastered();
       let lastIdx = 0;
       try {
-        const raw = localStorage.getItem(PUZZLE_SEQ_KEY) || localStorage.getItem('omnidash:puzzle_seq_idx');
-        if (raw !== null && !isNaN(parseInt(raw, 10))) {
-          lastIdx = parseInt(raw, 10);
+        if (window.storage) {
+          lastIdx = parseInt(window.storage.get(PUZZLE_SEQ_KEY, 0), 10) || 0;
+        } else {
+          const raw = localStorage.getItem('omnidash_puzzle_seq_idx') || localStorage.getItem('omnidash:puzzle_seq_idx');
+          if (raw !== null && !isNaN(parseInt(raw, 10))) {
+            lastIdx = parseInt(raw, 10);
+          }
         }
       } catch (e) {}
 
@@ -83,7 +161,7 @@
       for (let step = startOffset; step < total + startOffset; step++) {
         const candidateIdx = ((lastIdx + step) % total + total) % total;
         const p = filteredPuzzles[candidateIdx];
-        if (p && !mastered.has(p.id || p.title)) {
+        if (p && !mastered.has(p.id) && (!p.title || !mastered.has(p.title))) {
           return candidateIdx;
         }
       }
@@ -99,6 +177,8 @@
           const cachedList = JSON.parse(cachedRaw);
           if (Array.isArray(cachedList) && cachedList.length > 0) {
             allPuzzles = cachedList;
+            migrateLocalMasteredMarks(allPuzzles);
+            syncMasteredWithServer();
             applyFilters(true);
             return;
           }
@@ -111,6 +191,8 @@
           const fetched = data.puzzles || [];
           if (fetched.length > 0) {
             allPuzzles = fetched;
+            migrateLocalMasteredMarks(allPuzzles);
+            syncMasteredWithServer();
             try {
               sessionStorage.setItem(PUZZLES_SESSION_CACHE_KEY, JSON.stringify(fetched));
             } catch (e) {}
@@ -393,8 +475,8 @@
       if (!p || !btn || !btnText) return;
 
       const mastered = loadMastered();
-      const id = p.id || p.title;
-      if (mastered.has(id)) {
+      const isMastered = mastered.has(p.id) || (p.title && mastered.has(p.title));
+      if (isMastered) {
         btnText.textContent = '✓ Mastered';
         btn.classList.add('mastered-active');
       } else {
@@ -406,17 +488,30 @@
     function toggleMasteredCurrent() {
       const p = filteredPuzzles[currentPuzzleIndex];
       if (!p) return;
-      const id = p.id || p.title;
+      const id = p.id;
       const mastered = loadMastered();
+      const willBeMastered = !mastered.has(id) && (!p.title || !mastered.has(p.title));
 
-      if (mastered.has(id)) {
-        mastered.delete(id);
-      } else {
+      if (willBeMastered) {
         mastered.add(id);
+      } else {
+        mastered.delete(id);
+        if (p.title) mastered.delete(p.title);
+        if (p.positional_id) mastered.delete(String(p.positional_id));
       }
       saveMastered(mastered);
       updateMasterButtonState();
       updateMasteryStats();
+      renderUpcomingPuzzlesStrip();
+
+      // Persist to server SQLite source of truth
+      fetch(`/api/puzzles/${encodeURIComponent(id)}/master`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mastered: willBeMastered, title: p.title || '' })
+      }).catch(err => {
+        console.debug('Failed to sync mastery to server:', err);
+      });
     }
 
     function updateMasteryStats() {

@@ -34,6 +34,8 @@ from .puzzles import (
     get_daily_puzzle,
     get_random_puzzle,
     get_puzzles_payload,
+    compute_puzzle_id,
+    migrate_legacy_puzzle_identifier,
 )
 from .search import (
     search_fts,
@@ -95,6 +97,11 @@ from .db import (
     db_get_ritual_history,
     db_calculate_ritual_streak,
     is_deadline_within_retention,
+    db_list_mastered_puzzles,
+    db_get_mastered_puzzle_ids,
+    db_is_puzzle_mastered,
+    db_set_puzzle_mastered,
+    db_bulk_sync_mastered_puzzles,
 )
 from .calendar import generate_calendar_ics
 from .digest import (
@@ -219,5 +226,12 @@ __all__ = [
     "send_weekly_digest",
     "parse_and_capture",
     "append_vault_quick_note",
+    "compute_puzzle_id",
+    "migrate_legacy_puzzle_identifier",
+    "db_list_mastered_puzzles",
+    "db_get_mastered_puzzle_ids",
+    "db_is_puzzle_mastered",
+    "db_set_puzzle_mastered",
+    "db_bulk_sync_mastered_puzzles",
 ]
 

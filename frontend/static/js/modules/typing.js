@@ -36,15 +36,15 @@
         lastSnippetId: typeStats.lastSnippetId || remote.lastSnippetId || ''
       };
       try {
-        localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
+        if (window.storage) window.storage.set(TYPE_STORAGE_V2, typeStats);
+        else localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
       } catch (e) {}
     }
 
     function loadTypingStorage() {
       try {
-        const saved = localStorage.getItem(TYPE_STORAGE_V2);
-        if (saved) {
-          const parsed = JSON.parse(saved);
+        const parsed = window.storage ? window.storage.get(TYPE_STORAGE_V2) : JSON.parse(localStorage.getItem(TYPE_STORAGE_V2) || 'null');
+        if (parsed) {
           typeStats = Object.assign({
             bestWpm: 0,
             totalWpmSum: 0,
@@ -63,7 +63,8 @@
 
     function saveTypingStorage() {
       try {
-        localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
+        if (window.storage) window.storage.set(TYPE_STORAGE_V2, typeStats);
+        else localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
       } catch (e) {}
       fetch('/api/v1/typing/stats', {
         method: 'POST',

@@ -1,11 +1,11 @@
 /**
- * OmniDash Namespaced LocalStorage Registry & Migration Utility.
- * Provides unified omnidash:* key storage with version tracking and automatic migration.
+ * OmniDash Namespaced LocalStorage Registry & Migration Utility (Phase 7 - Data Integrity).
+ * Provides unified omnidash:* key storage with version tracking and safe one-time migration.
  */
 
 (function () {
   const PREFIX = 'omnidash:';
-  const STORAGE_VERSION = 1;
+  const STORAGE_VERSION = 2;
   const MIGRATION_FLAG = 'omnidash:schema_version';
 
   const MIGRATION_MAP = {
@@ -17,10 +17,17 @@
     'garv_arena_math_tool_v3': 'omnidash:arena_math_tool',
     'mastered_puzzle_ids': 'omnidash:mastered_puzzles',
     'omnidash_puzzle_seq_idx': 'omnidash:puzzle_seq_idx',
-    'puzzle_reviews': 'omnidash:puzzle_reviews',
+    'commitments_history': 'omnidash:commitments_history',
+    'commitments_streak': 'omnidash:commitments_streak',
   };
 
+  const TRULY_UNUSED_KEYS = [
+    'puzzle_reviews',
+    'kiosk_attendance_cache',
+  ];
+
   function normalizeKey(key) {
+    if (typeof key !== 'string') return String(key);
     if (key.startsWith(PREFIX)) return key;
     if (MIGRATION_MAP[key]) return MIGRATION_MAP[key];
     if (key.startsWith('commitments_')) return PREFIX + key;
@@ -37,11 +44,7 @@
         const legacyRaw = localStorage.getItem(key);
         if (legacyRaw !== null) {
           raw = legacyRaw;
-          // Migrate immediately
           localStorage.setItem(fullKey, raw);
-          if (key !== 'mastered_puzzle_ids' && key !== 'omnidash_puzzle_seq_idx') {
-            localStorage.removeItem(key);
-          }
         }
       }
 
@@ -63,6 +66,12 @@
       const fullKey = normalizeKey(key);
       const serialized = typeof value === 'string' ? JSON.stringify(value) : JSON.stringify(value);
       localStorage.setItem(fullKey, serialized);
+      // Mirror to legacy key if it exists in MIGRATION_MAP for seamless backward compatibility
+      if (key in MIGRATION_MAP && key !== fullKey) {
+        try {
+          localStorage.setItem(key, serialized);
+        } catch (err) {}
+      }
       return true;
     } catch (e) {
       console.warn('Storage set failed:', e);
@@ -88,16 +97,11 @@
       const currentVersion = parseInt(localStorage.getItem(MIGRATION_FLAG) || '0', 10);
       if (currentVersion >= STORAGE_VERSION) return;
 
-      // 1. Direct map migrations
+      // 1. Direct map migrations: copy without deleting active keys
       for (const [oldKey, newKey] of Object.entries(MIGRATION_MAP)) {
         const oldVal = localStorage.getItem(oldKey);
-        if (oldVal !== null) {
-          if (localStorage.getItem(newKey) === null) {
-            localStorage.setItem(newKey, oldVal);
-          }
-          if (oldKey !== 'mastered_puzzle_ids' && oldKey !== 'omnidash_puzzle_seq_idx') {
-            localStorage.removeItem(oldKey);
-          }
+        if (oldVal !== null && localStorage.getItem(newKey) === null) {
+          localStorage.setItem(newKey, oldVal);
         }
       }
 
@@ -106,9 +110,16 @@
         const k = localStorage.key(i);
         if (k && k.startsWith('commitments_') && !k.startsWith(PREFIX)) {
           const val = localStorage.getItem(k);
-          localStorage.setItem(PREFIX + k, val);
-          localStorage.removeItem(k);
+          if (localStorage.getItem(PREFIX + k) === null) {
+            localStorage.setItem(PREFIX + k, val);
+          }
         }
+      }
+
+      // 3. Purge ONLY truly unused, dead legacy keys
+      for (const deadKey of TRULY_UNUSED_KEYS) {
+        localStorage.removeItem(deadKey);
+        localStorage.removeItem(PREFIX + deadKey);
       }
 
       localStorage.setItem(MIGRATION_FLAG, String(STORAGE_VERSION));

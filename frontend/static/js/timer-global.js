@@ -114,8 +114,8 @@
 
     loadRitualCommitments() {
       try {
-        const raw = localStorage.getItem(this.getRitualStorageKey());
-        return raw ? JSON.parse(raw) : { math: false, prob: false, cp: false, course: false, os: false };
+        const raw = window.storage ? window.storage.get(this.getRitualStorageKey()) : JSON.parse(localStorage.getItem(this.getRitualStorageKey()) || 'null');
+        return raw || { math: false, prob: false, cp: false, course: false, os: false };
       } catch (e) {
         return { math: false, prob: false, cp: false, course: false, os: false };
       }
@@ -123,7 +123,8 @@
 
     saveRitualCommitments(data) {
       try {
-        localStorage.setItem(this.getRitualStorageKey(), JSON.stringify(data));
+        if (window.storage) window.storage.set(this.getRitualStorageKey(), data);
+        else localStorage.setItem(this.getRitualStorageKey(), JSON.stringify(data));
       } catch (e) {}
     }
 
@@ -186,14 +187,15 @@
       }
 
       try {
-        const hist = JSON.parse(localStorage.getItem('commitments_history') || '{}');
+        const hist = (window.storage ? window.storage.get('commitments_history') : JSON.parse(localStorage.getItem('commitments_history') || 'null')) || {};
         const today = this.getRitualStorageKey().replace('commitments_', '');
         if (count === 4) {
           hist[today] = true;
         } else {
           delete hist[today];
         }
-        localStorage.setItem('commitments_history', JSON.stringify(hist));
+        if (window.storage) window.storage.set('commitments_history', hist);
+        else localStorage.setItem('commitments_history', JSON.stringify(hist));
 
         let streak = 0;
         let d = new Date(today + 'T12:00:00');
@@ -216,11 +218,12 @@
           }
         }
         // If server cached a higher streak or history contains consecutive days, maintain it
-        const cachedStreak = parseInt(localStorage.getItem('commitments_streak') || '0', 10);
+        const cachedStreak = parseInt((window.storage ? window.storage.get('commitments_streak') : localStorage.getItem('commitments_streak')) || '0', 10);
         if (cachedStreak > streak && !hist[today]) {
           streak = cachedStreak;
         }
-        localStorage.setItem('commitments_streak', String(streak));
+        if (window.storage) window.storage.set('commitments_streak', streak);
+        else localStorage.setItem('commitments_streak', String(streak));
         const streakDaysEl = document.getElementById('commitmentsStreakDays');
         const trayStreakEl = document.getElementById('ritualTrayStreak');
         if (streakDaysEl) streakDaysEl.textContent = `${streak}d streak`;
@@ -246,10 +249,12 @@
               self.saveRitualCommitments(merged);
             }
             if (data.history) {
-              localStorage.setItem('commitments_history', JSON.stringify(data.history));
+              if (window.storage) window.storage.set('commitments_history', data.history);
+              else localStorage.setItem('commitments_history', JSON.stringify(data.history));
             }
             if (typeof data.streak === 'number') {
-              localStorage.setItem('commitments_streak', String(data.streak));
+              if (window.storage) window.storage.set('commitments_streak', data.streak);
+              else localStorage.setItem('commitments_streak', String(data.streak));
             }
             self.syncRitualTrayUI();
           }
@@ -330,10 +335,12 @@
         .then(resData => {
           if (resData && resData.status === 'success') {
             if (resData.history) {
-              localStorage.setItem('commitments_history', JSON.stringify(resData.history));
+              if (window.storage) window.storage.set('commitments_history', resData.history);
+              else localStorage.setItem('commitments_history', JSON.stringify(resData.history));
             }
             if (typeof resData.streak === 'number') {
-              localStorage.setItem('commitments_streak', String(resData.streak));
+              if (window.storage) window.storage.set('commitments_streak', resData.streak);
+              else localStorage.setItem('commitments_streak', String(resData.streak));
             }
             self.syncRitualTrayUI();
           }
