@@ -725,9 +725,48 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('id="heatmapScrollWrap"', html_prof)
         self.assertIn('src="/static/js/modules/focus-heatmap.js', html_prof)
 
+    def test_spaced_repetition_puzzle_review_queue_and_api(self):
+        """Verify SM-2 spaced repetition queue API and arena template controls (Mission 13)."""
+        # 1. API: GET /api/puzzles/reviews and POST /api/puzzles/reviews
+        resp = self.client.get("/api/puzzles/reviews")
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.get_json().get("status"), "ok")
+
+        test_reviews = {
+            "p1": {"ease": 2.5, "interval": 1, "reps": 1, "dueDate": "2026-10-16", "lastReviewed": "2026-10-15"},
+            "p2": {"ease": 2.65, "interval": 6, "reps": 2, "dueDate": "2026-10-21", "lastReviewed": "2026-10-15"},
+        }
+        post_resp = self.client.post("/api/puzzles/reviews", json={"reviews": test_reviews})
+        self.assertEqual(post_resp.status_code, 200)
+        self.assertEqual(post_resp.get_json().get("reviews"), test_reviews)
+
+        # 2. Verify persistence on subsequent GET
+        get_resp2 = self.client.get("/api/puzzles/reviews")
+        self.assertEqual(get_resp2.status_code, 200)
+        self.assertEqual(get_resp2.get_json().get("reviews").get("p1", {}).get("interval"), 1)
+
+        # 3. Verify storage migration map has puzzle_reviews
+        storage_js_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "utils", "storage.js")
+        with open(storage_js_path, "r", encoding="utf-8") as f:
+            storage_js = f.read()
+        self.assertIn("'puzzle_reviews': 'omnidash:puzzle_reviews'", storage_js)
+
+        # 4. Verify arena template renders review toggle and SM-2 recall rating buttons
+        arena_resp = self.client.get("/arena")
+        self.assertEqual(arena_resp.status_code, 200)
+        arena_html = arena_resp.data.decode()
+        self.assertIn('id="reviewModeToggleBtn"', arena_html)
+        self.assertIn('id="dueReviewBadge"', arena_html)
+        self.assertIn('id="solutionRatingStrip"', arena_html)
+        self.assertIn("ratePuzzle(1)", arena_html)
+        self.assertIn("ratePuzzle(3)", arena_html)
+        self.assertIn("ratePuzzle(4)", arena_html)
+        self.assertIn("ratePuzzle(5)", arena_html)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

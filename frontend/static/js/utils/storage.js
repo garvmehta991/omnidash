@@ -17,6 +17,7 @@
     'garv_arena_math_tool_v3': 'omnidash:arena_math_tool',
     'mastered_puzzle_ids': 'omnidash:mastered_puzzles',
     'omnidash_puzzle_seq_idx': 'omnidash:puzzle_seq_idx',
+    'puzzle_reviews': 'omnidash:puzzle_reviews',
   };
 
   function normalizeKey(key) {

@@ -563,6 +563,12 @@
               <span id="unsolvedBtnText">Unsolved Only</span>
             </button>
 
+            <!-- Today's Review Toggle (Mission 13 SM-2) -->
+            <button id="reviewModeToggleBtn" onclick="toggleReviewMode()" class="puzzle-pill-btn" title="Spaced Repetition Review Queue">
+              <span id="reviewBtnText">Today's Review</span>
+              <span class="due-badge" id="dueReviewBadge">0</span>
+            </button>
+
             <!-- Search Input -->
             <div class="search-input-wrap">
               <input type="text" id="puzzlesSearch" oninput="onSearchInput()" placeholder="Search puzzles..." class="puzzles-search-box od-input">
@@ -628,6 +634,17 @@
             </div>
             <div class="solution-body-content" id="cardSolution">
               <!-- Dynamically populated and rendered with KaTeX -->
+            </div>
+
+            <!-- SM-2 Spaced Repetition Recall Rating Strip -->
+            <div class="solution-rating-strip" id="solutionRatingStrip">
+              <span class="rating-strip-label">Rate Recall (SM-2):</span>
+              <div class="rating-buttons-group">
+                <button type="button" class="pz-rate-btn rate-again" onclick="ratePuzzle(1)" title="Failed recall - reset interval (1 day)">Again (1d)</button>
+                <button type="button" class="pz-rate-btn rate-hard" onclick="ratePuzzle(3)" title="Difficult recall - slight interval increase">Hard</button>
+                <button type="button" class="pz-rate-btn rate-good" onclick="ratePuzzle(4)" title="Good recall - standard interval increase">Good</button>
+                <button type="button" class="pz-rate-btn rate-easy" onclick="ratePuzzle(5)" title="Easy recall - large interval bonus">Easy</button>
+              </div>
             </div>
           </div>
         </div>

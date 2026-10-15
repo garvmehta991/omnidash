@@ -7,9 +7,24 @@ from backend.services import (
     get_daily_puzzle,
     get_puzzles_payload,
     get_random_puzzle,
+    get_puzzle_reviews,
+    save_puzzle_reviews,
 )
 
 puzzles_bp = Blueprint("puzzles", __name__)
+
+
+@puzzles_bp.route("/puzzles/reviews", methods=["GET"])
+def api_get_puzzle_reviews():
+    return jsonify({"status": "ok", "reviews": get_puzzle_reviews()})
+
+
+@puzzles_bp.route("/puzzles/reviews", methods=["POST"])
+def api_save_puzzle_reviews():
+    payload = request.get_json(silent=True) or {}
+    reviews = payload.get("reviews", {})
+    saved = save_puzzle_reviews(reviews)
+    return jsonify({"status": "ok", "reviews": saved})
 
 
 @puzzles_bp.route("/puzzles")

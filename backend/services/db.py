@@ -525,3 +525,33 @@ def db_save_ritual_status(
     return db_get_ritual_status(target_date)
 
 
+# ==============================================================================
+# System Configuration DB API
+# ==============================================================================
+def db_get_config(key: str, default: Any = None) -> Any:
+    """Reads a JSON or string value from system_config table."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT value FROM system_config WHERE key = ?", (str(key),))
+        row = cursor.fetchone()
+        if not row:
+            return default
+        try:
+            return json.loads(row["value"])
+        except Exception:
+            return row["value"]
+
+
+def db_set_config(key: str, value: Any) -> bool:
+    """Saves a JSON-serializable value to system_config table."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        val_str = json.dumps(value) if not isinstance(value, str) else value
+        cursor.execute(
+            "INSERT INTO system_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            (str(key), val_str)
+        )
+        conn.commit()
+        return True
+
+

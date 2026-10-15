@@ -30,6 +30,8 @@ from .puzzles import (
     get_daily_puzzle,
     get_random_puzzle,
     get_puzzles_payload,
+    get_puzzle_reviews,
+    save_puzzle_reviews,
 )
 from .config import (
 
@@ -153,5 +155,7 @@ __all__ = [
     "db_save_ritual_status",
     "db_get_ritual_history",
     "db_calculate_ritual_streak",
+    "get_puzzle_reviews",
+    "save_puzzle_reviews",
 ]
 
