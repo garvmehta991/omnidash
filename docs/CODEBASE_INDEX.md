@@ -1,6 +1,6 @@
 # OmniDash: Comprehensive Codebase Index & Architecture Catalog
 
-> **Version**: 2.5.0 (Production Stable)  
+> **Version**: 2.7.0 (Production Stable)  
 > **Last Verified**: 2026-10-15  
 > **Architecture Pattern**: Decoupled 3-Tier Layered Architecture (`frontend` / `backend` / `api`)  
 > **Target Deployment**: Local Workstation Kiosk & Private Tailscale Mesh
@@ -41,12 +41,13 @@
 | **WSGI Server** | Gunicorn | `26.2.0` | Production concurrency (`gthread` worker class, 1 worker, 6 threads, preloaded) |
 | **System Diagnostics**| Direct Linux `/proc` | Kernel Filesystem | Real-time CPU usage (`/proc/stat`), RAM utilization (`/proc/meminfo`), uptime (`/proc/uptime`) with zero external dependencies |
 | **Networking/HTTP** | requests | `2.34.2` | External API fetching (Codeforces, LeetCode, GitHub, contest feeds) with retry backoff |
-| **Testing** | pytest | `8.3.4` | 61 passing automated unit and integration tests |
+| **Push Alerts** | ntfy | REST API | Non-blocking push alerts for deadlines, contests, and CF solves |
+| **Testing** | pytest | `8.3.4` | 68 passing automated unit and integration tests |
 
 ### Persistence & Storage
 | Component | Technology | Storage Mechanism | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Primary Database** | SQLite 3 | WAL Mode (`PRAGMA journal_mode = WAL`) | Single source of truth for mutable data (`timer_sessions`, `deadlines`, `courses`, `system_config`, `ritual_history`) |
+| **Primary Database** | SQLite 3 | WAL Mode (`PRAGMA journal_mode = WAL`) + FTS5 | Single source of truth for mutable data (`timer_sessions`, `deadlines`, `courses`, `system_config`, `ritual_history`) + FTS5 full-text indexing |
 | **Seed & Cache Stores**| JSON | Atomic file writes (`data/seed/`, `data/runtime/*.json`) | Seed puzzles/typing snippets and external API caches with fsync |
 | **User Vault** | Local Filesystem | Hierarchical directory tree (`user_vault/`) | Academic course notes, PDF syllabi, C++ blueprints, and personal drive |
 

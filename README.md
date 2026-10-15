@@ -10,8 +10,9 @@
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![Flask](https://img.shields.io/badge/Flask-3.1.3-black.svg)](https://flask.palletsprojects.com/)
-[![Tests](https://img.shields.io/badge/Tests-61%2F61%20Passing-emerald.svg)]()
+[![Tests](https://img.shields.io/badge/Tests-68%2F68%20Passing-emerald.svg)]()
 [![Architecture](https://img.shields.io/badge/Architecture-Frontend%20%7C%20Backend%20%7C%20API-orange.svg)]()
+[![PWA](https://img.shields.io/badge/PWA-Offline%20Shell-purple.svg)]()
 [![License](https://img.shields.io/badge/License-MIT-purple.svg)]()
 
 </div>
@@ -25,9 +26,14 @@
 - 📅 **Academic Timetable & Events / Deadlines**: IIT Roorkee semester lecture schedule with active lecture highlighting, interactive assignment checklists, and 120-day retention window for completed events.
 - 🔥 **Daily Ritual HUD & Streak Engine**: 4 core daily commitments backed by SQLite WAL persistence, live SSE stream synchronization, and multi-device real-time sync.
 - ⚡ **Quant & Systems Arena**: Authentic Zetamac mental math trainer, multi-domain speed typing practice (200+ snippets across CP algorithms, cognitive models, and complex systems), 315 curated probability/quant interview puzzles with KaTeX math rendering, and a focus session stopwatch.
+- 🥊 **Interview Gauntlet**: Multi-stage timed pre-rehearsal combining 60s Zetamac, random quant puzzle, and 60s typing sprint into one unified composite score.
+- 🧠 **Spaced-Repetition Review Queue**: SM-2 review queue prioritizing due probability puzzles with Easy/Good/Hard rating controls.
+- 🔍 **Full-Text Vault Search**: Offline SQLite FTS5 search indexing study notes and puzzles with highlighted snippet extraction and instant `Ctrl+K` command palette integration.
 - 📊 **Competitive Programming Telemetry**: 300-second live Codeforces background submission watcher with retry backoff, rating progress tracking, LeetCode problem breakdown, and GitHub activity graphing.
+- 📱 **Push Notifications via ntfy**: Non-blocking best-effort push alerts for deadlines due <24h, contests starting in <1h, and accepted Codeforces solves.
+- 📱 **Progressive Web App (PWA)**: Standalone kiosk installation with local Service Worker app shell caching and 100% self-hosted typography fonts (zero Google Fonts or remote CDN calls).
 - 📁 **Personal Drive & Vault**: Secure hierarchical document storage, drag-and-drop file uploader, batch management, and in-browser Notion-style Markdown and C++ code viewer.
-- ⌨️ **Kiosk Ergonomics**: Zero-latency single-key global navigation (`D`, `P`, `A`, `V`, `?`, `Z`), self-hosted fonts and assets for 100% offline resiliency.
+- ⌨️ **Kiosk Ergonomics**: Zero-latency single-key global navigation (`D`, `P`, `A`, `V`, `?`, `Z`), `Ctrl+K` command palette, self-hosted fonts and assets for 100% offline resiliency.
 
 > 📖 **Deep Technical Index**: For a complete file-by-file function and class registry, refer to [`docs/CODEBASE_INDEX.md`](docs/CODEBASE_INDEX.md).  
 > 🎨 **Design System & CSS Tokens**: For the complete color palette, typography, and UI rules, refer to [`docs/UI_SPECIFICATION.md`](docs/UI_SPECIFICATION.md).
@@ -41,12 +47,14 @@
 | **Backend Runtime** | Python 3.12+, Flask 3.1.3 | WSGI application factory, blueprint modularization, background daemons |
 | **Production Server** | Gunicorn 26.2.0 | Multi-threaded concurrency (`gthread` worker class, 1 worker, 6 threads, preloaded) |
 | **System Diagnostics** | Direct Linux `/proc` | Zero-dependency kernel telemetry: CPU load (`/proc/stat`), RAM utilization (`/proc/meminfo`), uptime (`/proc/uptime`) |
-| **Database & Storage** | SQLite 3 (`WAL` mode) | Thread-safe, zero-corruption ACID persistence in `data/runtime/omnidash.db` with user_version migrations and checkpointing |
+| **Database & Storage** | SQLite 3 (`WAL` mode + FTS5) | Thread-safe, zero-corruption ACID persistence in `data/runtime/omnidash.db` with user_version migrations and FTS5 full-text indexing |
 | **Networking & HTTP** | requests 2.34.2 | External scrapers and APIs (Codeforces official API, LeetCode, GitHub API, AtCoder/CodeChef feeds) with exponential backoff sessions |
-| **Test Automation** | pytest 8.3+, unittest | 61 automated unit and integration tests covering routes, APIs, database, and design tokens |
-| **Client Presentation** | Semantic HTML5, Jinja2 | Server-side rendered views, modular partials (`nav`, `ritual_tray`, `arena_nav`, `drive_toolbar`) |
+| **Push Notifications** | ntfy (Self-hosted or ntfy.sh) | Non-blocking daemon dispatcher for <24h deadlines, upcoming contests, and CF solves |
+| **Test Automation** | pytest 8.3+, unittest | 68 automated unit and integration tests covering routes, APIs, database, and design tokens |
+| **Client Presentation** | Semantic HTML5, Jinja2, PWA | Server-side rendered views, Service Worker shell, standalone manifest |
+| **Typography & Assets**| 100% Self-Hosted WOFF2 | Zero external CDN or Google Fonts calls; local JetBrains Mono, Share Tech Mono, Orbitron, and VT323 |
 | **Modular CSS** | Vanilla CSS3 (Tokens & BEM) | Mission-control terminal kiosk instrument panel (warm near-black `#0a0c0a` canvas, JetBrains Mono tabular readouts, strict semantic signal colors, single interaction accent `#2ea043`, sharp 3px corners, zero drop shadows) |
-| **Client Logic** | Vanilla ES6+ JavaScript | Decoupled controllers: timer sync, Zetamac engine, typing validator, puzzle viewer, vault explorer |
+| **Client Logic** | Vanilla ES6+ JavaScript | Decoupled controllers: timer sync, Zetamac engine, typing validator, puzzle viewer, vault explorer, command palette |
 | **Math Typesetting** | KaTeX 0.16.9 (Vendored) | 100% offline self-hosted LaTeX math engine with 19 WOFF2 fonts for quant puzzles |
 | **Document Rendering** | Marked.js 9.1.6, Highlight.js 11.9 | In-browser Markdown compilation and C++/Python syntax highlighting |
 | **Network Security** | Tailscale Private Mesh | Pre-request IP filtering restricting access exclusively to `127.0.0.1` and CGNAT `100.64.0.0/10` |
