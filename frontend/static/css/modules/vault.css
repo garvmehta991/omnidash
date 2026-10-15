@@ -104,7 +104,7 @@ body.drive-page-body {
 .drive-search-input {
   background: var(--surface-2);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   padding: 5px 8px 5px 28px;
   color: var(--text);
@@ -132,7 +132,7 @@ body.drive-page-body {
   font-weight: 500;
   font-size: 13px;
   padding: 5px 12px;
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   border: 1px solid var(--line);
   background: transparent;
@@ -152,29 +152,28 @@ body.drive-page-body {
 
 .drive-btn-primary,
 .drive-btn.od-btn--primary {
-  background: transparent !important;
-  border: 1px solid var(--section-vault);
-  color: #facc15 !important;
-  color: var(--section-vault) !important;
+  background: var(--accent-action) !important;
+  border: 1px solid var(--accent-action);
+  color: var(--accent-action-fg) !important;
   font-weight: 600;
   box-shadow: none;
 }
 
 .drive-btn-primary svg,
 .drive-btn.od-btn--primary svg {
-  stroke: var(--section-vault);
+  stroke: var(--accent-action-fg);
 }
 
 .drive-btn-primary:hover,
 .drive-btn.od-btn--primary:hover {
-  background: color-mix(in srgb, var(--section-vault) 12%, transparent);
+  background: var(--accent-action-hover) !important;
   border-color: var(--accent-action-hover);
-  color: var(--accent-action-hover);
+  color: var(--accent-action-fg) !important;
 }
 
 .drive-btn-primary:hover svg,
 .drive-btn.od-btn--primary:hover svg {
-  stroke: var(--accent-action-hover);
+  stroke: var(--accent-action-fg);
 }
 
 /* Plain inline text controls for Grid View / New Folder (no box, no border) */
@@ -306,7 +305,7 @@ body.drive-page-body {
 .live-pulse-dot {
   width: 6px;
   height: 6px;
-  border-radius: 0; /* small square dot */
+  border-radius: 999px;
   background: var(--ok);
   display: inline-block;
   flex-shrink: 0;
@@ -345,7 +344,7 @@ body.drive-page-body {
 .folder-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   padding: var(--space-3);
   display: flex;
@@ -422,7 +421,7 @@ body.drive-page-body {
 .file-card {
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   padding: var(--space-3);
   display: flex;
@@ -522,7 +521,7 @@ body.drive-page-body {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   overflow: hidden;
   width: 100%;
@@ -664,9 +663,9 @@ body.drive-page-body {
   min-width: 160px;
   background: var(--surface-2);
   border: 1px solid var(--line-hi);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none; /* zero shadow */
-  padding: 2px;
+  padding: 4px;
   display: flex;
   flex-direction: column;
   gap: 1px;
@@ -823,7 +822,7 @@ body.drive-page-body {
   transform: translateX(-50%);
   background: var(--surface);
   border: 1px solid var(--line-hi);
-  border-radius: 0;
+  border-radius: var(--radius-control);
   box-shadow: none;
   padding: var(--space-2) var(--space-3);
   display: none;
@@ -892,10 +891,11 @@ body.drive-page-body {
   height: 85vh;
   background: var(--surface);
   border: 1px solid var(--line-hi);
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   box-shadow: none;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 .preview-header {
@@ -938,10 +938,78 @@ body.drive-page-body {
 }
 
 .preview-markdown-area {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   color: var(--text);
-  font-size: var(--text-sm);
+  font-size: var(--text-base);
   line-height: 1.6;
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.preview-markdown-area h1,
+.preview-markdown-area h2,
+.preview-markdown-area h3,
+.preview-markdown-area h4 {
+  color: var(--text);
+  font-family: var(--font-sans);
+  font-weight: 700;
+  margin-top: 1.5em;
+  margin-bottom: 0.5em;
+  line-height: 1.25;
+}
+
+.preview-markdown-area h1 { font-size: 1.6em; border-bottom: 1px solid var(--line); padding-bottom: 0.3em; }
+.preview-markdown-area h2 { font-size: 1.3em; border-bottom: 1px solid var(--line); padding-bottom: 0.2em; }
+.preview-markdown-area p { margin: 0.8em 0; }
+.preview-markdown-area code {
+  font-family: var(--font-mono);
+  font-size: 0.88em;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  padding: 2px 5px;
+  border-radius: var(--radius-tag);
+}
+
+.preview-markdown-area pre {
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  padding: var(--space-3);
+  overflow-x: auto;
+  margin: 1em 0;
+}
+
+.preview-markdown-area pre code {
+  background: transparent;
+  border: none;
+  padding: 0;
+}
+
+.preview-markdown-area blockquote {
+  margin: 1em 0;
+  padding: var(--space-2) var(--space-3);
+  border-left: 3px solid var(--line-hi);
+  color: var(--text-dim);
+  background: var(--surface-2);
+}
+
+.preview-markdown-area table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1em 0;
+  font-size: var(--text-sm);
+}
+
+.preview-markdown-area th,
+.preview-markdown-area td {
+  border: 1px solid var(--line);
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.preview-markdown-area th {
+  background: var(--surface-2);
+  font-weight: 600;
 }
 
 .move-modal-container {
@@ -949,7 +1017,7 @@ body.drive-page-body {
   max-width: 440px;
   background: var(--surface);
   border: 1px solid var(--line-hi);
-  border-radius: 0;
+  border-radius: var(--radius-panel);
   box-shadow: none;
   padding: var(--space-4);
   display: flex;
