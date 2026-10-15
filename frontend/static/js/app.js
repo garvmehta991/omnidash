@@ -118,6 +118,8 @@
       .then((r) => r.json())
       .then(updateContestsDisplay)
       .catch(() => {});
+
+    loadInboxCandidates();
   }
 
   function updateContestsDisplay(data) {
@@ -673,6 +675,124 @@
       return isoStr;
     }
   }
+
+  // ============================================================================
+  // Gmail Inbox Event Connector (Phase 6)
+  // ============================================================================
+  function escapeHtml(str) {
+    if (!str) return "";
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function loadInboxCandidates() {
+    fetch("/api/inbox")
+      .then((r) => r.json())
+      .then((data) => {
+        if (!data || data.status !== "ok") return;
+        renderInboxPanel(data.items || []);
+      })
+      .catch(() => {});
+  }
+
+  function renderInboxPanel(items) {
+    const section = document.getElementById("section-inbox");
+    if (!section) return;
+
+    if (!items || items.length === 0) {
+      section.style.display = "none";
+      return;
+    }
+
+    section.style.display = "block";
+    const badge = document.getElementById("inboxBadgeCount");
+    if (badge) badge.textContent = items.length;
+
+    const container = document.getElementById("inboxListContainer");
+    if (!container) return;
+
+    container.innerHTML = items
+      .map((item) => {
+        const courseTag = item.course
+          ? `<span class="od-tag" style="background: var(--surface-2); font-weight: 600; color: var(--text);">${escapeHtml(item.course)}</span>`
+          : "";
+        const formattedDate = item.guessed_date ? formatDueDate(item.guessed_date) : "No date";
+        return `
+          <div class="inbox-item-row od-panel--quiet" data-id="${item.id}" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line);">
+            <div style="min-width: 0; flex: 1;">
+              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+                ${courseTag}
+                <span style="font-weight: 500; font-size: var(--text-sm); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.subject)}">${escapeHtml(item.subject)}</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">
+                <span>${escapeHtml(item.sender || 'Email')}</span> · <span>due ${escapeHtml(formattedDate)}</span>
+              </div>
+            </div>
+            <div style="display: flex; gap: 6px; flex-shrink: 0;">
+              <button class="od-btn od-btn--primary" onclick="window.saveInboxItem('${item.id}')" title="Save to Schedule" style="min-height: 30px; padding: 0 10px; font-size: var(--text-xs);">Save to Schedule</button>
+              <button class="od-btn od-btn--ghost" onclick="window.dismissInboxItem('${item.id}')" title="Dismiss" style="min-height: 30px; padding: 0 8px; font-size: var(--text-xs);">✕</button>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+  }
+
+  window.saveInboxItem = function (id) {
+    fetch(`/api/inbox/${id}/save`, { method: "POST" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.status === "ok") {
+          loadInboxCandidates();
+          fetch("/api/deadlines")
+            .then((r) => r.json())
+            .then((dls) => {
+              if (Array.isArray(dls)) renderDeadlines(dls);
+            });
+          if (typeof showToast === "function") showToast("Event saved to schedule");
+        }
+      })
+      .catch((err) => console.error("Save inbox item failed", err));
+  };
+
+  window.dismissInboxItem = function (id) {
+    fetch(`/api/inbox/${id}/dismiss`, { method: "POST" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.status === "ok") {
+          loadInboxCandidates();
+          if (typeof showToast === "function") showToast("Inbox candidate dismissed");
+        }
+      })
+      .catch((err) => console.error("Dismiss inbox item failed", err));
+  };
+
+  window.syncInboxGmail = function () {
+    const btn = document.getElementById("inboxSyncBtn");
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Syncing...";
+    }
+    fetch("/api/inbox/sync", { method: "POST" })
+      .then((r) => r.json())
+      .then((data) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Sync";
+        }
+        loadInboxCandidates();
+      })
+      .catch(() => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Sync";
+        }
+      });
+  };
 
   // Live countdown updater for events
   function updateEventCountdowns() {
@@ -1308,6 +1428,7 @@
     // Initial first-paint fetch and live SSE stream subscription
     pollSystemVitals();
     pollCfStats(false);
+    loadInboxCandidates();
     initEventStream();
 
     // 60s fallback poll (runs if SSE is disconnected OR tab was hidden)

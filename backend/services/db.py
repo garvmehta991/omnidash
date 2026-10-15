@@ -105,6 +105,40 @@ def run_migrations(conn: sqlite3.Connection):
         conn.commit()
         logger.info("Migrated SQLite schema to version 3 (quick notes)")
 
+    if current_version < 4:
+        # Migration 4: inbox_tokens and inbox_items for Gmail event connector
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS inbox_tokens (
+                id TEXT PRIMARY KEY,
+                access_token TEXT NOT NULL,
+                refresh_token TEXT,
+                token_expiry TEXT,
+                scopes TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS inbox_items (
+                id TEXT PRIMARY KEY,
+                msg_id TEXT UNIQUE NOT NULL,
+                subject TEXT NOT NULL,
+                sender TEXT,
+                snippet TEXT,
+                guessed_date TEXT,
+                course TEXT,
+                status TEXT DEFAULT 'pending',
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_inbox_items_status ON inbox_items(status, created_at DESC);
+        """)
+        cursor.execute("PRAGMA user_version = 4;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 4 (inbox tables)")
+
 
 def db_checkpoint() -> bool:
     """Runs WAL checkpoint to truncate WAL log file."""
@@ -823,5 +857,108 @@ def db_set_config(key: str, value: Any) -> bool:
             (str(key), val_str)
         )
         return True
+
+
+# ==============================================================================
+# Inbox Tokens & Items DB API (Phase 6 Email Connector)
+# ==============================================================================
+import uuid
+
+
+def db_save_inbox_token(token_data: Dict[str, Any]) -> bool:
+    """Saves or updates OAuth token credentials for the Gmail connector."""
+    now = datetime.now().isoformat()
+    token_id = str(token_data.get("id", "primary"))
+    access_token = str(token_data.get("access_token", ""))
+    refresh_token = str(token_data.get("refresh_token", ""))
+    token_expiry = str(token_data.get("token_expiry", ""))
+    scopes = str(token_data.get("scopes", "https://www.googleapis.com/auth/gmail.readonly"))
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """INSERT INTO inbox_tokens (id, access_token, refresh_token, token_expiry, scopes, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?)
+               ON CONFLICT(id) DO UPDATE SET
+                   access_token = excluded.access_token,
+                   refresh_token = COALESCE(NULLIF(excluded.refresh_token, ''), inbox_tokens.refresh_token),
+                   token_expiry = excluded.token_expiry,
+                   scopes = excluded.scopes,
+                   updated_at = excluded.updated_at""",
+            (token_id, access_token, refresh_token, token_expiry, scopes, now, now)
+        )
+        return True
+
+
+def db_get_inbox_token(token_id: str = "primary") -> Optional[Dict[str, Any]]:
+    """Retrieves OAuth token credentials for the Gmail connector."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, access_token, refresh_token, token_expiry, scopes, created_at, updated_at FROM inbox_tokens WHERE id = ?", (token_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+
+def db_delete_inbox_token(token_id: str = "primary") -> bool:
+    """Removes stored OAuth credentials (disconnects Gmail)."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM inbox_tokens WHERE id = ?", (token_id,))
+        return True
+
+
+def db_save_inbox_item(item: Dict[str, Any]) -> bool:
+    """Saves or ignores a parsed inbox event candidate (deduplicated by msg_id)."""
+    now = datetime.now().isoformat()
+    item_id = str(item.get("id") or uuid.uuid4().hex[:12])
+    msg_id = str(item.get("msg_id", ""))
+    if not msg_id:
+        return False
+    subject = str(item.get("subject", "Untitled Event"))
+    sender = str(item.get("sender", ""))
+    snippet = str(item.get("snippet", ""))
+    guessed_date = str(item.get("guessed_date", ""))
+    course = str(item.get("course", ""))
+    status = str(item.get("status", "pending"))
+
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """INSERT OR IGNORE INTO inbox_items (id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (item_id, msg_id, subject, sender, snippet, guessed_date, course, status, now, now)
+        )
+        return cursor.rowcount > 0
+
+
+def db_list_inbox_items(status: str = "pending", limit: int = 50) -> List[Dict[str, Any]]:
+    """Lists inbox candidates by status ordered by newest first."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        if status == "all":
+            cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items ORDER BY created_at DESC LIMIT ?", (limit,))
+        else:
+            cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items WHERE status = ? ORDER BY created_at DESC LIMIT ?", (status, limit))
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def db_get_inbox_item(item_id: str) -> Optional[Dict[str, Any]]:
+    """Retrieves an inbox candidate by ID."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items WHERE id = ?", (item_id,))
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+
+def db_update_inbox_item_status(item_id: str, status: str) -> bool:
+    """Updates status of an inbox candidate (pending -> saved | dismissed)."""
+    now = datetime.now().isoformat()
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE inbox_items SET status = ?, updated_at = ? WHERE id = ?",
+            (status, now, item_id)
+        )
+        return cursor.rowcount > 0
 
 

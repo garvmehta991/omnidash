@@ -18,6 +18,7 @@ from .search import search_bp
 from .calendar import calendar_bp
 from .digest import digest_bp
 from .capture import capture_bp
+from .inbox import inbox_bp
 
 ALL_BLUEPRINTS = [
     vitals_bp,
@@ -36,6 +37,7 @@ ALL_BLUEPRINTS = [
     calendar_bp,
     digest_bp,
     capture_bp,
+    inbox_bp,
 ]
 
 __all__ = [
@@ -55,5 +57,6 @@ __all__ = [
     "calendar_bp",
     "digest_bp",
     "capture_bp",
+    "inbox_bp",
     "ALL_BLUEPRINTS",
 ]

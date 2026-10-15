@@ -216,6 +216,29 @@
         </div>
       </section>
 
+      <!-- Gmail Event Connector Candidates Panel (Appears ONLY when pending candidates exist) -->
+      <section class="panel-card side-widget od-panel" id="section-inbox" style="display: none; border-color: var(--line-hi);">
+        <div class="panel-header" style="padding-bottom: var(--space-2);">
+          <div class="panel-header-left">
+            <h2 class="panel-title" style="display: inline-flex; align-items: center; gap: var(--space-2);">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <span>Inbox</span>
+              <span class="od-tag" id="inboxBadgeCount">0</span>
+            </h2>
+            <div class="panel-sub">Event candidates detected from Gmail</div>
+          </div>
+          <div class="panel-header-right">
+            <button class="od-btn od-btn--ghost" id="inboxSyncBtn" onclick="syncInboxGmail()" title="Sync Gmail (last 7d)" style="min-height: 28px; padding: 2px 8px; font-size: var(--text-xs);">Sync</button>
+          </div>
+        </div>
+        <div class="inbox-list-container" id="inboxListContainer" style="display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2);">
+          <!-- Populated by dashboard JS -->
+        </div>
+      </section>
+
       <!-- Academic Events & Submissions Card -->
       <section class="panel-card side-widget od-panel" id="section-deadlines">
         <div class="panel-header">

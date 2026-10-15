@@ -90,10 +90,24 @@ class TestFlaskRoutes(unittest.TestCase):
         cls.timer_sessions_file = settings.TIMER_SESSIONS_FILE
 
         # Deep backup of user live data so testing never mutates user links/deadlines/cf stats/config/sessions
-        from backend.services.db import db_load_courses, db_load_deadlines
+        from backend.services.db import db_load_courses, db_load_deadlines, db_save_deadlines
         cls.orig_timer_sessions = db_load_timer_sessions()
         cls.orig_courses = db_load_courses()
         cls.orig_deadlines = db_load_deadlines(max_completed_age_days=None)
+
+        # Ensure at least one active deadline exists during tests so event countdown and list invariants hold
+        has_active = any(not d.get("completed", False) for d in (cls.orig_deadlines or []))
+        if not has_active:
+            sample_active = {
+                "id": "dl-fixture-active-countdown",
+                "title": "Semester Project Demo",
+                "course": "CSC-201",
+                "due_date": "2027-11-20T18:00",
+                "completed": False,
+                "completed_at": None,
+            }
+            db_save_deadlines(list(cls.orig_deadlines or []) + [sample_active])
+
         cls.orig_timer_sessions_json = None
         if os.path.exists(settings.TIMER_SESSIONS_FILE):
             with open(settings.TIMER_SESSIONS_FILE, "r", encoding="utf-8") as f:
@@ -1155,6 +1169,103 @@ class TestFlaskRoutes(unittest.TestCase):
             # No other page breaks! All core views return 200 OK
             for route in ["/", "/profile", "/arena", "/reference"]:
                 self.assertEqual(self.client.get(route).status_code, 200)
+
+    def test_phase_6_gmail_event_connector(self):
+        """Verify Phase 6: Gmail event reader, SQLite candidate storage, and one-tap save/dismiss API."""
+        from backend.services.db import (
+            db_save_inbox_token,
+            db_get_inbox_token,
+            db_delete_inbox_token,
+            db_save_inbox_item,
+            db_list_inbox_items,
+            db_get_inbox_item,
+        )
+        from backend.services.inbox import (
+            is_inbox_connected,
+            is_inbox_configured,
+            save_inbox_candidate_to_deadlines,
+            dismiss_inbox_candidate,
+        )
+
+        # 1. Test token persistence lifecycle
+        db_delete_inbox_token("test_user")
+        self.assertIsNone(db_get_inbox_token("test_user"))
+        token_payload = {
+            "id": "test_user",
+            "access_token": "ya29.test_token_sample",
+            "refresh_token": "1//test_refresh_token_sample",
+            "token_expiry": "2030-01-01T00:00:00",
+            "scopes": "https://www.googleapis.com/auth/gmail.readonly",
+        }
+        self.assertTrue(db_save_inbox_token(token_payload))
+        saved_token = db_get_inbox_token("test_user")
+        self.assertIsNotNone(saved_token)
+        self.assertEqual(saved_token["access_token"], "ya29.test_token_sample")
+        db_delete_inbox_token("test_user")
+
+        # 2. Test candidate insertion and deduplication
+        msg_id = "test_msg_998877"
+        candidate = {
+            "id": "cand_12345",
+            "msg_id": msg_id,
+            "subject": "MSO-103 Quiz 2 Announcement",
+            "sender": "prof@iitr.ac.in",
+            "snippet": "Quiz 2 is scheduled for Friday 5pm. Please prepare chapters 3 and 4.",
+            "guessed_date": "2027-10-20T17:00:00+05:30",
+            "course": "MSO-103",
+            "status": "pending",
+        }
+        # First insert succeeds
+        self.assertTrue(db_save_inbox_item(candidate))
+        # Second insert with same msg_id is safely ignored (deduplicated)
+        self.assertFalse(db_save_inbox_item(candidate))
+
+        # 3. Test listing via API
+        resp = self.client.get("/api/inbox")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data["status"], "ok")
+        self.assertIn("items", data)
+        self.assertTrue(any(i["id"] == "cand_12345" for i in data["items"]))
+
+        # 4. Test Save to Schedule
+        save_resp = self.client.post("/api/inbox/cand_12345/save")
+        self.assertEqual(save_resp.status_code, 200)
+        save_data = save_resp.get_json()
+        self.assertEqual(save_data["status"], "ok")
+
+        # Verify item status changed from pending
+        saved_item = db_get_inbox_item("cand_12345")
+        self.assertEqual(saved_item["status"], "saved")
+
+        # Verify deadline was created
+        dls_resp = self.client.get("/api/deadlines")
+        dls = dls_resp.get_json()
+        self.assertTrue(any("MSO-103 Quiz 2" in d.get("title", "") for d in dls))
+
+        # 5. Test Dismiss Candidate
+        cand2 = {
+            "id": "cand_dismiss_6789",
+            "msg_id": "msg_dismiss_6789",
+            "subject": "Optional Seminar on Quantum Computing",
+            "sender": "seminar@iitr.ac.in",
+            "snippet": "Guest lecture tomorrow 4pm",
+            "guessed_date": "2027-10-21T16:00:00+05:30",
+            "course": "",
+            "status": "pending",
+        }
+        db_save_inbox_item(cand2)
+        dismiss_resp = self.client.post("/api/inbox/cand_dismiss_6789/dismiss")
+        self.assertEqual(dismiss_resp.status_code, 200)
+        dismissed_item = db_get_inbox_item("cand_dismiss_6789")
+        self.assertEqual(dismissed_item["status"], "dismissed")
+
+        # 6. Verify dashboard index contains inbox section markup
+        dash_resp = self.client.get("/")
+        self.assertEqual(dash_resp.status_code, 200)
+        dash_html = dash_resp.data.decode()
+        self.assertIn('id="section-inbox"', dash_html)
+        self.assertIn('id="inboxListContainer"', dash_html)
 
 
 if __name__ == "__main__":

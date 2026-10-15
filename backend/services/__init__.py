@@ -106,6 +106,15 @@ from .capture import (
     parse_and_capture,
     append_vault_quick_note,
 )
+from .inbox import (
+    is_inbox_connected,
+    is_inbox_configured,
+    get_oauth_authorization_url,
+    exchange_code_for_tokens,
+    sync_gmail_inbox,
+    save_inbox_candidate_to_deadlines,
+    dismiss_inbox_candidate,
+)
 from .notify import (
     send_notification,
     is_notify_enabled,
@@ -119,6 +128,13 @@ from .notify import (
 )
 
 __all__ = [
+    "is_inbox_connected",
+    "is_inbox_configured",
+    "get_oauth_authorization_url",
+    "exchange_code_for_tokens",
+    "sync_gmail_inbox",
+    "save_inbox_candidate_to_deadlines",
+    "dismiss_inbox_candidate",
     "send_notification",
     "is_notify_enabled",
     "notify_deadline_if_due",
