@@ -88,3 +88,5 @@
 
     handleArenaHash();
     window.addEventListener('hashchange', handleArenaHash);
+    window.addEventListener('popstate', handleArenaHash);
+    window.addEventListener('pageshow', handleArenaHash);

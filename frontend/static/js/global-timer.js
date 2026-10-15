@@ -41,6 +41,15 @@
       } else {
         this.initDOM();
       }
+
+      // Handle back-forward cache restores (swipe back / history navigation)
+      window.addEventListener('pageshow', () => {
+        this.syncNavLinksActive();
+        this.updateNavTimer();
+      });
+      window.addEventListener('popstate', () => {
+        this.syncNavLinksActive();
+      });
     }
 
     initDOM() {
@@ -53,13 +62,46 @@
     }
 
     bindNavLinks() {
+      this.syncNavLinksActive();
+    }
+
+    syncNavLinksActive() {
+      const path = window.location.pathname;
       const links = document.querySelectorAll('.od-nav__link');
-      links.forEach(link => {
-        link.addEventListener('click', function () {
-          links.forEach(l => l.classList.remove('active'));
-          this.classList.add('active');
+      const isDash = path === '/' || path === '';
+      const isProfile = path.startsWith('/profile') || path.startsWith('/analytics');
+      const isArena = path.startsWith('/arena') || path.startsWith('/puzzles') || path.startsWith('/quant');
+      const isDrive = path.startsWith('/drive') || path.startsWith('/storage') || path.startsWith('/docs') || path.startsWith('/vault');
+
+      if (links.length) {
+        links.forEach(link => {
+          let active = false;
+          if (link.classList.contains('od-nav__link--dash') && isDash) active = true;
+          else if (link.classList.contains('od-nav__link--profile') && isProfile) active = true;
+          else if (link.classList.contains('od-nav__link--arena') && isArena) active = true;
+          else if (link.classList.contains('od-nav__link--drive') && isDrive) active = true;
+
+          link.classList.toggle('active', active);
+          if (active) {
+            link.setAttribute('aria-current', 'page');
+          } else {
+            link.removeAttribute('aria-current');
+          }
         });
-      });
+      }
+
+      const dockItems = document.querySelectorAll('#globalMobileDock .dock-item');
+      if (dockItems.length) {
+        dockItems.forEach(item => {
+          let active = false;
+          if (item.classList.contains('dock-item--dashboard') && isDash) active = true;
+          else if (item.classList.contains('dock-item--profile') && isProfile) active = true;
+          else if (item.classList.contains('dock-item--arena') && isArena) active = true;
+          else if (item.classList.contains('dock-item--drive') && isDrive) active = true;
+
+          item.classList.toggle('active', active);
+        });
+      }
     }
 
     getRitualStorageKey() {
@@ -796,20 +838,20 @@
         },
         {
           name: 'Profile',
-          href: '/analytics',
-          active: currentPath.startsWith('/analytics'),
+          href: '/profile',
+          active: currentPath.startsWith('/profile') || currentPath.startsWith('/analytics'),
           icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>'
         },
         {
           name: 'Arena',
           href: '/arena',
-          active: currentPath.startsWith('/arena'),
+          active: currentPath.startsWith('/arena') || currentPath.startsWith('/puzzles') || currentPath.startsWith('/quant'),
           icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>'
         },
         {
           name: 'Drive',
           href: '/drive',
-          active: currentPath.startsWith('/drive') || currentPath.startsWith('/doc'),
+          active: currentPath.startsWith('/drive') || currentPath.startsWith('/storage') || currentPath.startsWith('/docs') || currentPath.startsWith('/vault'),
           icon: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>'
         }
       ];
