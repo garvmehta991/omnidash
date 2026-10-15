@@ -8,6 +8,7 @@ import os
 from backend.core.config import settings
 import json
 import sqlite3
+import time
 import logging
 import threading
 from datetime import datetime, timedelta
@@ -55,6 +56,37 @@ def run_migrations(conn: sqlite3.Connection):
         cursor.execute("PRAGMA user_version = 1;")
         conn.commit()
         logger.info("Migrated SQLite schema to version 1")
+
+    if current_version < 2:
+        # Migration 2: Ensure course_attendance table and courses baseline columns exist
+        cursor.execute("PRAGMA table_info(courses)")
+        course_cols = [row["name"] for row in cursor.fetchall()]
+        if "base_attended" not in course_cols:
+            cursor.execute("ALTER TABLE courses ADD COLUMN base_attended INTEGER DEFAULT 0")
+        if "base_missed" not in course_cols:
+            cursor.execute("ALTER TABLE courses ADD COLUMN base_missed INTEGER DEFAULT 0")
+
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS course_attendance (
+                id TEXT PRIMARY KEY,
+                course_code TEXT NOT NULL,
+                date TEXT NOT NULL,
+                slot_id TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'attended',
+                notes TEXT DEFAULT '',
+                timestamp INTEGER NOT NULL,
+                UNIQUE(course_code, date, slot_id)
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_attendance_course ON course_attendance(course_code);
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_attendance_date ON course_attendance(date DESC);
+        """)
+        cursor.execute("PRAGMA user_version = 2;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 2 (attendance tracking)")
 
 
 def db_checkpoint() -> bool:
@@ -382,29 +414,213 @@ def db_delete_deadline(dl_id: str) -> bool:
 
 
 # ==============================================================================
+# ==============================================================================
 # Courses DB API
 # ==============================================================================
 def db_load_courses() -> Dict[str, Any]:
-    """Loads all course definitions as a dict {code: {name, url}}."""
+    """Loads all course definitions as a dict {code: {name, url, base_attended, base_missed}}."""
     with db_conn() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT code, name, url FROM courses")
-        rows = cursor.fetchall()
-        return {r["code"]: {"name": r["name"], "url": r["url"]} for r in rows}
+        cursor.execute("PRAGMA table_info(courses)")
+        cols = [r["name"] for r in cursor.fetchall()]
+        has_base = "base_attended" in cols and "base_missed" in cols
+        if has_base:
+            cursor.execute("SELECT code, name, url, base_attended, base_missed FROM courses")
+            rows = cursor.fetchall()
+            return {
+                r["code"]: {
+                    "name": r["name"],
+                    "url": r["url"],
+                    "base_attended": int(r["base_attended"] or 0),
+                    "base_missed": int(r["base_missed"] or 0),
+                }
+                for r in rows
+            }
+        else:
+            cursor.execute("SELECT code, name, url FROM courses")
+            rows = cursor.fetchall()
+            return {r["code"]: {"name": r["name"], "url": r["url"], "base_attended": 0, "base_missed": 0} for r in rows}
 
 
 def db_save_courses(courses: Dict[str, Any]) -> bool:
     """Upserts courses dictionary into courses table."""
     with db_conn() as conn:
         cursor = conn.cursor()
+        cursor.execute("PRAGMA table_info(courses)")
+        cols = [r["name"] for r in cursor.fetchall()]
+        has_base = "base_attended" in cols and "base_missed" in cols
         for code, info in courses.items():
             name = info.get("name", code) if isinstance(info, dict) else code
             url = info.get("url", "") if isinstance(info, dict) else str(info)
-            cursor.execute(
-                "INSERT INTO courses (code, name, url) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, url=excluded.url",
-                (code, name, url)
-            )
+            if has_base:
+                base_att = int(info.get("base_attended", 0)) if isinstance(info, dict) else 0
+                base_miss = int(info.get("base_missed", 0)) if isinstance(info, dict) else 0
+                cursor.execute(
+                    """INSERT INTO courses (code, name, url, base_attended, base_missed)
+                       VALUES (?, ?, ?, ?, ?)
+                       ON CONFLICT(code) DO UPDATE SET
+                           name = excluded.name,
+                           url = excluded.url,
+                           base_attended = CASE WHEN excluded.base_attended != 0 THEN excluded.base_attended ELSE courses.base_attended END,
+                           base_missed = CASE WHEN excluded.base_missed != 0 THEN excluded.base_missed ELSE courses.base_missed END
+                    """,
+                    (code, name, url, base_att, base_miss),
+                )
+            else:
+                cursor.execute(
+                    "INSERT INTO courses (code, name, url) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, url=excluded.url",
+                    (code, name, url)
+                )
         return True
+
+
+# ==============================================================================
+# Course Attendance DB API
+# ==============================================================================
+def db_log_attendance(
+    course_code: str,
+    date: str,
+    slot_id: str,
+    status: str = "attended",
+    notes: str = "",
+) -> Dict[str, Any]:
+    """Logs or updates attendance for a specific course, date, and slot."""
+    norm_status = "attended" if status.lower() == "attended" else "missed"
+    rec_id = f"att-{course_code}-{date}-{slot_id}"
+    now_ts = int(time.time())
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            INSERT INTO course_attendance (id, course_code, date, slot_id, status, notes, timestamp)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(course_code, date, slot_id) DO UPDATE SET
+                status = excluded.status,
+                notes = excluded.notes,
+                timestamp = excluded.timestamp
+            """,
+            (rec_id, course_code, date, slot_id, norm_status, notes, now_ts),
+        )
+        return {
+            "id": rec_id,
+            "course_code": course_code,
+            "date": date,
+            "slot_id": slot_id,
+            "status": norm_status,
+            "notes": notes,
+            "timestamp": now_ts,
+        }
+
+
+def db_toggle_attendance(course_code: str, date: str, slot_id: str) -> Dict[str, Any]:
+    """Cycles attendance for a slot: unlogged -> attended -> missed -> unlogged."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, status FROM course_attendance WHERE course_code = ? AND date = ? AND slot_id = ?",
+            (course_code, date, slot_id),
+        )
+        row = cursor.fetchone()
+        if not row:
+            return db_log_attendance(course_code, date, slot_id, status="attended")
+        elif row["status"] == "attended":
+            return db_log_attendance(course_code, date, slot_id, status="missed")
+        else:
+            cursor.execute(
+                "DELETE FROM course_attendance WHERE course_code = ? AND date = ? AND slot_id = ?",
+                (course_code, date, slot_id),
+            )
+            return {
+                "id": None,
+                "course_code": course_code,
+                "date": date,
+                "slot_id": slot_id,
+                "status": "unlogged",
+                "deleted": True,
+            }
+
+
+def db_delete_attendance(
+    course_code: Optional[str] = None,
+    date: Optional[str] = None,
+    slot_id: Optional[str] = None,
+    record_id: Optional[str] = None,
+) -> bool:
+    """Deletes an attendance record by record_id or by course_code, date, slot_id."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        if record_id:
+            cursor.execute("DELETE FROM course_attendance WHERE id = ?", (record_id,))
+        elif course_code:
+            query = "DELETE FROM course_attendance WHERE course_code = ?"
+            params = [course_code]
+            if date:
+                query += " AND date = ?"
+                params.append(date)
+            if slot_id:
+                query += " AND slot_id = ?"
+                params.append(slot_id)
+            cursor.execute(query, tuple(params))
+        else:
+            return False
+        return cursor.rowcount > 0
+
+
+def db_get_attendance_records(
+    course_code: Optional[str] = None,
+    date: Optional[str] = None,
+    limit: int = 100,
+) -> List[Dict[str, Any]]:
+    """Fetches attendance records with optional filtering by course and/or date."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        query = "SELECT id, course_code, date, slot_id, status, notes, timestamp FROM course_attendance"
+        params: List[Any] = []
+        conds = []
+        if course_code:
+            conds.append("course_code = ?")
+            params.append(course_code)
+        if date:
+            conds.append("date = ?")
+            params.append(date)
+        if conds:
+            query += " WHERE " + " AND ".join(conds)
+        query += " ORDER BY date DESC, timestamp DESC LIMIT ?"
+        params.append(limit)
+        cursor.execute(query, tuple(params))
+        return [dict(r) for r in cursor.fetchall()]
+
+
+def db_get_attendance_counts_by_course() -> Dict[str, Dict[str, int]]:
+    """Aggregates attended and missed counts grouped by course_code."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            SELECT course_code,
+                   SUM(CASE WHEN status = 'attended' THEN 1 ELSE 0 END) as attended_cnt,
+                   SUM(CASE WHEN status = 'missed' THEN 1 ELSE 0 END) as missed_cnt
+            FROM course_attendance
+            GROUP BY course_code
+        """)
+        rows = cursor.fetchall()
+        return {
+            r["course_code"]: {
+                "attended": int(r["attended_cnt"] or 0),
+                "missed": int(r["missed_cnt"] or 0),
+            }
+            for r in rows
+        }
+
+
+def db_update_course_baseline(course_code: str, base_attended: int, base_missed: int) -> bool:
+    """Updates baseline attendance numbers for a course."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE courses SET base_attended = ?, base_missed = ? WHERE code = ?",
+            (int(base_attended), int(base_missed), course_code),
+        )
+        return cursor.rowcount > 0
 
 
 

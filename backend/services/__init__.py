@@ -94,6 +94,15 @@ from .db import (
     is_deadline_within_retention,
 )
 from .calendar import generate_calendar_ics
+from .attendance import (
+    calculate_attendance_stats,
+    get_attendance_summary,
+    log_attendance,
+    toggle_attendance,
+    delete_attendance,
+    check_attendance_and_notify,
+    update_course_baseline,
+)
 from .notify import (
     send_notification,
     is_notify_enabled,
@@ -183,5 +192,12 @@ __all__ = [
     "index_vault_and_puzzles",
     "delete_indexed_vault_path",
     "generate_calendar_ics",
+    "calculate_attendance_stats",
+    "get_attendance_summary",
+    "log_attendance",
+    "toggle_attendance",
+    "delete_attendance",
+    "check_attendance_and_notify",
+    "update_course_baseline",
 ]
 

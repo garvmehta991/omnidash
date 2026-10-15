@@ -713,10 +713,10 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         from backend.services.db import db_conn, db_checkpoint
         from backend.services.config import load_courses, save_courses
 
-        # 1. PRAGMA user_version == 1
+        # 1. PRAGMA user_version >= 1
         with db_conn() as conn:
             v = conn.execute("PRAGMA user_version;").fetchone()[0]
-            self.assertEqual(v, 1)
+            self.assertGreaterEqual(v, 1)
 
         # 2. WAL checkpoint works
         self.assertTrue(db_checkpoint())

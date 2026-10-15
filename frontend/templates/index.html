@@ -149,8 +149,30 @@
 
     <!-- 1. Timetable Section -->
     <section class="panel-card od-panel" id="section-timetable">
-      <div class="od-panel__header">
+      <div class="od-panel__header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <span class="od-panel__title">Academic Timetable: Mon - Fri</span>
+        <div class="attendance-top-summary" id="attendanceTopSummary" onclick="openModal('attendanceModal')" style="cursor: pointer; display: flex; align-items: center; gap: 6px; font-family: var(--font-mono); font-size: var(--text-xs);" title="View Course Attendance Tracker">
+          <span style="color: var(--text-dim);">Attendance:</span>
+          <span id="topAttOverallPill" style="font-weight: 600; color: {% if attendance_summary.overall.percentage < 75 %}#ef4444{% elif attendance_summary.overall.has_warnings %}#f59e0b{% else %}#10b981{% endif %};">
+            {{ attendance_summary.overall.percentage }}%
+          </span>
+          <button class="att-header-btn od-btn od-btn--ghost" style="padding: 2px 8px; font-size: 11px;">📊 Track</button>
+        </div>
+      </div>
+
+      <!-- Course Attendance Quick-Status Strip -->
+      <div class="attendance-status-strip" id="attendanceStatusStrip">
+        <div class="attendance-pills-row" id="attendancePillsRow">
+          {% for code, c in attendance_summary.courses.items() %}
+            <span class="att-pill att-pill--{{ c.status }}" onclick="openModal('attendanceModal')" title="{{ c.name }}: {{ c.attended }}/{{ c.total }} held. {% if c.status == 'critical' %}Must attend next {{ c.must_attend }}!{% else %}Can miss: {{ c.can_miss }}{% endif %}">
+              <span class="att-pill-code">{{ code }}</span>
+              <span class="att-pill-pct">{{ c.percentage }}%</span>
+              {% if c.status == 'critical' %}<span class="att-pill-tag att-tag-crit">CRIT</span>
+              {% elif c.status == 'warning' %}<span class="att-pill-tag att-tag-warn">WARN</span>
+              {% elif c.can_miss is defined and c.total > 0 %}<span class="att-pill-tag att-tag-miss">+{{ c.can_miss }}</span>{% endif %}
+            </span>
+          {% endfor %}
+        </div>
       </div>
 
       <!-- Mobile Day Selector Pills (hidden on desktop) -->
@@ -233,7 +255,10 @@
           <div class="legend-item"><span class="tag-indicator tag-practical"></span>Practical (P)</div>
           <div class="legend-item"><span class="tag-indicator tag-lunch"></span>Lunch</div>
         </div>
-        <button class="timetable-links-btn od-btn" onclick="openModal('courseLinksModal')" title="Manage Course Links">Course Links</button>
+        <div style="display: flex; gap: 8px;">
+          <button class="timetable-links-btn od-btn" onclick="openModal('courseLinksModal')" title="Manage Course Links">Course Links</button>
+          <button class="timetable-links-btn od-btn" id="openAttendanceModalBtn" onclick="openModal('attendanceModal')" title="Course Attendance Tracker">Attendance</button>
+        </div>
       </div>
     </section>
 
@@ -464,12 +489,67 @@
     </div>
   </div>
 
+  <!-- Modal: Course Attendance Tracker -->
+  <div class="modal-overlay" id="attendanceModal">
+    <div class="modal-dialog od-panel" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3>Course Attendance Tracker</h3>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('attendanceModal')" aria-label="Close Attendance Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line);">
+          <div>
+            <span style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim);">Requirement: <strong>75% Threshold</strong></span>
+          </div>
+          <div id="modalOverallAttBadge" style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: {% if attendance_summary.overall.percentage < 75 %}#ef4444{% elif attendance_summary.overall.has_warnings %}#f59e0b{% else %}#10b981{% endif %};">
+            Overall: {{ attendance_summary.overall.percentage }}% ({{ attendance_summary.overall.attended }}/{{ attendance_summary.overall.total }})
+          </div>
+        </div>
+
+        <div class="attendance-modal-list" id="attendanceModalList" style="display: flex; flex-direction: column; gap: 0.75rem;">
+          {% for code, c in attendance_summary.courses.items() %}
+            <div class="att-modal-row" data-course="{{ code }}" style="border: 1px solid var(--line); border-radius: 4px; padding: 0.75rem; background: var(--bg-surface, #111);">
+              <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px;">
+                <span style="font-family: var(--font-mono); font-weight: 600; color: var(--text);">{{ code }}</span>
+                <span class="att-pct-val" style="font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: {% if c.status == 'critical' %}#ef4444{% elif c.status == 'warning' %}#f59e0b{% else %}#10b981{% endif %};">
+                  {{ c.percentage }}%
+                </span>
+              </div>
+              <div style="font-size: var(--text-xs); color: var(--text-dim); margin-bottom: 6px;">{{ c.name }}</div>
+
+              <div style="height: 4px; width: 100%; background: var(--line); border-radius: 2px; margin-bottom: 6px; overflow: hidden;">
+                <div class="att-bar-fill" style="height: 100%; width: {{ [c.percentage, 100]|min }}%; background: {% if c.status == 'critical' %}#ef4444{% elif c.status == 'warning' %}#f59e0b{% else %}#10b981{% endif %};"></div>
+              </div>
+
+              <div style="display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: var(--text-xs);">
+                <span class="att-held-text" style="color: var(--text-dim);">Held: {{ c.attended }}/{{ c.total }}</span>
+                <span class="att-miss-text" style="color: {% if c.status == 'critical' %}#ef4444{% elif c.status == 'warning' %}#f59e0b{% else %}var(--text-dim){% endif %}; font-weight: 500;">
+                  {% if c.status == 'critical' %}Must attend next {{ c.must_attend }}{% else %}Can miss: {{ c.can_miss }}{% endif %}
+                </span>
+                <div style="display: flex; gap: 4px;">
+                  <button class="od-btn od-btn--ghost" style="padding: 2px 8px; font-size: 11px;" onclick="window.quickLogAttendance('{{ code }}', 'attended')">+ Attended</button>
+                  <button class="od-btn od-btn--ghost" style="padding: 2px 8px; font-size: 11px;" onclick="window.quickLogAttendance('{{ code }}', 'missed')">+ Missed</button>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('attendanceModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pass embedded schedule & courses data into JS -->
   <script id="timetableData" type="application/json">
     {{ grid | tojson }}
   </script>
   <script id="coursesData" type="application/json">
     {{ courses | tojson }}
+  </script>
+  <script id="attendanceSummaryData" type="application/json">
+    {{ attendance_summary | tojson }}
   </script>
 
   <script src="/static/js/app.js?v={{ asset_version|default('2.7') }}"></script>

@@ -283,10 +283,39 @@
             `;
           }
         } else {
+          const todayLogs = (window.attendanceSummary && window.attendanceSummary.today_logs) || {};
+          const isAttended = todayLogs[course + "_" + activeSlot.id] === "attended";
+
+          if (isAttended) {
+            activeCell.classList.add("is-slot-attended");
+          } else {
+            activeCell.classList.remove("is-slot-attended");
+          }
+
+          let attBadge = activeCell.querySelector(".live-cell-att-badge");
+          if (!attBadge) {
+            attBadge = document.createElement("button");
+            attBadge.className = `live-cell-att-badge ${isAttended ? 'is-attended' : ''}`;
+            attBadge.textContent = isAttended ? "✓" : "+";
+            attBadge.title = isAttended ? "Attended (click to toggle)" : "Log Attendance";
+            attBadge.onclick = (e) => {
+              e.stopPropagation();
+              window.toggleCurrentSlotAttendance(course, activeSlot.id);
+            };
+            activeCell.appendChild(attBadge);
+          } else {
+            attBadge.className = `live-cell-att-badge ${isAttended ? 'is-attended' : ''}`;
+            attBadge.textContent = isAttended ? "✓" : "+";
+            attBadge.title = isAttended ? "Attended (click to toggle)" : "Log Attendance";
+          }
+
           if (statusPill) {
             statusPill.innerHTML = `
               <span class="live-pulse-dot"></span>
               <span><strong>Now:</strong> ${course}</span>
+              <button class="live-att-btn ${isAttended ? 'is-attended' : ''}" onclick="event.stopPropagation(); window.toggleCurrentSlotAttendance('${course}', '${activeSlot.id}')" title="Tap to toggle attendance for current class">
+                ${isAttended ? '✓ Attended' : '+ Mark Attended'}
+              </button>
             `;
           }
         }
@@ -509,6 +538,112 @@
         }
       });
   };
+
+  // Attendance Tracker Actions
+  window.toggleCurrentSlotAttendance = function (courseCode, slotId) {
+    fetch("/api/attendance/toggle", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: courseCode, slot_id: slotId }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "success") {
+          window.attendanceSummary = data.summary;
+          const isAtt = data.record && data.record.status === "attended";
+          showToast(isAtt ? `Marked ${courseCode} attended (${data.course_stats.percentage}%)` : `Toggled ${courseCode} attendance`);
+          updateAttendanceUI(data.summary);
+          updateTimetableLiveHighlight();
+        }
+      })
+      .catch((err) => console.error("Toggle attendance error:", err));
+  };
+
+  window.quickLogAttendance = function (courseCode, status = "attended") {
+    fetch("/api/attendance/log", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ course_code: courseCode, status: status }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "success") {
+          window.attendanceSummary = data.summary;
+          showToast(`Logged ${courseCode} ${status} (${data.course_stats.percentage}%)`);
+          updateAttendanceUI(data.summary);
+          updateTimetableLiveHighlight();
+        }
+      })
+      .catch((err) => console.error("Quick log attendance error:", err));
+  };
+
+  function updateAttendanceUI(summary) {
+    if (!summary) return;
+    const topBadge = document.getElementById("topAttOverallPill");
+    if (topBadge && summary.overall) {
+      topBadge.textContent = `${summary.overall.percentage}%`;
+      topBadge.style.color = summary.overall.percentage < 75 ? "#ef4444" : summary.overall.has_warnings ? "#f59e0b" : "#10b981";
+    }
+
+    const modalBadge = document.getElementById("modalOverallAttBadge");
+    if (modalBadge && summary.overall) {
+      modalBadge.textContent = `Overall: ${summary.overall.percentage}% (${summary.overall.attended}/${summary.overall.total})`;
+      modalBadge.style.color = summary.overall.percentage < 75 ? "#ef4444" : summary.overall.has_warnings ? "#f59e0b" : "#10b981";
+    }
+
+    // Update modal list items
+    const rows = document.querySelectorAll(".att-modal-row");
+    rows.forEach((row) => {
+      const cCode = row.dataset.course;
+      const cData = summary.courses && summary.courses[cCode];
+      if (cData) {
+        const pctEl = row.querySelector(".att-pct-val");
+        if (pctEl) {
+          pctEl.textContent = `${cData.percentage}%`;
+          pctEl.style.color = cData.status === "critical" ? "#ef4444" : cData.status === "warning" ? "#f59e0b" : "#10b981";
+        }
+        const barFill = row.querySelector(".att-bar-fill");
+        if (barFill) {
+          barFill.style.width = `${Math.min(cData.percentage, 100)}%`;
+          barFill.style.background = cData.status === "critical" ? "#ef4444" : cData.status === "warning" ? "#f59e0b" : "#10b981";
+        }
+        const heldEl = row.querySelector(".att-held-text");
+        if (heldEl) heldEl.textContent = `Held: ${cData.attended}/${cData.total}`;
+        const missEl = row.querySelector(".att-miss-text");
+        if (missEl) {
+          if (cData.status === "critical") {
+            missEl.textContent = `Must attend next ${cData.must_attend}`;
+            missEl.style.color = "#ef4444";
+          } else {
+            missEl.textContent = `Can miss: ${cData.can_miss}`;
+            missEl.style.color = cData.status === "warning" ? "#f59e0b" : "var(--text-dim)";
+          }
+        }
+      }
+    });
+
+    // Update pills row on dashboard
+    const pillsRow = document.getElementById("attendancePillsRow");
+    if (pillsRow && summary.courses) {
+      let pillsHtml = "";
+      Object.values(summary.courses).forEach((c) => {
+        let tagHtml = "";
+        if (c.status === "critical") tagHtml = `<span class="att-pill-tag att-tag-crit">CRIT</span>`;
+        else if (c.status === "warning") tagHtml = `<span class="att-pill-tag att-tag-warn">WARN</span>`;
+        else if (c.total > 0) tagHtml = `<span class="att-pill-tag att-tag-miss">+${c.can_miss}</span>`;
+
+        pillsHtml += `
+          <span class="att-pill att-pill--${c.status}" onclick="openModal('attendanceModal')" title="${c.name}: ${c.attended}/${c.total} held. ${c.status === 'critical' ? `Must attend next ${c.must_attend}!` : `Can miss: ${c.can_miss}`}">
+            <span class="att-pill-code">${c.code}</span>
+            <span class="att-pill-pct">${c.percentage}%</span>
+            ${tagHtml}
+          </span>
+        `;
+      });
+      pillsRow.innerHTML = pillsHtml;
+    }
+  }
+  window.updateAttendanceUI = updateAttendanceUI;
 
   // System Vitals Live Polling (every 3s)
   function pollSystemVitals() {
@@ -1412,6 +1547,15 @@
   }
 
     initDailyQuote();
+    const attDataScript = document.getElementById("attendanceSummaryData");
+    if (attDataScript) {
+      try {
+        window.attendanceSummary = JSON.parse(attDataScript.textContent);
+        updateAttendanceUI(window.attendanceSummary);
+      } catch (e) {
+        console.error("Failed to parse attendanceSummaryData:", e);
+      }
+    }
     updateClock();
     if (window.ticker) {
       window.ticker.subscribe(updateClock, 1000);

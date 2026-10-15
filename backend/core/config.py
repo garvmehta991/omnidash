@@ -108,6 +108,7 @@ class Settings:
     NOTIFY_DEADLINES = bool(os.environ.get("OMNIDASH_NOTIFY_DEADLINES", "true").lower() in ("true", "1", "yes"))
     NOTIFY_CONTESTS = bool(os.environ.get("OMNIDASH_NOTIFY_CONTESTS", "true").lower() in ("true", "1", "yes"))
     NOTIFY_CF_SOLVES = bool(os.environ.get("OMNIDASH_NOTIFY_CF_SOLVES", "true").lower() in ("true", "1", "yes"))
+    NOTIFY_ATTENDANCE = bool(os.environ.get("OMNIDASH_NOTIFY_ATTENDANCE", "true").lower() in ("true", "1", "yes"))
 
     # Calendar feed configuration (optional token protection)
     CALENDAR_FEED_TOKEN = os.environ.get("OMNIDASH_CALENDAR_TOKEN", "")
@@ -122,6 +123,7 @@ class Settings:
         "gzip_compression": True,
         "push_notifications": True,
         "calendar_feed": True,
+        "attendance_tracker": True,
     }
 
 

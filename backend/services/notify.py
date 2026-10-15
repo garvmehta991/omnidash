@@ -42,6 +42,8 @@ def is_notify_enabled(category: Optional[str] = None) -> bool:
         return False
     if category == "cf_solves" and not settings.NOTIFY_CF_SOLVES:
         return False
+    if category == "attendance" and not settings.NOTIFY_ATTENDANCE:
+        return False
     return True
 
 

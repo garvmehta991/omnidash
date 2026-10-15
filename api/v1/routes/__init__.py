@@ -16,6 +16,7 @@ from .ritual import ritual_bp
 from .stream import stream_bp
 from .search import search_bp
 from .calendar import calendar_bp
+from .attendance import attendance_bp
 
 ALL_BLUEPRINTS = [
     vitals_bp,
@@ -32,6 +33,7 @@ ALL_BLUEPRINTS = [
     stream_bp,
     search_bp,
     calendar_bp,
+    attendance_bp,
 ]
 
 __all__ = [
@@ -49,5 +51,6 @@ __all__ = [
     "stream_bp",
     "search_bp",
     "calendar_bp",
+    "attendance_bp",
     "ALL_BLUEPRINTS",
 ]

@@ -1631,3 +1631,134 @@ body[data-section="drive"] .kiosk-header {
   }
 }
 
+/* ==============================================================================
+   Course Attendance Tracker (Mission E2)
+   ============================================================================== */
+.attendance-status-strip {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  background: var(--bg-surface, rgba(255, 255, 255, 0.015));
+  overflow-x: auto;
+}
+
+.attendance-pills-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.att-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text);
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.att-pill:hover {
+  border-color: var(--line-hi);
+}
+
+.att-pill--safe {
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.att-pill--warning {
+  border-color: rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.att-pill--critical {
+  border-color: rgba(239, 68, 68, 0.6);
+  background: rgba(239, 68, 68, 0.1);
+}
+
+.att-pill-tag {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 2px;
+  letter-spacing: 0.05em;
+}
+
+.att-tag-crit {
+  background: #ef4444;
+  color: #fff;
+}
+
+.att-tag-warn {
+  background: #f59e0b;
+  color: #000;
+}
+
+.att-tag-miss {
+  color: var(--text-dim);
+}
+
+.live-att-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  margin-left: 6px;
+}
+
+.live-att-btn:hover {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+
+.live-att-btn.is-attended {
+  border-color: var(--ok);
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.live-cell-att-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text-dim);
+  font-size: 10px;
+  font-family: var(--font-mono);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  z-index: 5;
+  transition: all var(--transition-fast);
+}
+
+.live-cell-att-badge:hover,
+.live-cell-att-badge.is-attended {
+  border-color: var(--ok);
+  background: var(--ok);
+  color: #000;
+  font-weight: 700;
+}
+
+.active-live-cell.is-slot-attended {
+  box-shadow: inset 0 2px 0 0 var(--ok);
+}
+
+
