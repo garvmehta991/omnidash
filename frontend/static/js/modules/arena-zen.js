@@ -62,68 +62,137 @@
     }
 
     // Global Keydown Listeners for Zen & Results
-    window.addEventListener('keydown', (e) => {
-      // Escape key exits Zen Mode or Modals
-      if (e.key === 'Escape') {
-        if (isZenMode) {
-          exitZenMode();
-          return;
+    if (window.keyRegistry) {
+      // Escape key exits Zen Mode or History Modal
+      window.keyRegistry.register({
+        combo: 'escape',
+        scope: 'zen',
+        priority: 90,
+        handler: () => {
+          if (isZenMode) {
+            exitZenMode();
+            return true;
+          }
+          const hModal = document.getElementById('zmHistoryModal');
+          if (hModal && hModal.style.display !== 'none') {
+            hModal.style.display = 'none';
+            return true;
+          }
+          return false;
         }
-        const hModal = document.getElementById('zmHistoryModal');
-        if (hModal && hModal.style.display !== 'none') {
-          hModal.style.display = 'none';
-          return;
+      });
+
+      // 'z' toggles Zen mode
+      window.keyRegistry.register({
+        combo: 'z',
+        scope: 'arena',
+        priority: 25,
+        category: 'Focus Timer & Utilities',
+        description: 'Toggle Minimalist Zen Mode',
+        displayKey: 'Z',
+        when: () => !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName),
+        handler: () => {
+          toggleZenMode();
+          return true;
         }
-      }
+      });
 
-      // 'z' or 'Z' toggles Zen mode if not typing in text fields
-      if ((e.key === 'z' || e.key === 'Z') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
-        e.preventDefault();
-        toggleZenMode();
-        return;
-      }
-
-      // If Typing Completion Results modal is open
-      const resultsModal = document.getElementById('typingResultsModal');
-      if (resultsModal && resultsModal.style.display !== 'none') {
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          if (typeof nextSnippet === 'function') nextSnippet();
-          return;
-        } else if (e.key === 'Tab') {
-          e.preventDefault();
-          if (typeof loadSnippet === 'function') loadSnippet();
-          return;
+      // Typing Completion Results modal shortcuts
+      window.keyRegistry.register({
+        keys: ['enter', 'tab'],
+        scope: 'modal',
+        priority: 95,
+        when: () => {
+          const resultsModal = document.getElementById('typingResultsModal');
+          return resultsModal && resultsModal.style.display !== 'none';
+        },
+        handler: (e) => {
+          if (e.key === 'Enter') {
+            if (typeof nextSnippet === 'function') nextSnippet();
+          } else if (e.key === 'Tab') {
+            if (typeof loadSnippet === 'function') loadSnippet();
+          }
+          return true;
         }
-      }
+      });
 
-      // If Zetamac Result Screen is visible, Space or Enter restarts drill
-      const zmResult = document.getElementById('zmResultScreen');
-      if (zmResult && zmResult.style.display !== 'none') {
-        if (e.key === 'Enter' || e.code === 'Space') {
-          e.preventDefault();
-          if (typeof startZetamacGame === 'function') startZetamacGame();
-          return;
-        }
-      }
-
-      // If Puzzles tab is active and not focused on input/select
-      const activeTab = document.querySelector('.arena-tab-btn.active');
-      if (activeTab && activeTab.dataset.target === 'puzzles-view') {
-        if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+      // Puzzles Navigation Shortcuts
+      window.keyRegistry.register({
+        keys: ['arrowright', 'arrowleft', 'space'],
+        scope: 'arena-puzzles',
+        priority: 30,
+        category: 'Arena & Practice',
+        description: 'Puzzles Prev / Next / Shuffle',
+        displayKey: '← / → / Space',
+        when: () => {
+          const activeTab = document.querySelector('.arena-tab-btn.active');
+          return (
+            activeTab &&
+            activeTab.dataset.target === 'puzzles-view' &&
+            !['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)
+          );
+        },
+        handler: (e) => {
           if (e.key === 'ArrowRight') {
-            e.preventDefault();
             if (typeof nextPuzzle === 'function') nextPuzzle();
-            return;
           } else if (e.key === 'ArrowLeft') {
-            e.preventDefault();
             if (typeof prevPuzzle === 'function') prevPuzzle();
-            return;
           } else if (e.code === 'Space' || e.key === ' ') {
-            e.preventDefault();
             if (typeof shufflePuzzle === 'function') shufflePuzzle();
+          }
+          return true;
+        }
+      });
+    } else {
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (isZenMode) {
+            exitZenMode();
+            return;
+          }
+          const hModal = document.getElementById('zmHistoryModal');
+          if (hModal && hModal.style.display !== 'none') {
+            hModal.style.display = 'none';
             return;
           }
         }
-      }
-    });
+
+        if ((e.key === 'z' || e.key === 'Z') && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+          e.preventDefault();
+          toggleZenMode();
+          return;
+        }
+
+        const resultsModal = document.getElementById('typingResultsModal');
+        if (resultsModal && resultsModal.style.display !== 'none') {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            if (typeof nextSnippet === 'function') nextSnippet();
+            return;
+          } else if (e.key === 'Tab') {
+            e.preventDefault();
+            if (typeof loadSnippet === 'function') loadSnippet();
+            return;
+          }
+        }
+
+        const activeTab = document.querySelector('.arena-tab-btn.active');
+        if (activeTab && activeTab.dataset.target === 'puzzles-view') {
+          if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              if (typeof nextPuzzle === 'function') nextPuzzle();
+              return;
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              if (typeof prevPuzzle === 'function') prevPuzzle();
+              return;
+            } else if (e.code === 'Space' || e.key === ' ') {
+              e.preventDefault();
+              if (typeof shufflePuzzle === 'function') shufflePuzzle();
+              return;
+            }
+          }
+        }
+      });
+    }

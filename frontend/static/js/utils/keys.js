@@ -1,54 +1,34 @@
 /**
  * OmniDash Centralized Keyboard Shortcut Registry.
  * Consolidates global keydown listeners into a scoped, prioritized registry.
+ * Generates help modal docs directly from registrations.
  */
 
 (function () {
   const bindings = [];
 
-  function normalizeCombo(e) {
-    const parts = [];
-    if (e.ctrlKey) parts.push('Ctrl');
-    if (e.altKey) parts.push('Alt');
-    if (e.shiftKey && e.key.length > 1) parts.push('Shift');
-    if (e.metaKey) parts.push('Meta');
-
-    let key = e.key;
-    if (key === ' ') key = 'Space';
-    else if (key.length === 1) key = key.toLowerCase();
-    parts.push(key);
-
-    return parts.join('+');
+  function normalizeKey(key) {
+    if (!key) return '';
+    let k = key.trim().toLowerCase();
+    if (k === ' ' || k === 'spacebar') return 'space';
+    if (k === 'esc') return 'escape';
+    return k;
   }
 
-  function register(options) {
-    const {
-      combo,
-      handler,
-      scope = 'global',
-      priority = 0,
-      when = null,
-      description = '',
-    } = options;
+  function normalizeComboFromEvent(e) {
+    const parts = [];
+    if (e.ctrlKey) parts.push('ctrl');
+    if (e.altKey) parts.push('alt');
+    if (e.shiftKey && e.key.length > 1) parts.push('shift');
+    if (e.metaKey) parts.push('meta');
 
-    if (!combo || typeof handler !== 'function') return () => {};
+    let key = e.key;
+    if (key === ' ') key = 'space';
+    else if (key.length === 1) key = key.toLowerCase();
+    else key = key.toLowerCase();
 
-    const entry = {
-      combo: combo.toLowerCase(),
-      handler,
-      scope,
-      priority,
-      when,
-      description,
-    };
-
-    bindings.push(entry);
-    bindings.sort((a, b) => b.priority - a.priority);
-
-    return () => {
-      const idx = bindings.indexOf(entry);
-      if (idx !== -1) bindings.splice(idx, 1);
-    };
+    parts.push(key);
+    return parts.join('+');
   }
 
   function isInputActive() {
@@ -63,28 +43,141 @@
     );
   }
 
+  function register(options) {
+    const {
+      combo,
+      keys,
+      handler,
+      scope = 'global',
+      priority = 0,
+      when = null,
+      description = '',
+      category = 'General',
+      displayKey = '',
+      preventDefault = true,
+    } = options;
+
+    if (typeof handler !== 'function') return () => {};
+
+    const rawCombos = [];
+    if (Array.isArray(keys)) {
+      rawCombos.push(...keys);
+    } else if (typeof keys === 'string') {
+      rawCombos.push(keys);
+    }
+    if (combo) {
+      rawCombos.push(combo);
+    }
+
+    if (rawCombos.length === 0) return () => {};
+
+    const normalizedCombos = rawCombos.map((c) =>
+      c
+        .split('+')
+        .map((k) => normalizeKey(k))
+        .join('+')
+    );
+
+    const entry = {
+      combos: normalizedCombos,
+      handler,
+      scope,
+      priority,
+      when,
+      description,
+      category,
+      displayKey: displayKey || rawCombos[0],
+      preventDefault,
+    };
+
+    bindings.push(entry);
+    bindings.sort((a, b) => b.priority - a.priority);
+
+    return () => {
+      const idx = bindings.indexOf(entry);
+      if (idx !== -1) bindings.splice(idx, 1);
+    };
+  }
+
   function handleKeydown(e) {
-    const currentCombo = normalizeCombo(e).toLowerCase();
+    const currentCombo = normalizeComboFromEvent(e);
+    const rawKey = e.key.toLowerCase();
+    const isInput = isInputActive();
 
     for (const binding of bindings) {
-      if (binding.combo === currentCombo || binding.combo === e.key.toLowerCase()) {
-        // If typing in input and shortcut is not an Escape or Alt/Ctrl chord, ignore
-        if (isInputActive() && !e.altKey && !e.ctrlKey && !e.metaKey && e.key !== 'Escape') {
-          continue;
-        }
+      const matched = binding.combos.some((c) => {
+        if (c === currentCombo) return true;
+        if (!c.includes('+') && c === rawKey) return true;
+        if (c === 'space' && (e.code === 'Space' || e.key === ' ')) return true;
+        if (c === 'escape' && (e.key === 'Escape' || e.code === 'Escape')) return true;
+        return false;
+      });
 
-        if (binding.when && !binding.when(e)) {
-          continue;
-        }
+      if (!matched) continue;
 
+      // In text input, skip unless explicitly allowed or key is Escape / Alt / Ctrl chord
+      if (isInput && !e.altKey && !e.ctrlKey && !e.metaKey && e.key !== 'Escape') {
+        continue;
+      }
+
+      if (binding.when && !binding.when(e)) {
+        continue;
+      }
+
+      if (binding.preventDefault) {
+        e.preventDefault();
+      }
+
+      try {
         const result = binding.handler(e);
-        if (result === false) {
-          e.preventDefault();
+        // If handler explicitly returned false or stopped propagation, stop cascade
+        if (result !== undefined && result !== null && !result) {
           e.stopPropagation();
           break;
         }
+        // Consumed by default
+        e.stopPropagation();
+        break;
+      } catch (err) {
+        console.error('KeyRegistry handler error:', err);
       }
     }
+  }
+
+  function getHelpCategories() {
+    const categories = {};
+    bindings.forEach((b) => {
+      if (!b.description) return;
+      const cat = b.category || 'General';
+      if (!categories[cat]) categories[cat] = [];
+      // Deduplicate by description
+      if (!categories[cat].some((item) => item.description === b.description)) {
+        categories[cat].push({
+          keyDisplay: b.displayKey,
+          description: b.description,
+          scope: b.scope,
+        });
+      }
+    });
+    return categories;
+  }
+
+  function renderHelpModalRows() {
+    const categories = getHelpCategories();
+    let html = '';
+    for (const [categoryName, items] of Object.entries(categories)) {
+      html += `<div class="global-help-section-title">${categoryName.toUpperCase()}</div>`;
+      html += `<div class="global-help-list">`;
+      for (const item of items) {
+        html += `
+          <div class="global-help-row">
+            <span class="global-help-action">${item.description}</span>
+            <span class="global-help-keys"><kbd class="global-help-key">${item.keyDisplay}</kbd></span>
+          </div>`;
+      }
+      html += `</div>`;
+    }
+    return html;
   }
 
   document.addEventListener('keydown', handleKeydown, false);
@@ -93,5 +186,7 @@
     register,
     isInputActive,
     bindings,
+    getHelpCategories,
+    renderHelpModalRows,
   };
 })();

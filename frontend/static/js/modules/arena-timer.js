@@ -174,19 +174,55 @@
     }
 
     // Spacebar control (instant tap to start / pause)
-    window.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      const activeTab = document.querySelector('.arena-tab-btn.active');
-      if (!activeTab || activeTab.dataset.target !== 'timer-view') return;
+    if (window.keyRegistry) {
+      window.keyRegistry.register({
+        combo: 'space',
+        scope: 'arena-timer',
+        priority: 40,
+        category: 'Focus Timer & Utilities',
+        description: 'Start / Pause Focus Clock (Timer Tab)',
+        displayKey: 'Space',
+        when: () => {
+          const activeTab = document.querySelector('.arena-tab-btn.active');
+          return activeTab && activeTab.dataset.target === 'timer-view' && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName);
+        },
+        handler: () => {
+          if (window.GlobalTimer) window.GlobalTimer.toggle();
+          return true;
+        }
+      });
 
-      if (e.code === 'Space') {
-        e.preventDefault();
-        if (window.GlobalTimer) window.GlobalTimer.toggle();
-      } else if (e.code === 'Escape') {
-        e.preventDefault();
-        if (window.GlobalTimer) window.GlobalTimer.reset();
-      }
-    });
+      window.keyRegistry.register({
+        combo: 'escape',
+        scope: 'arena-timer',
+        priority: 40,
+        category: 'Focus Timer & Utilities',
+        description: 'Reset Focus Timer (Timer Tab)',
+        displayKey: 'Esc',
+        when: () => {
+          const activeTab = document.querySelector('.arena-tab-btn.active');
+          return activeTab && activeTab.dataset.target === 'timer-view';
+        },
+        handler: () => {
+          if (window.GlobalTimer) window.GlobalTimer.reset();
+          return true;
+        }
+      });
+    } else {
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        const activeTab = document.querySelector('.arena-tab-btn.active');
+        if (!activeTab || activeTab.dataset.target !== 'timer-view') return;
+
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (window.GlobalTimer) window.GlobalTimer.toggle();
+        } else if (e.code === 'Escape') {
+          e.preventDefault();
+          if (window.GlobalTimer) window.GlobalTimer.reset();
+        }
+      });
+    }
 
     // Session Log Backend Synchronization
     async function refreshArenaSessionLog() {

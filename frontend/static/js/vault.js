@@ -776,34 +776,75 @@
       window.history.pushState({}, '', newUrl);
     }
 
-    window.addEventListener('keydown', (e) => {
-      // Don't trigger shortcuts if user is typing in search bar or input
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-
-      const modal = document.getElementById('previewModal');
-      const isPreviewOpen = modal && modal.style.display === 'flex';
-
-      if (e.key === 'Escape') {
-        if (isPreviewOpen) {
-          closeFilePreview();
-        } else {
-          closeMoveModal();
-          hideContextMenu();
-          if (currentFolder) {
-            navigateUpFolder();
+    if (window.keyRegistry) {
+        window.keyRegistry.register({
+          combo: 'escape',
+          priority: 65,
+          scope: 'vault',
+          category: 'User Vault & Storage',
+          description: 'Close Preview / Back to Folder',
+          displayKey: 'Esc',
+          when: () => window.location.pathname.startsWith('/vault') || window.location.pathname.startsWith('/drive'),
+          handler: () => {
+            const modal = document.getElementById('previewModal');
+            const isPreviewOpen = modal && modal.style.display === 'flex';
+            if (isPreviewOpen) {
+              closeFilePreview();
+              return true;
+            }
+            closeMoveModal();
+            hideContextMenu();
+            if (currentFolder) {
+              navigateUpFolder();
+              return true;
+            }
+            return false;
           }
-        }
-        return;
-      }
+        });
 
-      // Backspace or Alt+LeftArrow to go back to parent folder
-      if (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) {
-        if (!isPreviewOpen && currentFolder) {
-          e.preventDefault();
-          navigateUpFolder();
-        }
+        window.keyRegistry.register({
+          keys: ['backspace', 'alt+arrowleft'],
+          priority: 20,
+          scope: 'vault',
+          category: 'User Vault & Storage',
+          description: 'Navigate to Parent Folder',
+          displayKey: 'Backspace',
+          when: () => (window.location.pathname.startsWith('/vault') || window.location.pathname.startsWith('/drive')) && !['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName),
+          handler: () => {
+            const modal = document.getElementById('previewModal');
+            const isPreviewOpen = modal && modal.style.display === 'flex';
+            if (!isPreviewOpen && currentFolder) {
+              navigateUpFolder();
+              return true;
+            }
+            return false;
+          }
+        });
+      } else {
+        window.addEventListener('keydown', (e) => {
+          if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+          const modal = document.getElementById('previewModal');
+          const isPreviewOpen = modal && modal.style.display === 'flex';
+          if (e.key === 'Escape') {
+            if (isPreviewOpen) {
+              closeFilePreview();
+            } else {
+              closeMoveModal();
+              hideContextMenu();
+              if (currentFolder) {
+                navigateUpFolder();
+              }
+            }
+            return;
+          }
+          if (e.key === 'Backspace' || (e.altKey && e.key === 'ArrowLeft')) {
+            if (!isPreviewOpen && currentFolder) {
+              e.preventDefault();
+              navigateUpFolder();
+            }
+          }
+        });
       }
-    });
 
     // Browser back/forward button integration
     window.addEventListener('popstate', (e) => {

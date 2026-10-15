@@ -317,6 +317,7 @@
     let typedCode = '';
     let typeStartTime = null;
     let typeTimerInterval = null;
+    let unsubscribeTypeTicker = null;
 
     // Monkeytype keystroke accuracy metrics
     let totalKeysTypedInSnippet = 0;
@@ -416,6 +417,10 @@
       totalKeysTypedInSnippet = 0;
       correctKeysInSnippet = 0;
       pendingIndentSpaces = 0;
+      if (unsubscribeTypeTicker) {
+        unsubscribeTypeTicker();
+        unsubscribeTypeTicker = null;
+      }
       if (typeTimerInterval) clearInterval(typeTimerInterval);
 
       if (typeSnippetTitle) typeSnippetTitle.textContent = currentSnippet.title;
@@ -546,9 +551,20 @@
 
         if (!typeStartTime && newText.length > 0) {
           typeStartTime = Date.now();
-          typeTimerInterval = setInterval(() => {
+          if (unsubscribeTypeTicker) {
+            unsubscribeTypeTicker();
+            unsubscribeTypeTicker = null;
+          }
+          let lastTimeSecs = -1;
+          let lastNetWpm = -1;
+
+          const tickTyping = () => {
             const elapsedSecs = Math.max(0.1, (Date.now() - typeStartTime) / 1000);
-            if (typeTime) typeTime.textContent = `${Math.floor(elapsedSecs)}s`;
+            const curSecs = Math.floor(elapsedSecs);
+            if (typeTime && curSecs !== lastTimeSecs) {
+              typeTime.textContent = `${curSecs}s`;
+              lastTimeSecs = curSecs;
+            }
 
             if (elapsedSecs > 0) {
               const words = typedCode.length / 5;
@@ -558,9 +574,18 @@
                 if (typedCode[i] !== targetCode[i]) errors++;
               }
               const netWpm = Math.max(0, Math.round((words - errors) / mins));
-              if (typeWpm) typeWpm.textContent = netWpm;
+              if (typeWpm && netWpm !== lastNetWpm) {
+                typeWpm.textContent = netWpm;
+                lastNetWpm = netWpm;
+              }
             }
-          }, 250);
+          };
+
+          if (window.ticker) {
+            unsubscribeTypeTicker = window.ticker.subscribe(tickTyping, 250);
+          } else {
+            typeTimerInterval = setInterval(tickTyping, 250);
+          }
         }
 
         typedCode = newText;
@@ -574,6 +599,10 @@
 
         // Check Snippet Completion (triggers when reaching end of snippet even if minor typos occurred)
         if (targetCode.length > 0 && typedCode.length >= targetCode.length) {
+          if (unsubscribeTypeTicker) {
+            unsubscribeTypeTicker();
+            unsubscribeTypeTicker = null;
+          }
           if (typeTimerInterval) clearInterval(typeTimerInterval);
           playAlertChime();
 

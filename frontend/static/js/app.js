@@ -51,6 +51,10 @@
     return new Date(utcTime + 5.5 * 3600000);
   };
 
+  let lastClockStr = "";
+  let lastDayStr = "";
+  let lastDateStr = "";
+
   function updateClock() {
     const ist = getISTDate();
     const pad = (n) => String(n).padStart(2, "0");
@@ -58,20 +62,31 @@
     const hours = pad(ist.getHours());
     const minutes = pad(ist.getMinutes());
     const seconds = pad(ist.getSeconds());
+    const clockStr = `${hours}:${minutes}:${seconds}`;
 
     const clockElem = document.getElementById("digitalClock");
-    if (clockElem) clockElem.textContent = `${hours}:${minutes}:${seconds}`;
+    if (clockElem && clockStr !== lastClockStr) {
+      clockElem.textContent = clockStr;
+      lastClockStr = clockStr;
+    }
 
     const dayName = DAYS_ORDER[ist.getDay()];
     const dateNum = ist.getDate();
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const monthName = monthNames[ist.getMonth()];
     const year = ist.getFullYear();
+    const fullDateStr = `${dateNum} ${monthName} ${year}`;
 
     const dateDayElem = document.getElementById("dateDay");
     const dateFullElem = document.getElementById("dateFull");
-    if (dateDayElem) dateDayElem.textContent = dayName;
-    if (dateFullElem) dateFullElem.textContent = `${dateNum} ${monthName} ${year}`;
+    if (dateDayElem && dayName !== lastDayStr) {
+      dateDayElem.textContent = dayName;
+      lastDayStr = dayName;
+    }
+    if (dateFullElem && fullDateStr !== lastDateStr) {
+      dateFullElem.textContent = fullDateStr;
+      lastDateStr = fullDateStr;
+    }
 
     updateTimetableState(ist);
     updateContestCountdowns(ist);
@@ -84,7 +99,7 @@
       const rs = pad(secondsUntilReload % 60);
       reloadTimerElem.textContent = `${rm}:${rs}`;
     }
-    if (secondsUntilReload <= 0) {
+  }  if (secondsUntilReload <= 0) {
       secondsUntilReload = PAGE_RELOAD_INTERVAL;
       silentBackgroundSync();
     }
@@ -781,7 +796,11 @@
 
   // Tick event countdowns every 30 seconds
   updateEventCountdowns();
-  setInterval(updateEventCountdowns, 30000);
+  if (window.ticker) {
+    window.ticker.subscribe(updateEventCountdowns, 30000);
+  } else {
+    setInterval(updateEventCountdowns, 30000);
+  }
 
   // CP Handle setup & Live CF Stats
   let lastSolvedToday = null;
@@ -1086,7 +1105,11 @@
     }
 
     tick();
-    setInterval(tick, 1000);
+    if (window.ticker) {
+      window.ticker.subscribe(tick, 1000);
+    } else {
+      setInterval(tick, 1000);
+    }
   }
 
   // ==========================================================================
@@ -1191,16 +1214,42 @@
       });
     });
 
-    window.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") {
-        if (typeof window.closeDailyRitualTray === "function") {
-          window.closeDailyRitualTray();
+    if (window.keyRegistry) {
+      window.keyRegistry.register({
+        combo: "escape",
+        priority: 75,
+        scope: "modal",
+        handler: () => {
+          let consumed = false;
+          if (typeof window.closeDailyRitualTray === "function") {
+            const rt = document.getElementById("dailyRitualTray");
+            if (rt && rt.classList.contains("open")) {
+              window.closeDailyRitualTray();
+              consumed = true;
+            }
+          }
+          const activeModals = document.querySelectorAll(".modal-overlay.active, .modal-overlay.open");
+          if (activeModals.length > 0) {
+            activeModals.forEach((m) => {
+              m.classList.remove("active", "open");
+            });
+            consumed = true;
+          }
+          return consumed;
         }
-        document.querySelectorAll(".modal-overlay.active").forEach((m) => {
-          m.classList.remove("active");
-        });
-      }
-    });
+      });
+    } else {
+      window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          if (typeof window.closeDailyRitualTray === "function") {
+            window.closeDailyRitualTray();
+          }
+          document.querySelectorAll(".modal-overlay.active, .modal-overlay.open").forEach((m) => {
+            m.classList.remove("active", "open");
+          });
+        }
+      });
+    }
 
     const addDlModal = document.getElementById("addDeadlineModal");
     if (addDlModal) {
@@ -1347,10 +1396,24 @@
 
     initDailyQuote();
     updateClock();
-    setInterval(updateClock, 1000);
+    if (window.ticker) {
+      window.ticker.subscribe(updateClock, 1000);
+    } else {
+      setInterval(updateClock, 1000);
+    }
+
     pollSystemVitals();
-    setInterval(pollSystemVitals, 3000);
+    if (window.ticker) {
+      window.ticker.subscribe(pollSystemVitals, 3000);
+    } else {
+      setInterval(pollSystemVitals, 3000);
+    }
+
     pollCfStats(false);
-    setInterval(() => pollCfStats(false), 20000);
+    if (window.ticker) {
+      window.ticker.subscribe(() => pollCfStats(false), 20000);
+    } else {
+      setInterval(() => pollCfStats(false), 20000);
+    }
   });
 })();

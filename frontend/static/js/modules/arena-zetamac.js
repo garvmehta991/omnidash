@@ -407,13 +407,35 @@
 
     presentProblem();
 
-    clearInterval(currentSession.timerInterval);
-    currentSession.timerInterval = setInterval(() => {
-      if (!currentSession.paused && currentSession.active) {
-        currentSession.elapsedSeconds++;
-        updateElapsedHUD();
-      }
-    }, 1000);
+    if (currentSession.unsubscribeTicker) {
+      currentSession.unsubscribeTicker();
+      currentSession.unsubscribeTicker = null;
+    }
+    if (currentSession.timerInterval) {
+      clearInterval(currentSession.timerInterval);
+      currentSession.timerInterval = null;
+    }
+
+    if (window.ticker) {
+      currentSession.unsubscribeTicker = window.ticker.subscribe(() => {
+        if (!currentSession.paused && currentSession.active) {
+          const zetamacView = document.getElementById('zetamac-view');
+          if (!zetamacView || !zetamacView.classList.contains('active')) {
+            togglePause();
+            return;
+          }
+          currentSession.elapsedSeconds++;
+          updateElapsedHUD();
+        }
+      }, 1000);
+    } else {
+      currentSession.timerInterval = setInterval(() => {
+        if (!currentSession.paused && currentSession.active) {
+          currentSession.elapsedSeconds++;
+          updateElapsedHUD();
+        }
+      }, 1000);
+    }
   }
 
   function updateElapsedHUD() {
@@ -562,8 +584,17 @@
   }
 
   function finishSession() {
+    if (!currentSession.active) return;
     currentSession.active = false;
-    clearInterval(currentSession.timerInterval);
+
+    if (currentSession.unsubscribeTicker) {
+      currentSession.unsubscribeTicker();
+      currentSession.unsubscribeTicker = null;
+    }
+    if (currentSession.timerInterval) {
+      clearInterval(currentSession.timerInterval);
+      currentSession.timerInterval = null;
+    }
 
     if (typeof playAlertChime === 'function') {
       playAlertChime();
@@ -795,41 +826,87 @@
     }
 
     // Global Keydown Handler for Space / Pause / Start
-    document.addEventListener('keydown', (e) => {
-      const zetamacView = document.getElementById('zetamac-view');
-      if (!zetamacView || !zetamacView.classList.contains('active')) return;
-
-      const startScreen = document.getElementById('zmStartScreen');
-      const gameScreen = document.getElementById('zmGameScreen');
-      const resultScreen = document.getElementById('zmResultScreen');
-
-      // Start on Enter from setup
-      if (startScreen && startScreen.style.display !== 'none') {
-        if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
-          e.preventDefault();
+    if (window.keyRegistry) {
+      window.keyRegistry.register({
+        keys: ['enter', 'space'],
+        scope: 'arena-zetamac',
+        priority: 45,
+        category: 'Arena & Practice',
+        description: 'Start / Replay Zetamac Drill',
+        displayKey: 'Enter / Space',
+        when: () => {
+          const zetamacView = document.getElementById('zetamac-view');
+          if (!zetamacView || !zetamacView.classList.contains('active')) return false;
+          const startScreen = document.getElementById('zmStartScreen');
+          const resultScreen = document.getElementById('zmResultScreen');
+          const startVisible = startScreen && startScreen.style.display !== 'none';
+          const resultVisible = resultScreen && resultScreen.style.display !== 'none';
+          return (startVisible || resultVisible) && document.activeElement.tagName !== 'BUTTON';
+        },
+        handler: () => {
           startSession();
+          return true;
         }
-      }
+      });
 
-      // Replay on Enter / Space from result
-      if (resultScreen && resultScreen.style.display !== 'none') {
-        if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') {
-          e.preventDefault();
-          startSession();
+      window.keyRegistry.register({
+        combo: 'space',
+        scope: 'arena-zetamac',
+        priority: 45,
+        category: 'Arena & Practice',
+        description: 'Pause / Resume Zetamac Drill',
+        displayKey: 'Space',
+        when: (e) => {
+          const zetamacView = document.getElementById('zetamac-view');
+          if (!zetamacView || !zetamacView.classList.contains('active')) return false;
+          const gameScreen = document.getElementById('zmGameScreen');
+          if (!gameScreen || gameScreen.style.display === 'none') return false;
+          const ansInput = document.getElementById('zmAnswerInput');
+          if (e.target === ansInput && ansInput.value.trim() !== '') return false;
+          return true;
+        },
+        handler: () => {
+          togglePause();
+          return true;
         }
-      }
+      });
+    } else {
+      document.addEventListener('keydown', (e) => {
+        const zetamacView = document.getElementById('zetamac-view');
+        if (!zetamacView || !zetamacView.classList.contains('active')) return;
 
-      // Space to toggle pause while in session (when not typing a number)
-      if (gameScreen && gameScreen.style.display !== 'none') {
-        if (e.key === ' ' && e.target === ansInput && ansInput.value.trim() === '') {
-          e.preventDefault();
-          togglePause();
-        } else if (e.key === ' ' && e.target !== ansInput) {
-          e.preventDefault();
-          togglePause();
+        const startScreen = document.getElementById('zmStartScreen');
+        const gameScreen = document.getElementById('zmGameScreen');
+        const resultScreen = document.getElementById('zmResultScreen');
+
+        // Start on Enter from setup
+        if (startScreen && startScreen.style.display !== 'none') {
+          if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            startSession();
+          }
         }
-      }
-    });
+
+        // Replay on Enter / Space from result
+        if (resultScreen && resultScreen.style.display !== 'none') {
+          if ((e.key === 'Enter' || e.key === ' ') && e.target.tagName !== 'BUTTON') {
+            e.preventDefault();
+            startSession();
+          }
+        }
+
+        // Space to toggle pause while in session (when not typing a number)
+        if (gameScreen && gameScreen.style.display !== 'none') {
+          if (e.key === ' ' && e.target === ansInput && ansInput.value.trim() === '') {
+            e.preventDefault();
+            togglePause();
+          } else if (e.key === ' ' && e.target !== ansInput) {
+            e.preventDefault();
+            togglePause();
+          }
+        }
+      });
+    }
 
     // Session Size Selector Buttons
     document.querySelectorAll('.zm-duration-btn').forEach(btn => {

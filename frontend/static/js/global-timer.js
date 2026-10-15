@@ -365,45 +365,23 @@
       }
     }
 
-    // Audio Chime via Web Audio API
-    playBeep(freq, duration, type = 'sine', volume = 0.15) {
+    // Audio Chime via Consolidated Audio Service
+    playBeep(freq, duration = 0.15, type = 'sine', volume = 0.15) {
       if (this.state.muted) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!this.audioCtx) {
-          this.audioCtx = new AudioCtx();
-        }
-        if (this.audioCtx.state === 'suspended') {
-          this.audioCtx.resume();
-        }
-        const ctx = this.audioCtx;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-
-        const masterVol = typeof this.state.volume === 'number' ? this.state.volume : 0.8;
-        const actualVol = volume * masterVol;
-
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, ctx.currentTime);
-        gain.gain.setValueAtTime(actualVol, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + duration);
-      } catch (e) {}
+      if (window.audioService) {
+        window.audioService.playBeep(freq, duration, type, volume);
+      }
     }
 
     playAlertChime() {
-      this.playBeep(880, 0.3, 'sine', 0.25);
-      setTimeout(() => this.playBeep(1100, 0.45, 'sine', 0.3), 160);
-      setTimeout(() => this.playBeep(1320, 0.6, 'sine', 0.35), 340);
+      if (this.state.muted) return;
+      if (window.audioService) {
+        window.audioService.playAlertChime();
+      }
     }
 
-    // Timer Calculations
-    getCalculatedTime() {
+    // Pure Timer Calculation (no side effects)
+    compute() {
       const now = Date.now();
       let elapsedMs = this.state.accumulatedMs;
       if (this.state.status === 'running') {
@@ -416,7 +394,8 @@
           formatted: this.formatStopwatch(elapsedMs),
           pct: 0,
           isFinished: false,
-          elapsedMs: elapsedMs
+          elapsedMs: elapsedMs,
+          targetMs: 0
         };
       }
 
@@ -426,41 +405,53 @@
         targetSecs = this.state.dualPhase === 1 ? this.state.dualPhase1Secs : this.state.dualPhase2Secs;
       }
 
-      const targetMs = targetSecs * 1000;
-      let remainingMs = targetMs - elapsedMs;
+      const targetMs = (targetSecs || 0) * 1000;
+      let remainingMs = Math.max(0, targetMs - elapsedMs);
+      const isFinished = this.state.status === 'finished' || (targetMs > 0 && remainingMs <= 0 && this.state.status === 'running');
+      const pct = targetMs > 0 ? Math.max(0, Math.min(100, (remainingMs / targetMs) * 100)) : 0;
 
-      if (remainingMs <= 0 && this.state.status === 'running') {
-        // Time reached zero
+      return {
+        ms: remainingMs,
+        formatted: this.formatDigital(remainingMs),
+        pct: pct,
+        isFinished: isFinished,
+        elapsedMs: elapsedMs,
+        targetMs: targetMs
+      };
+    }
+
+    getCalculatedTime() {
+      return this.compute();
+    }
+
+    // Side effects on timer elapsed: phase transition, chime, session save
+    onElapsed() {
+      if (this.state.status !== 'running') return;
+      if (this.state.mode === 'stopwatch') return;
+
+      let targetSecs = this.state.totalSecs;
+      if (this.state.mode === 'dual') {
+        targetSecs = this.state.dualPhase === 1 ? this.state.dualPhase1Secs : this.state.dualPhase2Secs;
+      }
+
+      const targetMs = (targetSecs || 0) * 1000;
+      const elapsedMs = this.state.accumulatedMs + (Date.now() - this.state.startTimestamp);
+
+      if (targetMs > 0 && elapsedMs >= targetMs) {
         if (this.state.mode === 'dual' && this.state.dualPhase === 1) {
-          // Transition from Phase 1 (Think) to Phase 2 (Code)
           this.playAlertChime();
           this.state.dualPhase = 2;
           this.state.accumulatedMs = 0;
           this.state.startTimestamp = Date.now();
           this.saveState();
-          return this.getCalculatedTime();
         } else {
-          // Finished
-          remainingMs = 0;
           this.state.status = 'finished';
           this.state.accumulatedMs = targetMs;
           this.playAlertChime();
           this.saveState();
-          // Auto save session
           this.saveSession(this.state.label, targetMs);
         }
       }
-
-      if (remainingMs < 0) remainingMs = 0;
-
-      const pct = targetMs > 0 ? Math.max(0, Math.min(100, (remainingMs / targetMs) * 100)) : 0;
-      return {
-        ms: remainingMs,
-        formatted: this.formatDigital(remainingMs),
-        pct: pct,
-        isFinished: this.state.status === 'finished',
-        elapsedMs: elapsedMs
-      };
     }
 
     formatDigital(ms) {
@@ -693,44 +684,48 @@
     }
 
     async deleteSession(id) {
-      const filtered = this._loadLocalSessionsBackup().filter(s => String(s.id) !== String(id));
-      this._saveLocalSessionsBackup(filtered);
       try {
-        const res = await fetch(SESSIONS_API, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id })
-        });
-        if (res.ok) {
-          this.sessions = this.sessions.filter(s => String(s.id) !== String(id));
-          this.emit('session-deleted', id);
-          return true;
+        if (window.api) {
+          await window.api.del(SESSIONS_API, { id });
+        } else {
+          const res = await fetch(SESSIONS_API, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
         }
+        const filtered = this._loadLocalSessionsBackup().filter(s => String(s.id) !== String(id));
+        this._saveLocalSessionsBackup(filtered);
+        this.sessions = this.sessions.filter(s => String(s.id) !== String(id));
+        this.emit('session-deleted', id);
+        return true;
       } catch (e) {
         console.error('Failed to delete timer session', e);
+        return false;
       }
-      this.sessions = filtered;
-      this.emit('session-deleted', id);
-      return true;
     }
 
     async clearAllSessions() {
-      this._saveLocalSessionsBackup([]);
       try {
-        const res = await fetch(SESSIONS_API, {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ id: 'all' })
-        });
-        if (res.ok) {
-          this.sessions = [];
-          this.emit('sessions-loaded', []);
-          return true;
+        if (window.api) {
+          await window.api.del(SESSIONS_API, { id: 'all' });
+        } else {
+          const res = await fetch(SESSIONS_API, {
+            method: 'DELETE',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: 'all' })
+          });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
         }
+        this._saveLocalSessionsBackup([]);
+        this.sessions = [];
+        this.emit('sessions-loaded', []);
+        return true;
       } catch (e) {
         console.error('Failed to clear timer sessions', e);
+        return false;
       }
-      return false;
     }
 
     // Event Dispatcher
@@ -886,8 +881,10 @@
 
     initLoop() {
       let lastHeartbeat = Date.now();
-      // High-frequency tick loop
-      setInterval(() => {
+      let lastFormatted = '';
+      let lastStatus = '';
+
+      const tickFn = () => {
         const now = Date.now();
         const delta = now - lastHeartbeat;
         lastHeartbeat = now;
@@ -898,18 +895,34 @@
           this.pause();
         }
 
-        // Always listen to localStorage changes across tabs
-        this.loadState();
+        if (this.state.status === 'running') {
+          this.onElapsed();
+        }
 
+        const calc = this.compute();
+        if (calc.formatted !== lastFormatted || this.state.status !== lastStatus) {
+          lastFormatted = calc.formatted;
+          lastStatus = this.state.status;
+          this.updateFloatingWidget();
+        }
         this.emit('tick');
-        this.updateFloatingWidget();
-      }, 100);
+      };
+
+      if (window.ticker) {
+        window.ticker.subscribe(tickFn, 100);
+      } else {
+        setInterval(tickFn, 100);
+      }
     }
 
     toggleHelpModal() {
       let modal = document.getElementById('globalHelpModal');
       if (modal) {
         if (modal.style.display === 'none') {
+          const body = modal.querySelector('.global-help-dynamic-body');
+          if (body && window.keyRegistry) {
+            body.innerHTML = window.keyRegistry.renderHelpModalRows();
+          }
           modal.style.display = 'flex';
         } else {
           modal.style.display = 'none';
@@ -929,6 +942,10 @@
       modal.setAttribute('aria-modal', 'true');
       modal.setAttribute('aria-label', 'Keyboard Shortcuts Help');
 
+      const dynamicRows = window.keyRegistry
+        ? window.keyRegistry.renderHelpModalRows()
+        : '';
+
       modal.innerHTML = `
         <div class="global-help-card" onclick="event.stopPropagation()">
           <div class="global-help-header">
@@ -936,80 +953,8 @@
             <button type="button" class="global-help-close-btn" id="globalHelpCloseBtn" title="Close (Esc)">✕</button>
           </div>
 
-          <div class="global-help-section-title">GLOBAL NAVIGATION</div>
-          <div class="global-help-list">
-            <div class="global-help-row">
-              <span class="global-help-action">Dashboard</span>
-              <kbd class="global-help-key">1</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Profile &amp; Analytics</span>
-              <kbd class="global-help-key">2</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Arena &amp; Practice</span>
-              <kbd class="global-help-key">3</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Drive &amp; Storage</span>
-              <kbd class="global-help-key">4</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Quick Jump Sequence</span>
-              <span class="global-help-keys"><kbd class="global-help-key">g</kbd> then <kbd class="global-help-key">d</kbd> / <kbd class="global-help-key">p</kbd> / <kbd class="global-help-key">a</kbd> / <kbd class="global-help-key">v</kbd> / <kbd class="global-help-key">r</kbd></span>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Toggle Ritual</span>
-              <span class="global-help-keys"><kbd class="global-help-key">r</kbd> or <kbd class="global-help-key">g r</kbd></span>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Cycle Tabs (Prev / Next)</span>
-              <span class="global-help-keys"><kbd class="global-help-key">[</kbd> / <kbd class="global-help-key">]</kbd></span>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Toggle Help Window</span>
-              <span class="global-help-keys"><kbd class="global-help-key">?</kbd> or <kbd class="global-help-key">F1</kbd> or <kbd class="global-help-key">Alt+H</kbd></span>
-            </div>
-          </div>
-
-          <div class="global-help-section-title">ARENA SUB-TABS (ON ARENA PAGE)</div>
-          <div class="global-help-list">
-            <div class="global-help-row">
-              <span class="global-help-action">Focus Timer</span>
-              <kbd class="global-help-key">t</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Mental Math (Zetamac)</span>
-              <kbd class="global-help-key">m</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Typing Practice</span>
-              <kbd class="global-help-key">c</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Quant Puzzles</span>
-              <kbd class="global-help-key">p</kbd>
-            </div>
-          </div>
-
-          <div class="global-help-section-title">FOCUS TIMER &amp; UTILITIES</div>
-          <div class="global-help-list">
-            <div class="global-help-row">
-              <span class="global-help-action">Start / Pause Focus Clock</span>
-              <kbd class="global-help-key">Space</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">End Session &amp; Save</span>
-              <kbd class="global-help-key">Alt+S</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Reset Focus Timer</span>
-              <kbd class="global-help-key">Alt+R</kbd>
-            </div>
-            <div class="global-help-row">
-              <span class="global-help-action">Toggle Minimalist Zen Mode</span>
-              <kbd class="global-help-key">Z</kbd>
-            </div>
+          <div class="global-help-dynamic-body">
+            ${dynamicRows}
           </div>
 
           <div class="global-help-footer">
@@ -1039,20 +984,24 @@
 
       const pageList = [
         { path: '/', match: p => p === '' || p === '/' },
-        { path: '/analytics', match: p => p.startsWith('/analytics') || p.startsWith('/profile') },
+        { path: '/profile', match: p => p.startsWith('/analytics') || p.startsWith('/profile') },
         { path: '/arena', match: p => p.startsWith('/arena') || p.startsWith('/puzzles') || p.startsWith('/quant') },
-        { path: '/drive', match: p => p.startsWith('/drive') || p.startsWith('/docs') || p.startsWith('/storage') || p.startsWith('/vault') }
+        { path: '/vault', match: p => p.startsWith('/drive') || p.startsWith('/docs') || p.startsWith('/storage') || p.startsWith('/vault') }
       ];
 
       function navigateTo(targetPath) {
         if (targetPath === '/') {
           if (window.location.pathname !== '/') window.location.href = '/';
-        } else if (targetPath === '/analytics') {
-          if (!window.location.pathname.startsWith('/analytics')) window.location.href = '/analytics';
+        } else if (targetPath === '/profile') {
+          if (!window.location.pathname.startsWith('/profile') && !window.location.pathname.startsWith('/analytics')) {
+            window.location.href = '/profile';
+          }
         } else if (targetPath === '/arena') {
           if (!window.location.pathname.startsWith('/arena')) window.location.href = '/arena';
-        } else if (targetPath === '/drive') {
-          if (!window.location.pathname.startsWith('/drive')) window.location.href = '/drive';
+        } else if (targetPath === '/vault') {
+          if (!window.location.pathname.startsWith('/vault') && !window.location.pathname.startsWith('/drive')) {
+            window.location.href = '/vault';
+          }
         } else {
           window.location.href = targetPath;
         }
@@ -1066,159 +1015,206 @@
         navigateTo(pageList[nextIdx].path);
       }
 
-      window.addEventListener('keydown', (e) => {
-        const active = document.activeElement;
-        const tag = (active && active.tagName) || '';
-        const isRealInput = (
-          ['INPUT', 'SELECT', 'TEXTAREA'].includes(tag) ||
-          (active && active.isContentEditable)
-        );
+      if (!window.keyRegistry) return;
 
-        // Help Modal and Ritual Tray dismissal on Esc
-        const helpModal = document.getElementById('globalHelpModal');
-        const isHelpOpen = helpModal && helpModal.style.display !== 'none';
-        const ritualTray = document.getElementById('dailyRitualTray');
-        const isRitualOpen = ritualTray && ritualTray.classList.contains('open');
-
-        if (e.key === 'Escape') {
-          if (isHelpOpen) {
-            e.preventDefault();
+      // 1. Escape: Close help modal or ritual tray
+      window.keyRegistry.register({
+        combo: 'escape',
+        priority: 70,
+        scope: 'modal',
+        handler: () => {
+          const helpModal = document.getElementById('globalHelpModal');
+          if (helpModal && helpModal.style.display !== 'none') {
             helpModal.style.display = 'none';
-            return;
+            return true;
           }
-          if (isRitualOpen) {
-            e.preventDefault();
-            window.closeDailyRitualTray();
-            return;
+          const ritualTray = document.getElementById('dailyRitualTray');
+          if (ritualTray && ritualTray.classList.contains('open')) {
+            if (typeof window.closeDailyRitualTray === 'function') {
+              window.closeDailyRitualTray();
+            }
+            return true;
           }
+          const active = document.activeElement;
           if (active && typeof active.blur === 'function') {
             active.blur();
           }
-          return;
-        }
-
-        // Help Window shortcut: '?' (Shift+/), 'F1', or 'Alt+H'
-        const isHelpKey = (e.key === '?' || (e.shiftKey && (e.key === '/' || e.code === 'Slash')) || e.key === 'F1' || (e.altKey && (e.key === 'h' || e.key === 'H')));
-        if (isHelpKey) {
-          // In real text fields, allow typing '?' unless Alt+H or F1 is pressed
-          if (isRealInput && e.key !== 'F1' && !e.altKey) {
-            return;
-          }
-          e.preventDefault();
-          this.toggleHelpModal();
-          return;
-        }
-
-        if (isHelpOpen) {
-          if (e.key === '?' || (e.shiftKey && (e.key === '/' || e.code === 'Slash'))) {
-            e.preventDefault();
-            helpModal.style.display = 'none';
-            return;
-          }
-          return;
-        }
-
-        // Focus Timer controls: Alt+P, Alt+S, Alt+R
-        if (e.altKey && (e.key === 'p' || e.key === 'P')) {
-          e.preventDefault();
-          this.toggle();
-          return;
-        }
-        if (e.altKey && (e.key === 's' || e.key === 'S')) {
-          e.preventDefault();
-          this.stopAndSave();
-          return;
-        }
-        if (e.altKey && !e.shiftKey && (e.key === 'r' || e.key === 'R')) {
-          e.preventDefault();
-          this.reset();
-          return;
-        }
-        // Ritual shortcut: Alt+Shift+R
-        if (e.altKey && e.shiftKey && (e.key === 'r' || e.key === 'R')) {
-          e.preventDefault();
-          window.toggleDailyRitualTray();
-          return;
-        }
-
-        // Alt-based tab navigation & cycling (works everywhere)
-        if (e.altKey && !e.ctrlKey && !e.metaKey) {
-          if (e.key === '1' || e.code === 'Digit1') { e.preventDefault(); navigateTo('/'); return; }
-          if (e.key === '2' || e.code === 'Digit2') { e.preventDefault(); navigateTo('/analytics'); return; }
-          if (e.key === '3' || e.code === 'Digit3') { e.preventDefault(); navigateTo('/arena'); return; }
-          if (e.key === '4' || e.code === 'Digit4') { e.preventDefault(); navigateTo('/drive'); return; }
-          if (e.key === '[' || e.code === 'BracketLeft') { e.preventDefault(); cyclePage(-1); return; }
-          if (e.key === ']' || e.code === 'BracketRight') { e.preventDefault(); cyclePage(1); return; }
-        }
-
-        // If user is actively typing in a REAL text field, textarea, or search bar, don't trigger single-key actions
-        if (isRealInput) return;
-
-        // Bracket Page Cycling: '[' (prev page) and ']' (next page)
-        if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-          if (e.key === '[' || e.code === 'BracketLeft') {
-            e.preventDefault();
-            cyclePage(-1);
-            return;
-          }
-          if (e.key === ']' || e.code === 'BracketRight') {
-            e.preventDefault();
-            cyclePage(1);
-            return;
-          }
-        }
-
-        // Two-key Leader sequence: 'g' then destination key
-        if (leaderKey === 'g') {
-          clearTimeout(leaderTimeout);
-          leaderKey = null;
-          const k = e.key.toLowerCase();
-          if (k === 'd') { e.preventDefault(); navigateTo('/'); return; }
-          if (k === 'p') { e.preventDefault(); navigateTo('/analytics'); return; }
-          if (k === 'a') { e.preventDefault(); navigateTo('/arena'); return; }
-          if (k === 'v' || k === 's' || k === 'f') { e.preventDefault(); navigateTo('/drive'); return; }
-          if (k === 'r') { e.preventDefault(); window.toggleDailyRitualTray(); return; }
-          if (k === 'h' || k === '?') { e.preventDefault(); this.toggleHelpModal(); return; }
-        }
-
-        if (e.key === 'g' && !e.ctrlKey && !e.altKey && !e.metaKey) {
-          leaderKey = 'g';
-          leaderTimeout = setTimeout(() => { leaderKey = null; }, 1200);
-          return;
-        }
-
-        // Direct single-digit navigation: 1, 2, 3, 4
-        if (!e.ctrlKey && !e.altKey && !e.metaKey) {
-          if (e.key === '1') { e.preventDefault(); navigateTo('/'); return; }
-          if (e.key === '2') { e.preventDefault(); navigateTo('/analytics'); return; }
-          if (e.key === '3') { e.preventDefault(); navigateTo('/arena'); return; }
-          if (e.key === '4') { e.preventDefault(); navigateTo('/drive'); return; }
-        }
-
-        // Single-key shortcut: 'r' toggles Ritual
-        if (!e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'r' || e.key === 'R')) {
-          e.preventDefault();
-          window.toggleDailyRitualTray();
-          return;
-        }
-
-        // Arena sub-tab switching (when viewing Arena)
-        if (window.location.pathname.startsWith('/arena') && !e.ctrlKey && !e.altKey && !e.metaKey) {
-          const k = e.key.toLowerCase();
-          const arenaTabs = {
-            't': 'timer-view',
-            'm': 'zetamac-view',
-            'c': 'typing-view',
-            'p': 'puzzles-view'
-          };
-          if (arenaTabs[k]) {
-            e.preventDefault();
-            const btn = document.querySelector(`.arena-tab-btn[data-target="${arenaTabs[k]}"]`);
-            if (btn) btn.click();
-            return;
-          }
+          return false; // let lower priority handlers (e.g. general modal close) run if not consumed
         }
       });
+
+      // 2. Help Modal: ?, F1, Alt+H
+      window.keyRegistry.register({
+        keys: ['?', 'f1', 'alt+h'],
+        category: 'Global Navigation',
+        description: 'Toggle Help & Shortcuts Window',
+        displayKey: '?',
+        priority: 30,
+        handler: () => {
+          this.toggleHelpModal();
+          return true;
+        }
+      });
+
+      // 3. Focus Timer controls: Alt+P, Alt+S, Alt+R
+      window.keyRegistry.register({
+        combo: 'alt+p',
+        category: 'Focus Timer & Utilities',
+        description: 'Start / Pause Focus Clock',
+        displayKey: 'Alt+P',
+        priority: 25,
+        handler: () => { this.toggle(); return true; }
+      });
+      window.keyRegistry.register({
+        combo: 'alt+s',
+        category: 'Focus Timer & Utilities',
+        description: 'End Session & Save',
+        displayKey: 'Alt+S',
+        priority: 25,
+        handler: () => { this.stopAndSave(); return true; }
+      });
+      window.keyRegistry.register({
+        combo: 'alt+r',
+        category: 'Focus Timer & Utilities',
+        description: 'Reset Focus Timer',
+        displayKey: 'Alt+R',
+        priority: 25,
+        handler: () => { this.reset(); return true; }
+      });
+      window.keyRegistry.register({
+        combo: 'alt+shift+r',
+        category: 'Global Navigation',
+        description: 'Toggle Daily Ritual Tray',
+        displayKey: 'Alt+Shift+R',
+        priority: 25,
+        handler: () => { window.toggleDailyRitualTray(); return true; }
+      });
+
+      // 4. Alt-based & Single-key Page Navigation
+      window.keyRegistry.register({
+        keys: ['1', 'alt+1'],
+        category: 'Global Navigation',
+        description: 'Dashboard',
+        displayKey: '1',
+        priority: 15,
+        handler: () => { navigateTo('/'); return true; }
+      });
+      window.keyRegistry.register({
+        keys: ['2', 'alt+2'],
+        category: 'Global Navigation',
+        description: 'Profile & Analytics',
+        displayKey: '2',
+        priority: 15,
+        handler: () => { navigateTo('/profile'); return true; }
+      });
+      window.keyRegistry.register({
+        keys: ['3', 'alt+3'],
+        category: 'Global Navigation',
+        description: 'Arena & Practice',
+        displayKey: '3',
+        priority: 15,
+        handler: () => { navigateTo('/arena'); return true; }
+      });
+      window.keyRegistry.register({
+        keys: ['4', 'alt+4'],
+        category: 'Global Navigation',
+        description: 'User Vault & Storage',
+        displayKey: '4',
+        priority: 15,
+        handler: () => { navigateTo('/vault'); return true; }
+      });
+
+      // 5. Page cycling: [ and ]
+      window.keyRegistry.register({
+        keys: ['[', 'alt+['],
+        category: 'Global Navigation',
+        description: 'Cycle Page (Previous)',
+        displayKey: '[',
+        priority: 15,
+        handler: () => { cyclePage(-1); return true; }
+      });
+      window.keyRegistry.register({
+        keys: [']', 'alt+]'],
+        category: 'Global Navigation',
+        description: 'Cycle Page (Next)',
+        displayKey: ']',
+        priority: 15,
+        handler: () => { cyclePage(1); return true; }
+      });
+
+      // 6. Ritual shortcut: r
+      window.keyRegistry.register({
+        combo: 'r',
+        category: 'Global Navigation',
+        description: 'Toggle Ritual Tray',
+        displayKey: 'r',
+        priority: 15,
+        handler: () => { window.toggleDailyRitualTray(); return true; }
+      });
+
+      // 7. Arena sub-tabs: t, m, c, p (when on Arena page)
+      const arenaTabs = {
+        't': { target: 'timer-view', desc: 'Focus Timer' },
+        'm': { target: 'zetamac-view', desc: 'Mental Math (Zetamac)' },
+        'c': { target: 'typing-view', desc: 'Typing Practice' },
+        'p': { target: 'puzzles-view', desc: 'Quant Puzzles' },
+      };
+      for (const [k, info] of Object.entries(arenaTabs)) {
+        window.keyRegistry.register({
+          combo: k,
+          category: 'Arena Sub-Tabs',
+          description: info.desc,
+          displayKey: k,
+          priority: 20,
+          scope: 'arena',
+          when: () => window.location.pathname.startsWith('/arena'),
+          handler: () => {
+            const btn = document.querySelector(`.arena-tab-btn[data-target="${info.target}"]`);
+            if (btn) btn.click();
+            return true;
+          }
+        });
+      }
+
+      // 8. Leader key 'g' sequence
+      window.keyRegistry.register({
+        combo: 'g',
+        category: 'Global Navigation',
+        description: 'Quick Jump Sequence (g then d/p/a/v/r)',
+        displayKey: 'g',
+        priority: 12,
+        handler: () => {
+          leaderKey = 'g';
+          clearTimeout(leaderTimeout);
+          leaderTimeout = setTimeout(() => { leaderKey = null; }, 1200);
+          return true;
+        }
+      });
+
+      const leaderFollowers = {
+        'd': () => navigateTo('/'),
+        'p': () => navigateTo('/profile'),
+        'a': () => navigateTo('/arena'),
+        'v': () => navigateTo('/vault'),
+        's': () => navigateTo('/vault'),
+        'f': () => navigateTo('/vault'),
+        'r': () => window.toggleDailyRitualTray(),
+        'h': () => this.toggleHelpModal(),
+      };
+
+      for (const [key, fn] of Object.entries(leaderFollowers)) {
+        window.keyRegistry.register({
+          combo: key,
+          priority: 25,
+          when: () => leaderKey === 'g',
+          handler: () => {
+            leaderKey = null;
+            clearTimeout(leaderTimeout);
+            fn();
+            return true;
+          }
+        });
+      }
     }
 
     bindStorageSync() {
