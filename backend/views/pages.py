@@ -14,6 +14,8 @@ from backend.services import (
     load_quant_puzzles,
     get_daily_puzzle,
     get_safe_vault_path,
+    is_vault_mounted,
+    get_vault_dir,
 )
 
 from backend.core.timeutil import IST
@@ -124,7 +126,16 @@ def drive_page():
     vitals = get_system_vitals()
     view = request.args.get("view", "")
     file_param = request.args.get("file", "")
-    return render_template("vault.html", vitals=vitals, initial_view=view, initial_file=file_param)
+    drive_mounted = is_vault_mounted()
+    vault_dir = get_vault_dir()
+    return render_template(
+        "vault.html",
+        vitals=vitals,
+        initial_view=view,
+        initial_file=file_param,
+        drive_mounted=drive_mounted,
+        vault_dir=vault_dir,
+    )
 
 
 @pages_bp.route("/arena")
@@ -159,7 +170,9 @@ def reference_page():
 # ==============================================================================
 @pages_bp.route("/vault/<path:filename>")
 def serve_vault_file(filename):
-    """Serves raw file from USER_VAULT_DIR safely."""
+    """Serves raw file from active vault directory safely."""
+    if not is_vault_mounted():
+        return "Vault drive offline", 503
     target = get_safe_vault_path(filename)
     if not target or not os.path.exists(target) or os.path.isdir(target):
         return "Not found", 404

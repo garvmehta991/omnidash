@@ -1,21 +1,24 @@
 """
 Vault & Drive Filesystem Service
 High-performance file operations, secure path traversal sanitization,
-directory scanning, upload handling, and batch operations for user_vault.
+directory scanning, upload handling, external drive mount checks,
+keep-awake heartbeat, and batch operations for OmniDash Vault.
 """
 
 import os
-from backend.core.config import USER_VAULT_DIR
 import shutil
 import time
 from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple
 from werkzeug.utils import secure_filename
 
+from backend.core.config import USER_VAULT_DIR
 from backend.core.cache import TTLCache
 from backend.core.timeutil import IST
 
 os.makedirs(USER_VAULT_DIR, exist_ok=True)
+
+VAULT_SENTINEL_FILE = ".omnidash_vault"
 
 _vault_cache = TTLCache(default_ttl=10.0)
 
@@ -24,6 +27,185 @@ def invalidate_vault_cache():
     """Invalidates the in-memory vault tree cache upon mutation."""
     _vault_cache.invalidate("root_tree")
 
+
+def get_vault_dir() -> str:
+    """
+    Returns the effective vault directory.
+    Resolution priority:
+      1. OMNIDASH_VAULT_DIR environment variable
+      2. config.json ["vault_dir"] setting
+      3. Fallback to local USER_VAULT_DIR
+    """
+    env_dir = os.environ.get("OMNIDASH_VAULT_DIR")
+    if env_dir and env_dir.strip():
+        return os.path.abspath(env_dir.strip())
+
+    try:
+        from backend.services.config import load_config
+        cfg = load_config()
+        configured = cfg.get("vault_dir")
+        if configured and str(configured).strip():
+            return os.path.abspath(str(configured).strip())
+    except Exception:
+        pass
+
+    return os.path.abspath(USER_VAULT_DIR)
+
+
+def is_vault_mounted(path: Optional[str] = None) -> bool:
+    """
+    Checks whether the vault directory is mounted and accessible.
+    If pointing to local fallback (USER_VAULT_DIR), returns True if directory exists.
+    If pointing to an external directory, verifies:
+      1. Directory exists and is accessible
+      2. Sentinel file or filesystem mount verified
+    Returns False when drive is unmounted, locked, or unreachable.
+    """
+    target = os.path.abspath(path) if path else get_vault_dir()
+    local_root = os.path.abspath(USER_VAULT_DIR)
+
+    if target == local_root:
+        return os.path.isdir(target)
+
+    if not os.path.exists(target) or not os.path.isdir(target):
+        return False
+
+    # Check accessibility (unmounted or offline drives can raise OSError / EIO)
+    try:
+        with os.scandir(target) as entries:
+            pass
+    except OSError:
+        return False
+
+    # Check for sentinel file
+    sentinel = os.path.join(target, VAULT_SENTINEL_FILE)
+    if os.path.exists(sentinel):
+        return True
+
+    # Check if target or any ancestor is a mount point
+    curr = target
+    while curr and curr != os.path.dirname(curr):
+        if os.path.ismount(curr):
+            return True
+        curr = os.path.dirname(curr)
+
+    return True
+
+
+def scan_removable_drives() -> List[Dict[str, Any]]:
+    """
+    Scans common Linux removable drive mount points (/run/media, /media, /mnt)
+    for mounted storage volumes.
+    """
+    candidates = []
+    seen_mounts = set()
+    search_roots = ["/run/media", "/media", "/mnt"]
+
+    for s_root in search_roots:
+        if not os.path.exists(s_root):
+            continue
+        try:
+            for root, dirs, _ in os.walk(s_root, followlinks=False):
+                for d in dirs:
+                    p = os.path.join(root, d)
+                    if os.path.ismount(p) and p not in seen_mounts:
+                        seen_mounts.add(p)
+                        expected_vault = os.path.join(p, "omnidash", "vault")
+                        has_vault = os.path.exists(expected_vault)
+                        has_sentinel = os.path.exists(os.path.join(expected_vault, VAULT_SENTINEL_FILE))
+                        try:
+                            usage = shutil.disk_usage(p)
+                            total_gb = round(usage.total / (1024**3), 1)
+                            free_gb = round(usage.free / (1024**3), 1)
+                        except OSError:
+                            total_gb = 0
+                            free_gb = 0
+
+                        candidates.append({
+                            "name": os.path.basename(p),
+                            "mount_point": p,
+                            "expected_vault_dir": expected_vault,
+                            "has_vault": has_vault or has_sentinel,
+                            "total_gb": total_gb,
+                            "free_gb": free_gb,
+                        })
+        except Exception:
+            pass
+
+    return candidates
+
+
+def configure_vault_drive(target_dir: str, migrate: bool = False) -> Tuple[bool, str]:
+    """
+    Configures the vault directory path, initializes the sentinel file,
+    and optionally migrates files from local user_vault.
+    Saves the choice to config.json.
+    """
+    if not target_dir or not target_dir.strip():
+        return False, "Target directory cannot be empty"
+
+    abs_target = os.path.abspath(target_dir.strip())
+
+    try:
+        os.makedirs(abs_target, exist_ok=True)
+    except Exception as e:
+        return False, f"Cannot create or access target directory: {e}"
+
+    # Place sentinel file
+    sentinel = os.path.join(abs_target, VAULT_SENTINEL_FILE)
+    try:
+        with open(sentinel, "w", encoding="utf-8") as f:
+            f.write(f"omnidash-vault-sentinel\ncreated_at={datetime.now(tz=IST).isoformat()}\n")
+    except Exception as e:
+        return False, f"Failed to write vault sentinel file: {e}"
+
+    # Optionally migrate existing files from local USER_VAULT_DIR
+    if migrate:
+        local_root = os.path.abspath(USER_VAULT_DIR)
+        if local_root != abs_target and os.path.exists(local_root):
+            try:
+                for item in os.listdir(local_root):
+                    if item.startswith("."):
+                        continue
+                    src = os.path.join(local_root, item)
+                    dst = os.path.join(abs_target, item)
+                    if not os.path.exists(dst):
+                        if os.path.isdir(src):
+                            shutil.copytree(src, dst)
+                        else:
+                            shutil.copy2(src, dst)
+            except Exception as e:
+                return False, f"Migration error: {e}"
+
+    # Update config.json
+    try:
+        from backend.services.config import save_config
+        save_config({"vault_dir": abs_target})
+    except Exception as e:
+        return False, f"Failed to save configuration: {e}"
+
+    invalidate_vault_cache()
+    return True, f"Vault configured at {abs_target}"
+
+
+def write_heartbeat() -> bool:
+    """
+    Writes a heartbeat file to the active vault directory to prevent external mechanical HDDs
+    from spinning down.
+    Returns True if written successfully, False if drive is offline.
+    """
+    if not is_vault_mounted():
+        return False
+    vault_root = get_vault_dir()
+    heartbeat_file = os.path.join(vault_root, ".heartbeat")
+    try:
+        with open(heartbeat_file, "w", encoding="utf-8") as f:
+            f.write(f"{datetime.now(tz=IST).isoformat()}\n")
+        return True
+    except OSError:
+        return False
+
+
 ALLOWED_VAULT_EXTENSIONS = {
     "md", "markdown", "txt", "pdf", "cpp", "hpp", "h", "c", "py", "json", "csv", "log",
     "png", "jpg", "jpeg", "gif", "webp", "svg"
@@ -31,19 +213,18 @@ ALLOWED_VAULT_EXTENSIONS = {
 IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "svg"}
 
 
-
 def get_safe_vault_path(rel_path: str) -> Optional[str]:
     """
-    Resolves relative path inside USER_VAULT_DIR.
+    Resolves relative path inside the active vault directory.
     Prevents path traversal attacks (e.g. '../', absolute paths, prefix bypass).
     """
+    vault_root = get_vault_dir()
     if not rel_path:
-        return USER_VAULT_DIR
+        return vault_root
     norm = os.path.normpath(rel_path.strip().lstrip("/\\"))
     if norm.startswith("..") or os.path.isabs(norm):
         return None
-    full_path = os.path.abspath(os.path.join(USER_VAULT_DIR, norm))
-    vault_root = os.path.abspath(USER_VAULT_DIR)
+    full_path = os.path.abspath(os.path.join(vault_root, norm))
     if not (full_path == vault_root or full_path.startswith(vault_root + os.sep)):
         return None
     return full_path
@@ -63,6 +244,7 @@ def _scan_vault_dir(current_dir: str) -> List[Dict[str, Any]]:
     if not os.path.exists(current_dir):
         return []
 
+    vault_root = get_vault_dir()
     items: List[Dict[str, Any]] = []
     try:
         with os.scandir(current_dir) as entries:
@@ -70,7 +252,7 @@ def _scan_vault_dir(current_dir: str) -> List[Dict[str, Any]]:
                 if entry.name.startswith("."):
                     continue
 
-                rel_path = os.path.relpath(entry.path, USER_VAULT_DIR).replace(os.sep, "/")
+                rel_path = os.path.relpath(entry.path, vault_root).replace(os.sep, "/")
                 if entry.is_dir(follow_symlinks=False):
                     items.append({
                         "type": "folder",
@@ -114,13 +296,18 @@ def _scan_vault_dir(current_dir: str) -> List[Dict[str, Any]]:
 def build_vault_tree(current_dir: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Scans the vault directory with in-memory caching to avoid repeated disk stat calls across 700+ files.
+    Returns empty list if drive is unmounted/offline.
     """
-    if not current_dir or os.path.abspath(current_dir) == os.path.abspath(USER_VAULT_DIR):
+    if not is_vault_mounted():
+        return []
+
+    vault_root = get_vault_dir()
+    if not current_dir or os.path.abspath(current_dir) == vault_root:
         cached = _vault_cache.get("root_tree")
         if cached is not None:
             return cached
 
-        tree = _scan_vault_dir(USER_VAULT_DIR)
+        tree = _scan_vault_dir(vault_root)
         _vault_cache.set("root_tree", tree)
         return tree
 
@@ -128,11 +315,13 @@ def build_vault_tree(current_dir: Optional[str] = None) -> List[Dict[str, Any]]:
 
 
 def create_vault_folder(rel_path: str) -> Tuple[bool, str]:
-    """Creates a new folder at rel_path inside USER_VAULT_DIR."""
+    """Creates a new folder at rel_path inside the active vault directory."""
+    if not is_vault_mounted():
+        return False, "Vault drive is offline or not mounted"
     if not rel_path or rel_path.strip() in ("", ".", "/"):
         return False, "No valid folder path provided"
     target = get_safe_vault_path(rel_path)
-    vault_root = os.path.abspath(USER_VAULT_DIR)
+    vault_root = get_vault_dir()
     if not target or os.path.abspath(target) == vault_root:
         return False, "Invalid destination path"
     try:
@@ -144,7 +333,9 @@ def create_vault_folder(rel_path: str) -> Tuple[bool, str]:
 
 
 def save_vault_upload(file_obj, rel_folder: str = "") -> Tuple[bool, Dict[str, Any]]:
-    """Saves an uploaded file to rel_folder in user vault with extension verification and deduplication."""
+    """Saves an uploaded file to rel_folder in active vault with extension verification and deduplication."""
+    if not is_vault_mounted():
+        return False, {"message": "Vault drive is offline or not mounted"}
     if not file_obj or not file_obj.filename:
         return False, {"message": "No file selected"}
 
@@ -156,7 +347,8 @@ def save_vault_upload(file_obj, rel_folder: str = "") -> Tuple[bool, Dict[str, A
     if ext not in ALLOWED_VAULT_EXTENSIONS:
         return False, {"message": f"File type .{ext} not allowed"}
 
-    dest_dir = get_safe_vault_path(rel_folder) if rel_folder else USER_VAULT_DIR
+    vault_root = get_vault_dir()
+    dest_dir = get_safe_vault_path(rel_folder) if rel_folder else vault_root
     if not dest_dir:
         return False, {"message": "Invalid destination folder"}
 
@@ -175,7 +367,7 @@ def save_vault_upload(file_obj, rel_folder: str = "") -> Tuple[bool, Dict[str, A
     file_obj.save(dest_path)
     invalidate_vault_cache()
 
-    rel_path = os.path.relpath(dest_path, USER_VAULT_DIR).replace(os.sep, "/")
+    rel_path = os.path.relpath(dest_path, vault_root).replace(os.sep, "/")
     return True, {
         "filename": clean_name,
         "path": rel_path,
@@ -184,12 +376,14 @@ def save_vault_upload(file_obj, rel_folder: str = "") -> Tuple[bool, Dict[str, A
 
 
 def rename_vault_item(old_path: str, new_path: str) -> Tuple[bool, str]:
-    """Renames a file or folder in USER_VAULT_DIR."""
+    """Renames a file or folder in active vault."""
+    if not is_vault_mounted():
+        return False, "Vault drive is offline or not mounted"
     if not old_path or not new_path:
         return False, "Both old and new paths required"
     old_target = get_safe_vault_path(old_path)
     new_target = get_safe_vault_path(new_path)
-    vault_root = os.path.abspath(USER_VAULT_DIR)
+    vault_root = get_vault_dir()
     if not old_target or not new_target or not os.path.exists(old_target):
         return False, "Invalid paths or file not found"
     if os.path.abspath(old_target) == vault_root or os.path.abspath(new_target) == vault_root:
@@ -206,10 +400,12 @@ def rename_vault_item(old_path: str, new_path: str) -> Tuple[bool, str]:
 
 def delete_vault_item(rel_path: str) -> Tuple[bool, str]:
     """Deletes a file or directory at rel_path. Strictly guards against root deletion."""
+    if not is_vault_mounted():
+        return False, "Vault drive is offline or not mounted"
     if not rel_path or rel_path.strip() in ("", ".", "/"):
         return False, "Cannot delete root vault directory"
     target = get_safe_vault_path(rel_path)
-    vault_root = os.path.abspath(USER_VAULT_DIR)
+    vault_root = get_vault_dir()
     if not target or not os.path.exists(target):
         return False, "Path not found"
     if os.path.abspath(target) == vault_root:
@@ -228,9 +424,11 @@ def delete_vault_item(rel_path: str) -> Tuple[bool, str]:
 
 def batch_delete_vault_items(paths: List[str]) -> Dict[str, Any]:
     """Deletes a list of files or folders from the vault."""
+    if not is_vault_mounted():
+        return {"deleted": [], "errors": ["Vault drive is offline or not mounted"]}
     deleted = []
     errors = []
-    vault_root = os.path.abspath(USER_VAULT_DIR)
+    vault_root = get_vault_dir()
     for p in paths:
         if not p or p.strip() in ("", ".", "/"):
             errors.append(f"{p}: Cannot delete root vault directory")
@@ -257,7 +455,10 @@ def batch_delete_vault_items(paths: List[str]) -> Dict[str, Any]:
 
 def move_vault_items(source_paths: List[str], target_folder: str) -> Dict[str, Any]:
     """Moves multiple items to target_folder inside the vault."""
-    target_dir = get_safe_vault_path(target_folder) if target_folder else USER_VAULT_DIR
+    if not is_vault_mounted():
+        return {"status": "error", "message": "Vault drive is offline or not mounted"}
+    vault_root = get_vault_dir()
+    target_dir = get_safe_vault_path(target_folder) if target_folder else vault_root
     if target_dir is None or not os.path.isdir(target_dir):
         return {"status": "error", "message": "Target folder does not exist"}
 

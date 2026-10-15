@@ -20,6 +20,7 @@ RUNTIME_TYPING_DIR = os.path.join(RUNTIME_DIR, "typing")
 LEGACY_TYPING_DIR = os.path.join(DATA_DIR, "typing")
 
 USER_VAULT_DIR = os.path.join(PROJECT_ROOT, "user_vault")
+VAULT_DIR = os.environ.get("OMNIDASH_VAULT_DIR") or USER_VAULT_DIR
 
 # Ensure required base directories exist
 os.makedirs(DATA_DIR, exist_ok=True)
@@ -62,6 +63,7 @@ class Settings:
     SEED_DIR = SEED_DIR
     RUNTIME_DIR = RUNTIME_DIR
     USER_VAULT_DIR = USER_VAULT_DIR
+    VAULT_DIR = VAULT_DIR
 
     # Runtime mutable state (gitignored)
     DB_FILE = _resolve_data_path("omnidash.db", prefer_seed=False)

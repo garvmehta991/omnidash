@@ -1,0 +1,10 @@
+[Unit]
+Description=Trigger OmniDash Keep-Awake Heartbeat Every 3 Minutes
+
+[Timer]
+OnBootSec=1min
+OnUnitActiveSec=3min
+Unit=omnidash-keepawake.service
+
+[Install]
+WantedBy=timers.target

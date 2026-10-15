@@ -10,11 +10,62 @@
     let contextItem = null;
     let currentViewMode = localStorage.getItem('kiosk_drive_view_mode') || 'grid'; // 'grid' | 'list'
 
+    // Drive offline state handler
+    function setDriveOfflineState(isOffline) {
+      const banner = document.getElementById('driveOfflineBanner');
+      if (banner) {
+        banner.style.display = isOffline ? 'flex' : 'none';
+      }
+      const uploadBtn = document.querySelector('.drive-actions-group .drive-btn-primary');
+      const newFolderBtn = document.querySelector('.drive-actions-group button[onclick="promptNewFolder()"]');
+      if (uploadBtn) uploadBtn.disabled = isOffline;
+      if (newFolderBtn) newFolderBtn.disabled = isOffline;
+
+      if (isOffline) {
+        const emptyState = document.getElementById('driveEmptyState');
+        if (emptyState) {
+          emptyState.style.display = 'block';
+          const title = emptyState.querySelector('.empty-state-text');
+          const sub = emptyState.querySelector('.empty-state-sub');
+          if (title) title.textContent = 'Drive Offline';
+          if (sub) sub.textContent = 'The external vault drive is unmounted or unreachable. Connect and unlock your drive to access vault files.';
+        }
+        const foldersSection = document.getElementById('foldersSection');
+        const filesSection = document.getElementById('filesSection');
+        if (foldersSection) foldersSection.style.display = 'none';
+        if (filesSection) filesSection.style.display = 'none';
+      }
+    }
+
+    window.checkDriveMount = async function() {
+      try {
+        const res = await fetch('/api/vault/status');
+        const data = await res.json();
+        if (data.mounted) {
+          setDriveOfflineState(false);
+          await loadVault();
+        } else {
+          setDriveOfflineState(true);
+        }
+      } catch (e) {
+        setDriveOfflineState(true);
+      }
+    };
+
     // Fetch Vault Data
     async function loadVault() {
       try {
         const res = await fetch('/api/vault/tree');
+        if (res.status === 503) {
+          setDriveOfflineState(true);
+          return;
+        }
         const data = await res.json();
+        if (data.error === 'drive_offline') {
+          setDriveOfflineState(true);
+          return;
+        }
+        setDriveOfflineState(false);
         vaultTree = data.tree || [];
         updateVaultTelemetry(vaultTree);
         updateViewToggleUI();

@@ -23,6 +23,22 @@
   <main class="drive-app drive-container">
     <div id="uploadModal" class="drive-dropzone" style="display: none;"></div>
 
+    <!-- Drive Offline Banner -->
+    <div id="driveOfflineBanner" class="drive-offline-banner od-panel" style="{% if drive_mounted is defined and not drive_mounted %}display: flex;{% else %}display: none;{% endif %} margin-bottom: var(--space-4); border-color: var(--amber-alarm); background: rgba(224, 164, 94, 0.08); padding: var(--space-3) var(--space-4); align-items: center; justify-content: space-between;">
+      <div style="display: flex; align-items: center; gap: var(--space-3);">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--amber-alarm)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <div>
+          <strong style="color: var(--text); font-size: var(--text-sm);">Vault Drive Offline</strong>
+          <div style="color: var(--text-dim); font-size: var(--text-xs); margin-top: 2px;">External storage drive is unmounted or unreachable. Connect and unlock your drive to access vault documents.</div>
+        </div>
+      </div>
+      <button type="button" class="od-btn od-btn--ghost" onclick="window.checkDriveMount && window.checkDriveMount()" style="min-height: 36px;">Retry Mount</button>
+    </div>
+
     <!-- Vault Storage & Usage Telemetry Strip -->
     <section class="vault-telemetry-strip" id="vaultTelemetryBar">
       <div class="vault-telemetry-left">

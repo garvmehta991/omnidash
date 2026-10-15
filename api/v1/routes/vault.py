@@ -1,5 +1,7 @@
 """
 Vault & Drive Filesystem API Endpoints.
+Guards all filesystem interactions with mount checks returning HTTP 503 when the
+external drive is unmounted/offline.
 """
 
 from flask import Blueprint, jsonify, request
@@ -11,14 +13,77 @@ from backend.services import (
     rename_vault_item,
     batch_delete_vault_items,
     move_vault_items,
+    is_vault_mounted,
+    get_vault_dir,
+    scan_removable_drives,
+    configure_vault_drive,
+    write_heartbeat,
 )
 from api.v1.schemas import require_json_dict
 
 vault_bp = Blueprint("vault", __name__)
 
 
+def _check_mount():
+    """Returns 503 JSON error if vault drive is offline or unmounted."""
+    if not is_vault_mounted():
+        return jsonify({
+            "status": "error",
+            "error": "drive_offline",
+            "message": "Vault drive is offline or not mounted"
+        }), 503
+    return None
+
+
+@vault_bp.route("/vault/status", methods=["GET"])
+def api_vault_status():
+    """Returns the current mount status, active directory, and detected removable drives."""
+    return jsonify({
+        "status": "ok",
+        "mounted": is_vault_mounted(),
+        "vault_dir": get_vault_dir(),
+        "removable_drives": scan_removable_drives(),
+    })
+
+
+@vault_bp.route("/vault/configure-drive", methods=["POST"])
+def api_vault_configure_drive():
+    """Configures the external vault drive path and optionally migrates existing files."""
+    data, err = require_json_dict()
+    if err:
+        return err
+    target_dir = str(data.get("vault_dir", "")).strip()
+    migrate = bool(data.get("migrate", False))
+    ok, msg = configure_vault_drive(target_dir, migrate=migrate)
+    if not ok:
+        return jsonify({"status": "error", "message": msg}), 400
+    return jsonify({
+        "status": "ok",
+        "message": msg,
+        "vault_dir": get_vault_dir(),
+        "mounted": is_vault_mounted()
+    })
+
+
+@vault_bp.route("/vault/heartbeat", methods=["POST"])
+def api_vault_heartbeat():
+    """Touches a heartbeat file on the active vault drive to keep mechanical HDDs awake."""
+    ok = write_heartbeat()
+    if not ok:
+        return jsonify({
+            "status": "error",
+            "error": "drive_offline",
+            "message": "Vault drive is offline"
+        }), 503
+    return jsonify({"status": "ok", "message": "Heartbeat updated"})
+
+
 @vault_bp.route("/vault/tree", methods=["GET"])
 def api_vault_tree():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     tree = build_vault_tree()
     files = [f for f in tree if f.get("type") == "file"]
     return jsonify({"status": "ok", "tree": tree, "files": files})
@@ -26,6 +91,10 @@ def api_vault_tree():
 
 @vault_bp.route("/vault/files", methods=["GET"])
 def api_vault_files():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     tree = build_vault_tree()
 
     def get_all_files(items):
@@ -42,6 +111,10 @@ def api_vault_files():
 
 @vault_bp.route("/vault/files/<path:filename>", methods=["DELETE"])
 def api_vault_delete_file_compat(filename):
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     success, message = delete_vault_item(filename)
     if not success:
         return jsonify({"status": "error", "message": message}), 400
@@ -50,6 +123,10 @@ def api_vault_delete_file_compat(filename):
 
 @vault_bp.route("/vault/mkdir", methods=["POST"])
 def api_vault_mkdir():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     data, err = require_json_dict()
     if err:
         return err
@@ -62,6 +139,10 @@ def api_vault_mkdir():
 
 @vault_bp.route("/vault/upload", methods=["POST"])
 def api_vault_upload():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     if "file" not in request.files:
         return jsonify({"status": "error", "message": "No file uploaded"}), 400
     file_obj = request.files["file"]
@@ -75,6 +156,10 @@ def api_vault_upload():
 
 @vault_bp.route("/vault/rename", methods=["POST"])
 def api_vault_rename():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     data, err = require_json_dict()
     if err:
         return err
@@ -88,6 +173,10 @@ def api_vault_rename():
 
 @vault_bp.route("/vault/delete", methods=["POST", "DELETE"])
 def api_vault_delete():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     data = request.get_json(silent=True)
     if data is not None and not isinstance(data, dict):
         return jsonify({"status": "error", "message": "Payload must be a JSON object"}), 400
@@ -101,6 +190,10 @@ def api_vault_delete():
 
 @vault_bp.route("/vault/batch-delete", methods=["POST"])
 def api_vault_batch_delete():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     data, err = require_json_dict()
     if err:
         return err
@@ -113,6 +206,10 @@ def api_vault_batch_delete():
 
 @vault_bp.route("/vault/move", methods=["POST"])
 def api_vault_move():
+    offline_err = _check_mount()
+    if offline_err:
+        return offline_err
+
     data, err = require_json_dict()
     if err:
         return err
@@ -127,4 +224,3 @@ def api_vault_move():
     if res.get("status") == "error":
         return jsonify(res), 400
     return jsonify(res)
-

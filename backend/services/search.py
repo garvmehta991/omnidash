@@ -61,10 +61,12 @@ def index_vault_and_puzzles(force: bool = False) -> Dict[str, int]:
         known_meta = {row["path"]: row["mtime"] for row in cursor.fetchall()}
 
         # 1. Index Vault Files
-        vault_root = USER_VAULT_DIR
+        from backend.services.vault import get_vault_dir, is_vault_mounted
+        vault_root = get_vault_dir()
+        vault_mounted = is_vault_mounted()
         scanned_paths = set()
 
-        if os.path.exists(vault_root):
+        if vault_mounted and os.path.exists(vault_root):
             for root, _, files in os.walk(vault_root):
                 for f in files:
                     ext = os.path.splitext(f)[1].lower()
@@ -106,13 +108,14 @@ def index_vault_and_puzzles(force: bool = False) -> Dict[str, int]:
                         )
                         indexed_vault += 1
 
-        # Remove deleted vault files from index
-        for old_path in list(known_meta.keys()):
-            if old_path.startswith("puzzle:") or old_path == "__puzzles_file__":
-                continue
-            if old_path not in scanned_paths:
-                cursor.execute("DELETE FROM vault_fts WHERE path = ?", (old_path,))
-                cursor.execute("DELETE FROM vault_fts_meta WHERE path = ?", (old_path,))
+        # Remove deleted vault files from index (only when vault drive is mounted)
+        if vault_mounted:
+            for old_path in list(known_meta.keys()):
+                if old_path.startswith("puzzle:") or old_path == "__puzzles_file__":
+                    continue
+                if old_path not in scanned_paths:
+                    cursor.execute("DELETE FROM vault_fts WHERE path = ?", (old_path,))
+                    cursor.execute("DELETE FROM vault_fts_meta WHERE path = ?", (old_path,))
 
         # 2. Index Puzzles
         puzzles_file = settings.PUZZLES_FILE

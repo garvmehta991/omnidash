@@ -1096,6 +1096,66 @@ class TestFlaskRoutes(unittest.TestCase):
             self.assertIn("od-nav__link--arena", html)
             self.assertIn("od-nav__link--drive", html)
 
+    def test_phase_5_external_drive_and_offline_vault(self):
+        """Verify Phase 5: external drive mount detection, heartbeat, and graceful 503 handling when offline."""
+        from unittest.mock import patch
+        from backend.services.vault import is_vault_mounted, get_vault_dir, scan_removable_drives, write_heartbeat
+
+        # 1. Test status API
+        resp_status = self.client.get("/api/vault/status")
+        self.assertEqual(resp_status.status_code, 200)
+        status_data = resp_status.get_json()
+        self.assertEqual(status_data["status"], "ok")
+        self.assertIn("mounted", status_data)
+        self.assertIn("vault_dir", status_data)
+        self.assertIn("removable_drives", status_data)
+        self.assertIsInstance(status_data["removable_drives"], list)
+
+        # 2. Local default mount check
+        self.assertTrue(is_vault_mounted())
+        self.assertTrue(write_heartbeat())
+
+        # 3. Test heartbeat endpoint
+        resp_hb = self.client.post("/api/vault/heartbeat")
+        self.assertEqual(resp_hb.status_code, 200)
+        self.assertEqual(resp_hb.get_json()["status"], "ok")
+
+        # 4. Mock Drive Offline State
+        with patch("api.v1.routes.vault.is_vault_mounted", return_value=False), \
+             patch("backend.views.pages.is_vault_mounted", return_value=False):
+
+            # API routes must return 503 (never 500)
+            resp_tree = self.client.get("/api/vault/tree")
+            self.assertEqual(resp_tree.status_code, 503)
+            self.assertEqual(resp_tree.get_json()["error"], "drive_offline")
+
+            resp_files = self.client.get("/api/vault/files")
+            self.assertEqual(resp_files.status_code, 503)
+            self.assertEqual(resp_files.get_json()["error"], "drive_offline")
+
+            resp_upload = self.client.post("/api/vault/upload")
+            self.assertEqual(resp_upload.status_code, 503)
+            self.assertEqual(resp_upload.get_json()["error"], "drive_offline")
+
+            resp_mkdir = self.client.post("/api/vault/mkdir", json={"path": "test"})
+            self.assertEqual(resp_mkdir.status_code, 503)
+            self.assertEqual(resp_mkdir.get_json()["error"], "drive_offline")
+
+            # Direct raw download returns 503
+            resp_raw = self.client.get("/vault/non_existent.md")
+            self.assertEqual(resp_raw.status_code, 503)
+
+            # Drive page renders cleanly (200 OK) with offline banner
+            resp_drive = self.client.get("/drive")
+            self.assertEqual(resp_drive.status_code, 200)
+            html_drive = resp_drive.data.decode()
+            self.assertIn("driveOfflineBanner", html_drive)
+            self.assertIn("Vault Drive Offline", html_drive)
+
+            # No other page breaks! All core views return 200 OK
+            for route in ["/", "/profile", "/arena", "/reference"]:
+                self.assertEqual(self.client.get(route).status_code, 200)
+
 
 if __name__ == "__main__":
     unittest.main()
