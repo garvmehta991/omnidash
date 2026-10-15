@@ -9,6 +9,7 @@ Zero external hosted dependencies. Fully optional and no-op when unset.
 """
 
 import logging
+import queue
 import threading
 import time
 from datetime import datetime
@@ -23,11 +24,35 @@ logger = logging.getLogger("omnidash.notify")
 _dedupe_lock = threading.Lock()
 _notified_keys: Set[str] = set()
 
+_notify_queue: queue.Queue = queue.Queue(maxsize=50)
+_notify_worker_lock = threading.Lock()
+_notify_worker_thread: Optional[threading.Thread] = None
+
 
 def reset_dedupe_cache() -> None:
     """Clears in-memory deduplication set (used primarily by test suites)."""
     with _dedupe_lock:
         _notified_keys.clear()
+
+
+def _notify_queue_worker():
+    while True:
+        try:
+            item = _notify_queue.get()
+            if item is None:
+                break
+            _dispatch_ntfy(*item)
+            _notify_queue.task_done()
+        except Exception as e:
+            logger.debug("Error in notify queue worker: %s", e)
+
+
+def _ensure_notify_worker():
+    global _notify_worker_thread
+    with _notify_worker_lock:
+        if _notify_worker_thread is None or not _notify_worker_thread.is_alive():
+            _notify_worker_thread = threading.Thread(target=_notify_queue_worker, daemon=True)
+            _notify_worker_thread.start()
 
 
 def is_notify_enabled(category: Optional[str] = None) -> bool:
@@ -88,7 +113,7 @@ def send_notification(
     click_url: Optional[str] = None,
     dedupe_key: Optional[str] = None,
 ) -> bool:
-    """Dispatches a push notification via ntfy in a non-blocking daemon thread.
+    """Dispatches a push notification via ntfy using a bounded fire-and-forget queue.
 
     Returns True if the notification was scheduled/sent, False if skipped (disabled, deduplicated, or unset).
     """
@@ -101,21 +126,22 @@ def send_notification(
                 return False
             _notified_keys.add(dedupe_key)
 
-    thread = threading.Thread(
-        target=_dispatch_ntfy,
-        args=(
-            settings.NTFY_URL,
-            settings.NTFY_TOPIC,
-            title,
-            message,
-            priority,
-            tags,
-            click_url,
-        ),
-        daemon=True,
+    _ensure_notify_worker()
+    item = (
+        settings.NTFY_URL,
+        settings.NTFY_TOPIC,
+        title,
+        message,
+        priority,
+        tags,
+        click_url,
     )
-    thread.start()
-    return True
+    try:
+        _notify_queue.put_nowait(item)
+        return True
+    except queue.Full:
+        logger.warning("Notify queue full (50); dropping alert '%s'", title)
+        return False
 
 
 def notify_deadline_if_due(deadline: Dict[str, Any]) -> bool:

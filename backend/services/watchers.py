@@ -36,6 +36,23 @@ def start_watchers():
             get_handle_fn=lambda: load_config().get("cf_handle", "").strip(),
             stop_event=_stop_event,
         )
+
+        def _digest_worker():
+            while not _stop_event.is_set():
+                try:
+                    from backend.services.digest import send_weekly_digest
+                    res = send_weekly_digest(force=False)
+                    if res.get("sent"):
+                        logger.info("Dispatched scheduled Sunday weekly digest push notification.")
+                except Exception as e:
+                    logger.debug("Scheduled weekly digest check: %s", e)
+                # Check every 30 minutes
+                if _stop_event.wait(1800):
+                    break
+
+        digest_thread = threading.Thread(target=_digest_worker, daemon=True)
+        digest_thread.start()
+
         _watchers_started = True
         logger.info("Background watchers successfully started.")
 

@@ -43,11 +43,8 @@ def create_app():
     app.config["MAX_CONTENT_LENGTH"] = settings.MAX_CONTENT_LENGTH
     app.config["TEMPLATES_AUTO_RELOAD"] = True
 
-    logging.basicConfig(
-        level=logging.INFO,
-        format="[%(asctime)s] [%(levelname)s] %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S",
-    )
+    from backend.core.logging_config import setup_logging
+    setup_logging()
 
     @app.before_request
     def restrict_to_tailscale_and_local():

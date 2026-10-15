@@ -1358,6 +1358,62 @@ class TestFlaskRoutes(unittest.TestCase):
         db_set_puzzle_mastered(p0["id"], mastered=False)
         db_set_puzzle_mastered(p1["id"], mastered=False)
 
+    def test_phase_8_polish_and_professional_practices(self):
+        """Phase 8: Structured logging, fail-fast env validation, PWA shell/icons, and kiosk healthz check."""
+        import os
+        from backend.core.config import settings
+        from backend.core.logging_config import setup_logging, LOG_FILE
+
+        # 1. Structured logging setup
+        setup_logging()
+        import logging
+        test_logger = logging.getLogger("omnidash.test")
+        test_logger.info("Structured logging test message")
+        self.assertTrue(os.path.exists(LOG_FILE))
+
+        # 2. PWA manifest and icons
+        resp_manifest = self.client.get("/manifest.json")
+        self.assertEqual(resp_manifest.status_code, 200)
+        manifest_data = resp_manifest.get_json()
+        self.assertEqual(manifest_data["name"], "OmniDash — Mission Control")
+        icon_srcs = [i["src"] for i in manifest_data["icons"]]
+        self.assertIn("/static/icon-192.png", icon_srcs)
+        self.assertIn("/static/icon-512.png", icon_srcs)
+        self.assertIn("/static/icon-maskable.png", icon_srcs)
+
+        # Verify icon assets return 200
+        self.assertEqual(self.client.get("/static/icon-192.png").status_code, 200)
+        self.assertEqual(self.client.get("/static/icon-512.png").status_code, 200)
+        self.assertEqual(self.client.get("/static/apple-touch-icon.png").status_code, 200)
+
+        # 3. Service worker shell file
+        resp_sw = self.client.get("/sw.js")
+        self.assertEqual(resp_sw.status_code, 200)
+        sw_content = resp_sw.data.decode()
+        self.assertIn("omnidash-shell", sw_content)
+        self.assertIn("/static/css/style.css", sw_content)
+        self.assertIn("/static/js/utils/storage.js", sw_content)
+
+        # 4. Kiosk readiness probe /healthz
+        resp_healthz = self.client.get("/healthz")
+        self.assertEqual(resp_healthz.status_code, 200)
+        health_data = resp_healthz.get_json()
+        self.assertEqual(health_data["status"], "ok")
+        self.assertEqual(health_data["service"], "omnidash")
+
+        # 5. Verify launch_kiosk.sh uses /healthz
+        kiosk_script = os.path.join(settings.BASE_DIR, "scripts", "launch_kiosk.sh")
+        self.assertTrue(os.path.exists(kiosk_script))
+        with open(kiosk_script, "r", encoding="utf-8") as f:
+            script_text = f.read()
+            self.assertIn("/healthz", script_text)
+
+        # 6. Requirements files exist and are separated
+        req_file = os.path.join(settings.BASE_DIR, "requirements.txt")
+        dev_req_file = os.path.join(settings.BASE_DIR, "requirements-dev.txt")
+        self.assertTrue(os.path.exists(req_file))
+        self.assertTrue(os.path.exists(dev_req_file))
+
 
 if __name__ == "__main__":
     unittest.main()
