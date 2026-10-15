@@ -1,7 +1,7 @@
 # OmniDash: Comprehensive Codebase Index & Architecture Catalog
 
-> **Version**: 2.4.0 (Production Stable)  
-> **Last Updated**: 2026-09-28  
+> **Version**: 2.5.0 (Production Stable)  
+> **Last Verified**: 2026-10-15  
 > **Architecture Pattern**: Decoupled 3-Tier Layered Architecture (`frontend` / `backend` / `api`)  
 > **Target Deployment**: Local Workstation Kiosk & Private Tailscale Mesh
 
@@ -36,18 +36,18 @@
 ### Backend Runtime & Framework
 | Component | Technology | Version | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Language** | Python | `>= 3.10` (tested on 3.12) | Core server logic, API, background scrapers |
-| **Web Framework** | Flask | `3.0.2` | WSGI application factory, blueprints, routing |
-| **WSGI Server** | Gunicorn | `21.2.0` | Production concurrency (`gthread` worker class, 2 workers, 4 threads) |
-| **System Diagnostics**| psutil | `5.9.8` | Real-time CPU usage, RAM utilization, and disk metrics |
-| **Networking/HTTP** | requests | `2.31.0` | External API fetching (Codeforces, LeetCode, GitHub, contest feeds) |
-| **Testing** | pytest | `8.0.0` | 52 passing automated unit and integration tests |
+| **Language** | Python | `>= 3.10` (tested on 3.12, 3.14) | Core server logic, API, background scrapers |
+| **Web Framework** | Flask | `3.1.3` | WSGI application factory, blueprints, routing |
+| **WSGI Server** | Gunicorn | `26.2.0` | Production concurrency (`gthread` worker class, 1 worker, 6 threads, preloaded) |
+| **System Diagnostics**| Direct Linux `/proc` | Kernel Filesystem | Real-time CPU usage (`/proc/stat`), RAM utilization (`/proc/meminfo`), uptime (`/proc/uptime`) with zero external dependencies |
+| **Networking/HTTP** | requests | `2.34.2` | External API fetching (Codeforces, LeetCode, GitHub, contest feeds) with retry backoff |
+| **Testing** | pytest | `8.3.4` | 61 passing automated unit and integration tests |
 
 ### Persistence & Storage
 | Component | Technology | Storage Mechanism | Purpose |
 | :--- | :--- | :--- | :--- |
-| **Primary Database** | SQLite 3 | WAL Mode (`PRAGMA journal_mode = WAL`) | Zero-corruption ACID transactions, timer sessions, deadlines, ritual history |
-| **Dual-Write Backups**| JSON | Atomic file writes (`data/*.json`) | Human-readable fallback, auto-migration into SQLite on startup |
+| **Primary Database** | SQLite 3 | WAL Mode (`PRAGMA journal_mode = WAL`) | Single source of truth for mutable data (`timer_sessions`, `deadlines`, `courses`, `system_config`, `ritual_history`) |
+| **Seed & Cache Stores**| JSON | Atomic file writes (`data/seed/`, `data/runtime/*.json`) | Seed puzzles/typing snippets and external API caches with fsync |
 | **User Vault** | Local Filesystem | Hierarchical directory tree (`user_vault/`) | Academic course notes, PDF syllabi, C++ blueprints, and personal drive |
 
 ### Frontend & Client Presentation
@@ -55,7 +55,7 @@
 | :--- | :--- | :--- | :--- |
 | **Markup Engine** | Jinja2 | Semantic HTML5 | Server-side rendered views, layout inheritance, partials |
 | **Styling** | Modular CSS3 | CSS Variables (Tokens), Flexbox, CSS Grid | Deep zinc Linear/Vercel aesthetic, zero framework overhead |
-| **Client Scripting** | Vanilla ES6+ JS | Decoupled event-driven modules | Zen mode, arena navigation, Zetamac math, typing engine, timer sync |
+| **Client Scripting** | Vanilla ES6+ JS | Decoupled event-driven modules & utils | Zen mode, arena navigation, Zetamac math, typing engine, timer sync, centralized rAF ticker |
 | **Math Typesetting** | KaTeX | `0.16.9` (100% self-hosted & vendored) | Fast LaTeX rendering for 315 quant interview problems |
 | **Markdown Parser** | Marked.js | `9.1.6` (self-hosted) | Client-side Notion-style document rendering for vault markdown files |
 | **Code Highlighting**| Highlight.js | `11.9.0` (self-hosted) | Syntax highlighting in code typing trainer and doc viewer |
@@ -64,7 +64,7 @@
 | Component | Technology | Configuration | Purpose |
 | :--- | :--- | :--- | :--- |
 | **Private Mesh** | Tailscale | CGNAT `100.64.0.0/10`, ULA `fd7a:115c:a1e0::/48` | Secure multi-device phone and laptop access without public exposure |
-| **Service Supervisor**| Systemd | `omnidash.service` (`Restart=always`) | 24/7 background operation, automatic pre-flight test execution |
+| **Service Supervisor**| Systemd | `omnidash.service` (`Restart=on-failure`) | 24/7 background operation, sandboxed filesystem protection, journal logging |
 | **Kiosk Engine** | Firefox / Chromium | `--kiosk` fullscreen mode | Dedicated hardware display on workstation monitor |
 
 ---
@@ -75,7 +75,7 @@
 
 - [`app.py`](file:///home/insan/omnidash/app.py)  
   **Role**: Development application entrypoint.  
-  **Usage**: Imports `create_app()` from `backend/factory.py` and runs Flask's built-in development server on `0.0.0.0:5000` with debug mode.
+  **Usage**: Thin re-export (`from wsgi import app`) and runner for local debugging on `0.0.0.0:5000`.
 
 - [`wsgi.py`](file:///home/insan/omnidash/wsgi.py)  
   **Role**: Production WSGI entrypoint for Gunicorn.  
@@ -83,27 +83,35 @@
 
 - [`gunicorn.conf.py`](file:///home/insan/omnidash/gunicorn.conf.py)  
   **Role**: Production Gunicorn configuration.  
-  **Usage**: Configures `bind = "0.0.0.0:5000"`, `workers = 2`, `threads = 4`, `worker_class = "gthread"`, and `preload_app = True` for minimal memory footprint and fast request throughput.
+  **Usage**: Dynamic Tailscale + loopback binding (`127.0.0.1:5000` and Tailscale CGNAT IP), `workers = 1`, `threads = 6`, `worker_class = "gthread"`, and `preload_app = True` for single-worker in-memory cache coherence and high throughput.
 
 - [`omnidash.service`](file:///home/insan/omnidash/omnidash.service)  
   **Role**: Systemd unit definition for 24/7 background operation.  
-  **Usage**: Runs `ExecStartPre` to execute automated test validation before launching Gunicorn. Configured with automatic 5-second restart policies.
+  **Usage**: Sandboxed with `NoNewPrivileges=yes`, `PrivateTmp=yes`, `ProtectSystem=strict`, `ProtectHome=read-only`, `ReadWritePaths=data/ user_vault/`, `Restart=on-failure`, and systemd journal logging.
 
 - [`requirements.txt`](file:///home/insan/omnidash/requirements.txt)  
-  **Role**: Version-pinned Python production dependencies.  
-  **Usage**: Pinned with `==` to guarantee reproducible builds across environments.
+  **Role**: Version-pinned Python production dependencies (`Flask==3.1.3`, `gunicorn==26.2.0`, `requests==2.34.2`, etc.).
+
+- [`requirements-dev.txt`](file:///home/insan/omnidash/requirements-dev.txt)  
+  **Role**: Development and testing dependencies (`pytest`, `pytest-cov`, `ruff`, `mypy`).
+
+- [`Makefile`](file:///home/insan/omnidash/Makefile)  
+  **Role**: Task runner for developer workflow (`make run`, `make test`, `make lint`, `make fmt`, `make check`).
+
+- [`pyproject.toml`](file:///home/insan/omnidash/pyproject.toml)  
+  **Role**: Tooling configuration for Ruff (linter/formatter) and Mypy (type checker).
+
+- [`.pre-commit-config.yaml`](file:///home/insan/omnidash/.pre-commit-config.yaml)  
+  **Role**: Pre-commit hooks for formatting, linting, and sanity checks.
 
 - [`pytest.ini`](file:///home/insan/omnidash/pytest.ini)  
-  **Role**: Pytest configuration file.  
-  **Usage**: Configures test discovery in `tests/`, adds test paths, and suppresses unnecessary warnings.
+  **Role**: Pytest configuration file. Configures discovery in `tests/`.
 
 - [`.gitignore`](file:///home/insan/omnidash/.gitignore)  
-  **Role**: Git exclusion manifest.  
-  **Usage**: Excludes virtual environments (`venv/`), cache files (`.pyc`, `__pycache__`), temporary database lock files (`*.db-shm`, `*.db-wal`), and private user drive uploads.
+  **Role**: Git exclusion manifest. Excludes virtual environments (`venv/`), runtime caches (`data/runtime/`), and private vault files.
 
 - [`.env.example`](file:///home/insan/omnidash/.env.example)  
-  **Role**: Environment variable reference template.  
-  **Usage**: Documents optional environment overrides (`PORT`, `OMNIDASH_ADMIN_PASSWORD`).
+  **Role**: Environment variable reference template. Documents optional overrides (`PORT`, `OMNIDASH_ADMIN_PASSWORD`).
 
 - [`README.md`](file:///home/insan/omnidash/README.md)  
   **Role**: Master project README and developer portal.
@@ -113,14 +121,22 @@
 ### Backend Core (`backend/core/`)
 
 - [`backend/core/__init__.py`](file:///home/insan/omnidash/backend/core/__init__.py)  
-  **Role**: Core module initialization; exports settings and paths.
+  **Role**: Core module initialization; exports settings, paths, and shared utilities.
 
 - [`backend/core/config.py`](file:///home/insan/omnidash/backend/core/config.py)  
   **Role**: Single Source of Truth for system configuration.  
   **Key Exports**:  
-  - `settings`: Central singleton containing `PROJECT_ROOT`, `DATA_DIR`, `USER_VAULT_DIR`, `DB_FILE`, `ALLOWED_NETWORKS`, and `FEATURES`.  
-  - `ALLOWED_NETWORKS`: Enforces IP restrictions allowing only localhost and Tailscale mesh subnets.  
-  - `IST`: Timezone object for Indian Standard Time (`UTC+05:30`).
+  - `settings`: Central singleton containing `PROJECT_ROOT`, `DATA_DIR`, `SEED_DATA_DIR`, `RUNTIME_DATA_DIR`, `USER_VAULT_DIR`, `DB_FILE`, and `ALLOWED_NETWORKS`.  
+  - `ALLOWED_NETWORKS`: Enforces IP restrictions allowing only localhost and Tailscale mesh subnets.
+
+- [`backend/core/io.py`](file:///home/insan/omnidash/backend/core/io.py)  
+  **Role**: Robust atomic file writing with fsync (`atomic_write_json`) and safe JSON loading (`safe_read_json`).
+
+- [`backend/core/timeutil.py`](file:///home/insan/omnidash/backend/core/timeutil.py)  
+  **Role**: Standardized Indian Standard Time (`IST`, `UTC+05:30`) helpers: `now_ist()`, `format_duration()`, and `parse_iso_or_none()`.
+
+- [`backend/core/cache.py`](file:///home/insan/omnidash/backend/core/cache.py)  
+  **Role**: Thread-safe in-memory `TTLCache` with TTL invalidation.
 
 ---
 
@@ -145,34 +161,40 @@
   **Role**: Unified services public interface. Exposes clean service functions to views and APIs.
 
 - [`backend/services/db.py`](file:///home/insan/omnidash/backend/services/db.py)  
-  **Role**: Core SQLite database service with Write-Ahead Logging (WAL).  
+  **Role**: Core SQLite database service with Write-Ahead Logging (WAL) and single source of truth for all mutable state (`courses`, `deadlines`, `timer_sessions`, `system_config`, `ritual_status`).  
   **Key Functions**:  
-  - `get_db_connection()`: Provides thread-safe connection with `PRAGMA journal_mode = WAL`.  
-  - `init_db()`: Initializes tables (`timer_sessions`, `deadlines`, `courses`, `system_config`, `ritual_history`) and runs automatic migration from legacy JSON.  
+  - `db_conn()`: Context manager for thread-safe SQLite connection handling with automatic commit, rollback, and closing.  
+  - `init_db()`: Initializes tables, runs `PRAGMA user_version = 1` migrations, and seeds from seed data if empty.  
+  - `db_checkpoint()`: Executes `PRAGMA wal_checkpoint(TRUNCATE)` for low disk footprint.  
   - `db_get_ritual_status(target_date)`: Fetches ritual check-off state, task count, completion flag, and streak.  
-  - `db_save_ritual_status(...)`: Upserts daily ritual progress and dual-writes to `data/ritual_history.json`.  
-  - `db_calculate_ritual_streak(as_of_date)`: Computes unbroken consecutive ritual streak with same-day rollover preservation.  
+  - `db_save_ritual_status(...)`: Upserts daily ritual progress into SQLite.  
+  - `db_calculate_ritual_streak(as_of_date)`: Computes unbroken consecutive ritual streak.  
   - `db_load_timer_sessions(...)`, `db_save_timer_session(...)`: Timer session queries and persistence.
+
+- [`backend/services/watchers.py`](file:///home/insan/omnidash/backend/services/watchers.py)  
+  **Role**: Background daemon supervisor.  
+  **Key Functions**:  
+  - `start_watchers()`: Spawns CF submission watcher and contest sync threads safely once per server lifecycle (e.g. in Gunicorn worker 0 `post_fork`).  
+  - `stop_watchers()`: Gracefully halts watcher threads on shutdown.
 
 - [`backend/services/codeforces.py`](file:///home/insan/omnidash/backend/services/codeforces.py)  
   **Role**: Competitive programming telemetry, caching, and background sync.  
   **Key Functions**:  
-  - `fetch_cf_user_stats(handle, force_profile_scrape)`: Queries Codeforces official API for rating, rank, max rating, and recent verdicts, synchronizing official all-time solved count.  
-  - `scrape_cf_profile_stats(handle)`: Headless Marionette scraper extracting canonical lifetime solved stats (`all_time`, `last_year`, `last_month`, `max_streak`) directly from the profile page, eliminating discrepancies caused by standard API omitting gym/team/unrated solves.  
+  - `fetch_cf_user_stats(handle, force_profile_scrape)`: Queries Codeforces official API with retry backoff for rating, rank, max rating, and recent verdicts.  
   - `fetch_leetcode_stats(handle)`: Queries LeetCode GraphQL endpoint for solved problem breakdown.  
   - `fetch_github_stats(handle)`: Queries GitHub REST API for public repository and commit statistics.  
-  - `start_cf_watcher(...)`: 45-second background daemon polling live Codeforces activity.
+  - `start_cf_watcher(...)`: 300-second non-blocking background daemon polling live Codeforces activity.
 
 - [`backend/services/contests.py`](file:///home/insan/omnidash/backend/services/contests.py)  
   **Role**: Multi-platform contest aggregator.  
   **Key Functions**:  
-  - `refresh_contests()`: Aggregates upcoming contests across Codeforces, AtCoder, and CodeChef with cached fallback.  
+  - `refresh_contests()`: Aggregates upcoming contests across Codeforces, AtCoder, and CodeChef with cached fallback and retry backoff.  
   - `start_contest_watcher(...)`: Background daemon refreshing contest calendar every 30 minutes.
 
 - [`backend/services/puzzles.py`](file:///home/insan/omnidash/backend/services/puzzles.py)  
   **Role**: 315 Quant and probability interview puzzle provider.  
   **Key Functions**:  
-  - `load_quant_puzzles()`: Reads sanitized puzzle database from `data/quant_puzzles.json`.  
+  - `load_quant_puzzles()`: Reads sanitized puzzle database from `data/seed/quant_puzzles.json`.  
   - `get_daily_puzzle()`: Computes deterministic daily puzzle based on epoch date hash.  
   - `get_random_puzzle(exclude_id)`: Selects randomized problem for rapid quant drill practice.  
   - `toggle_puzzle_mastery(puzzle_id)`: Tracks user mastery state.
@@ -180,13 +202,13 @@
 - [`backend/services/timer.py`](file:///home/insan/omnidash/backend/services/timer.py)  
   **Role**: Arena stopwatch and Pomodoro session manager.  
   **Key Functions**:  
-  - `add_timer_session(...)`, `delete_timer_session(...)`, `clear_all_timer_sessions()`: CRUD helpers backed by SQLite + JSON dual-write.
+  - `add_timer_session(...)`, `delete_timer_session(...)`, `clear_all_timer_sessions()`: CRUD helpers backed directly by SQLite.
 
 - [`backend/services/typing.py`](file:///home/insan/omnidash/backend/services/typing.py)  
   **Role**: Typing practice snippet loader and typing telemetry tracker.  
   **Key Functions**:  
   - `load_typing_snippets(category)`: Loads C++ algorithms (`snippets.json`), cognitive biases (`decision_lab.json`), and complex systems (`complexity_explorables.json`).  
-  - `add_typing_snippet(...)`: Admin password-protected endpoint for appending custom code snippets.  
+  - `add_typing_snippet(...)`: Constant-time password protected endpoint for appending custom code snippets.  
   - `load_typing_stats()`, `save_typing_stats(...)`: Persists WPM and accuracy metrics.
 
 - [`backend/services/vault.py`](file:///home/insan/omnidash/backend/services/vault.py)  
@@ -197,16 +219,17 @@
   - `rename_vault_item(...)`, `delete_vault_item(...)`, `batch_delete_vault_items(...)`, `move_vault_items(...)`: File operations.
 
 - [`backend/services/vitals.py`](file:///home/insan/omnidash/backend/services/vitals.py)  
-  **Role**: Host hardware telemetry via `psutil`.  
+  **Role**: Host hardware telemetry via direct `/proc` filesystem reads (zero external dependencies).  
   **Key Functions**:  
-  - `get_system_vitals()`: Returns CPU percent, RAM percent and usage (GB), and root disk percent.
+  - `get_system_vitals()`: Returns CPU percent (`/proc/stat`), RAM usage and percent (`/proc/meminfo`), and server uptime (`/proc/uptime`).
 
 - [`backend/services/config.py`](file:///home/insan/omnidash/backend/services/config.py)  
-  **Role**: Configuration, courses, and deadlines persistence.  
+  **Role**: Configuration, courses, and deadlines persistence backed by SQLite single source of truth.  
   **Key Functions**:  
-  - `load_config()`, `save_config(...)`: Manages `data/config.json`.  
-  - `load_courses()`, `save_courses(...)`: Manages `data/courses.json`.  
-  - `load_deadlines()`, `save_deadlines(...)`, `toggle_deadline(...)`: Manages `data/deadlines.json`.
+  - `_atomic_json_dump(filepath, data)`: Internal helper utilizing fsync atomic writes.  
+  - `load_config()`, `save_config(...)`: Manages persistent user configuration.  
+  - `load_courses()`, `save_courses(...)`: Manages academic courses in SQLite.  
+  - `load_deadlines()`, `save_deadlines(...)`, `toggle_deadline(...)`: Manages academic deadlines in SQLite with 120-day retention for completed items.
 
 ---
 
@@ -236,8 +259,24 @@
   **Role**: API v1 package.
 
 - [`api/v1/api.py`](file:///home/insan/omnidash/api/v1/api.py)  
-  **Role**: Central REST API blueprint mounted at both `/api` and `/api/v1`.  
-  **Contains**: All JSON endpoints for vitals, config, profile sync, contests, quant puzzles, timer sessions, typing snippets, vault file management, courses, deadlines, and daily rituals.
+  **Role**: Central REST API blueprint aggregating all modular domain route blueprints and mounted at both `/api` and `/api/v1`.
+
+- [`api/v1/schemas.py`](file:///home/insan/omnidash/api/v1/schemas.py)  
+  **Role**: Request schema validation helpers and sliding-window rate limiting.
+
+- [`api/v1/routes/`](file:///home/insan/omnidash/api/v1/routes/)  
+  **Role**: Domain-split modular route controllers:  
+  - `vitals.py`: `/api/v1/vitals`, `/api/v1/status`  
+  - `cf.py`: `/api/v1/cf-stats`, `/api/v1/refresh-cf` (async 202 acceptance), `/api/v1/profile`  
+  - `contests.py`: `/api/v1/contests`  
+  - `ritual.py`: `/api/v1/ritual`  
+  - `typing.py`: `/api/v1/typing`, `/api/v1/typing/stats`  
+  - `puzzles.py`: `/api/v1/puzzles`, `/api/v1/puzzles/daily`, `/api/v1/puzzles/random`, `/api/v1/puzzles/toggle-mastery` (ETag conditional caching)  
+  - `vault.py`: `/api/v1/vault/tree`, `/api/v1/vault/view`, upload, move, rename, delete  
+  - `deadlines.py`: `/api/v1/deadlines` CRUD and toggle  
+  - `timer.py`: `/api/v1/timer/sessions` CRUD  
+  - `config.py`: `/api/v1/config`, `/api/v1/courses`  
+  - `stream.py`: `/api/v1/stream` (Server-Sent Events live sync)
 
 ---
 
@@ -315,13 +354,24 @@
 ### Frontend Modular JavaScript (`frontend/static/js/`)
 
 - [`frontend/static/js/app.js`](file:///home/insan/omnidash/frontend/static/js/app.js)  
-  **Role**: Main application controller. Initializes global hotkeys (`D`, `P`, `A`, `V`, `?`), clock ticking, timetable highlighting for the current active lecture slot, and deadline toggling.
+  **Role**: Main application controller. Initializes global hotkeys (`D`, `P`, `A`, `V`, `?`), clock ticking, timetable highlighting for the current active lecture slot, deadline toggling, and SSE live stream listener with 60s poll fallback.
 
 - [`frontend/static/js/global-timer.js`](file:///home/insan/omnidash/frontend/static/js/global-timer.js)  
-  **Role**: Global timer state, persistent ritual tray synchronization, and multi-device polling engine (`visibilitychange` and `focus` event hooks).
+  **Role**: Global timer state, persistent ritual tray synchronization, and top navigation widget sync.
 
 - [`frontend/static/js/vault.js`](file:///home/insan/omnidash/frontend/static/js/vault.js)  
-  **Role**: Personal drive controller. Implements file tree rendering, asynchronous upload with progress bars, file deletion, batch move operations, and document preview rendering.
+  **Role**: Personal drive controller. Implements file tree rendering, asynchronous upload with progress bars, file deletion, batch move operations, and document preview rendering with XSS escaping.
+
+- [`frontend/static/js/utils/`](file:///home/insan/omnidash/frontend/static/js/utils/)  
+  **Role**: Shared frontend primitives:  
+  - `api.js`: Unified Fetch wrapper with JSON parsing, HTTP error standardization, and abort control.  
+  - `storage.js`: Robust localStorage wrapper with memory fallback and namespace helpers.  
+  - `dom.js`: Lightweight DOM querying (`$`, `$$`), HTML escaping (`escapeHtml`), and class toggling.  
+  - `time.js`: Timestamp formatting and countdown calculations.  
+  - `bus.js`: Central publish/subscribe EventBus for decoupling UI modules.  
+  - `keys.js`: Scoped priority keyboard shortcut registry.  
+  - `ticker.js`: Centralized requestAnimationFrame (rAF) ticker replacing drift-prone setIntervals.  
+  - `audio.js`: Shared synthesized Web Audio API context for clicks and chimes.
 
 - [`frontend/static/js/modules/arena-nav.js`](file:///home/insan/omnidash/frontend/static/js/modules/arena-nav.js)  
   **Role**: Arena tab switcher and URL hash router (`#timer`, `#zetamac`, `#typing`, `#puzzles`).
@@ -333,7 +383,7 @@
   **Role**: Authentic Zetamac arithmetic trainer. Generates clean division, non-negative subtraction, and configurable multiplication problems with 120-second sprint timer and score recording.
 
 - [`frontend/static/js/modules/arena-typing.js`](file:///home/insan/omnidash/frontend/static/js/modules/arena-typing.js)  
-  **Role**: Multi-domain speed typing practice engine. Measures WPM, accuracy, character-by-character validation, and syntax highlighting.
+  **Role**: Multi-domain speed typing practice engine. Measures WPM, accuracy, character-by-character validation, DOM recycling, and syntax highlighting.
 
 - [`frontend/static/js/modules/arena-puzzles.js`](file:///home/insan/omnidash/frontend/static/js/modules/arena-puzzles.js)  
   **Role**: Quant interview puzzles viewer. Implements KaTeX dynamic math rendering, solution reveal transitions, random problem fetching, and mastery tracking.
@@ -364,35 +414,16 @@
 
 ### Data Store & Caches (`data/`)
 
-- [`data/omnidash.db`](file:///home/insan/omnidash/data/omnidash.db)  
-  **Role**: Production SQLite 3 database operating in WAL mode. Contains `timer_sessions`, `deadlines`, `courses`, `system_config`, and `ritual_history`.
+- [`data/seed/`](file:///home/insan/omnidash/data/seed/)  
+  **Role**: Git-tracked immutable reference datasets:  
+  - `quant_puzzles.json`: 315 curated quant finance and probability interview questions with solutions.  
+  - `typing/`: Canonical typing snippets (`snippets.json`, `decision_lab.json`, `complexity_explorables.json`).
 
-- [`data/ritual_history.json`](file:///home/insan/omnidash/data/ritual_history.json)  
-  **Role**: Dual-write backup for daily ritual checklist completion history and streak verification.
-
-- [`data/config.json`](file:///home/insan/omnidash/data/config.json)  
-  **Role**: User profile settings, target handles, and intern season parameters.
-
-- [`data/courses.json`](file:///home/insan/omnidash/data/courses.json)  
-  **Role**: Course metadata and online resource links.
-
-- [`data/deadlines.json`](file:///home/insan/omnidash/data/deadlines.json)  
-  **Role**: Academic deadlines and project milestones.
-
-- [`data/quant_puzzles.json`](file:///home/insan/omnidash/data/quant_puzzles.json)  
-  **Role**: 315 sanitized quant and probability problems with KaTeX math annotations.
-
-- [`data/typing/snippets.json`](file:///home/insan/omnidash/data/typing/snippets.json)  
-  **Role**: C++ algorithms from CP-Algorithms (graphs, DP, number theory, strings).
-
-- [`data/typing/decision_lab.json`](file:///home/insan/omnidash/data/typing/decision_lab.json)  
-  **Role**: 116 cognitive biases and behavioral economics models from The Decision Lab.
-
-- [`data/typing/complexity_explorables.json`](file:///home/insan/omnidash/data/typing/complexity_explorables.json)  
-  **Role**: 43 complex systems models and dynamical theory principles.
-
-- [`data/cf_cache.json`](file:///home/insan/omnidash/data/cf_cache.json), [`leetcode_cache.json`](file:///home/insan/omnidash/data/leetcode_cache.json), [`github_cache.json`](file:///home/insan/omnidash/data/github_cache.json), [`contests_cache.json`](file:///home/insan/omnidash/data/contests_cache.json)  
-  **Role**: Offline caches for remote telemetry so the dashboard remains 100% operational during network outages.
+- [`data/runtime/`](file:///home/insan/omnidash/data/runtime/)  
+  **Role**: Git-ignored runtime persistence:  
+  - `omnidash.db`: Production SQLite 3 database operating in WAL mode. Single source of truth for mutable data.  
+  - `config.json`, `courses.json`, `deadlines.json`, `timer_sessions.json`: SQLite single source of truth mirrors.  
+  - `cf_cache.json`, `leetcode_cache.json`, `github_cache.json`, `contests_cache.json`: Offline caches for remote telemetry.
 
 ---
 
@@ -430,17 +461,20 @@
   **Role**: PDF text extraction and syllabus ingestion helper.
 
 - [`scripts/launch_kiosk.sh`](file:///home/insan/omnidash/scripts/launch_kiosk.sh)  
-  **Role**: Kiosk autostart wrapper script that polls `localhost:5000` until OmniDash is actively serving HTTP 200 before launching Firefox, eliminating reboot race conditions and "Unable to connect" screens.
+  **Role**: Kiosk autostart wrapper script that polls `http://localhost:5000/healthz` until OmniDash is actively serving HTTP 200 before launching the browser in kiosk mode.
 
 ---
 
 ### Test Suite (`tests/`)
 
+- [`tests/conftest.py`](file:///home/insan/omnidash/tests/conftest.py)  
+  **Role**: Pytest session fixture providing complete test isolation using a temporary database and workspace sandbox.
+
 - [`tests/test_routes.py`](file:///home/insan/omnidash/tests/test_routes.py)  
-  **Role**: 41 automated tests validating all Flask page views, timetable structure, contest parsers, markdown routes, and navigation redirects.
+  **Role**: 43 automated tests validating all Flask page views, timetable structure, contest parsers, markdown routes, and navigation redirects.
 
 - [`tests/test_api_and_db.py`](file:///home/insan/omnidash/tests/test_api_and_db.py)  
-  **Role**: 12 automated integration tests validating SQLite schema integrity, WAL mode, daily ritual streak preservation, typing API CRUD, 120-day completed event retention, and design token consistency.
+  **Role**: 18 automated integration tests validating SQLite schema integrity, WAL mode, daily ritual streak preservation, typing API CRUD, 120-day completed event retention, and design token consistency.
 
 ---
 
@@ -448,9 +482,9 @@
 
 ### 1. Workstation Kiosk Dashboard
 - **Active Lecture Highlighting**: Automatically detects the current IST time and highlights the ongoing lecture or lab in the weekly timetable.
-- **Academic Deadlines & Events Management**: Interactive checklist for assignments, lab submissions, and exams with instant completion toggle, nearest-due sorting, and automatic 120-day retention window for completed events (retained in the collapsible drawer for 120 days before expiration).
-- **Live Contest Radar**: Real-time aggregator tracking upcoming Codeforces rounds, AtCoder Beginner/Regular Contests, and CodeChef challenges with countdown timers.
-- **Hardware Telemetry HUD**: Real-time bare-metal metrics monitoring host CPU %, RAM usage, and root disk capacity.
+- **Academic Deadlines & Events Management**: Interactive checklist for assignments, lab submissions, and exams with instant completion toggle, nearest-due sorting, and automatic 120-day retention window for completed events.
+- **Live Contest Radar**: Cached aggregator tracking upcoming Codeforces rounds, AtCoder Beginner/Regular Contests, and CodeChef challenges with retry backoff.
+- **Hardware Telemetry HUD**: Direct `/proc` kernel metrics monitoring host CPU %, RAM usage, and uptime.
 - **Day-1 Intern War Room**: Persistent countdown tracker ticking down toward August 1, 2027 target on-campus drive.
 
 ### 2. Daily Ritual HUD & Streak Engine
@@ -459,29 +493,26 @@
   2. *Probability & Quant Puzzles*
   3. *Competitive Programming Problem*
   4. *Core Systems & OS Coursework*
-- **ACID Persistence**: State is stored in SQLite (`ritual_history` table) and dual-written to `data/ritual_history.json`.
+- **ACID Persistence**: Single source of truth in SQLite (`ritual_history` table).
 - **Intelligent Rollover Streak**: Preserves yesterday's accumulated streak count while today's tasks are in progress, resetting to 0 only if yesterday was missed.
-- **Cross-Device Sync**: Synchronizes in real time across mobile (Tailscale) and desktop kiosk upon window focus or tab visibility changes.
+- **Cross-Device Sync**: Live synchronization via Server-Sent Events (`/api/v1/stream`) with 60-second fallback polling.
 
 ### 3. Unified Practice Arena
 - **Focus Timer**: High-precision stopwatch, Pomodoro sessions, and historical session logging.
 - **Authentic Zetamac Arithmetic Trainer**: 120-second high-intensity mental math sprint covering Addition, Subtraction, Multiplication, and Division with clean integer answers.
-- **Multi-Domain Typing Trainer**: Real-time WPM and accuracy tracker covering:
-  - Canonical C++ algorithms from CP-Algorithms
-  - Behavioral economics and cognitive biases from The Decision Lab
-  - Complex systems theory from Complexity Explorables
-- **315 Quant Puzzles**: Curated quant finance interview problems with KaTeX LaTeX formatting, random problem drills, and toggleable detailed solutions.
+- **Multi-Domain Typing Trainer**: Real-time WPM and accuracy tracker with DOM recycling covering C++ algorithms, cognitive biases, and complex systems.
+- **315 Quant Puzzles**: Curated quant finance interview problems with KaTeX LaTeX formatting, random problem drills, ETag caching, and toggleable detailed solutions.
 - **Zen Mode (`Z`)**: Distraction-free fullscreen view removing all peripheral headers and widgets.
 
 ### 4. Competitive Programming & Profile Telemetry
-- **Live Codeforces Watcher**: Real-time background daemon checking for live contest and practice submissions every 45 seconds.
+- **Live Codeforces Watcher**: 300-second non-blocking background daemon with requests.Session retry backoff.
 - **Multi-Platform Analytics**: Unified telemetry view visualizing Codeforces rating progression, LeetCode problem distribution (Easy/Medium/Hard), and GitHub contributions.
 
 ### 5. Drive / Vault Explorer
 - **Personal Cloud Storage**: In-browser document explorer with hierarchical directory navigation.
 - **File Management**: Drag-and-drop multi-file uploads, folder creation, renaming, single deletion, and batch movement.
 - **Notion-Style Markdown Reader**: In-browser rendering of course notes, syllabi, and blueprints with KaTeX and syntax highlighting.
-- **Code & PDF Previewer**: Direct inspection of C++, Python, and PDF documents.
+- **Code & PDF Previewer**: Direct inspection of C++, Python, and PDF documents with XSS escaping.
 
 ### 6. Reference & Cheat Sheets
 - Single-page quick reference containing the full keyboard navigation index, C++20 standard library memory layout, and rapid mental math shortcuts.
@@ -490,8 +521,8 @@
 
 ## 4. Database & Persistence Architecture
 
-### SQLite Database (`data/omnidash.db`)
-OmniDash uses SQLite in **Write-Ahead Logging (WAL) mode** to prevent database locks and provide non-blocking concurrent reads and writes:
+### SQLite Database (`data/runtime/omnidash.db`)
+OmniDash uses SQLite in **Write-Ahead Logging (WAL) mode** as the single source of truth for all mutable application state:
 
 ```sql
 PRAGMA journal_mode = WAL;
@@ -544,8 +575,8 @@ CREATE TABLE system_config (
 );
 ```
 
-### Dual-Write Pattern
-Whenever an update occurs on `deadlines`, `courses`, `timer_sessions`, or `ritual_history`, OmniDash commits the transaction to SQLite WAL first, and then writes a pretty-printed JSON copy in `data/`. On application startup, if any SQLite table is empty, `_migrate_from_json_if_needed()` automatically seeds the database from the JSON files.
+### Migrations and Maintenance
+The database schema is versioned via `PRAGMA user_version = 1`. During startup, migrations run idempotently, and checkpointing is performed via `db_checkpoint()` (`PRAGMA wal_checkpoint(TRUNCATE)`).
 
 ---
 
@@ -555,18 +586,20 @@ All endpoints are accessible via `/api/...` and `/api/v1/...`:
 
 | Endpoint | Method | Payload / Query | Description |
 | :--- | :--- | :--- | :--- |
+| `/healthz` | `GET` | None | Service liveness and health status |
+| `/api/v1/stream` | `GET` | `?once=1` | Server-Sent Events (SSE) live sync stream |
 | `/api/v1/ritual` | `GET` | `?date=YYYY-MM-DD` | Returns ritual checklist, count, completion, streak, and history |
 | `/api/v1/ritual` | `POST` | `{"date": "...", "math": true, "prob": true, "cp": true, "course": true}` | Upserts ritual checklist status and returns updated streak |
-| `/api/v1/vitals` | `GET` | None | Returns CPU %, RAM %, and disk usage |
+| `/api/v1/vitals` | `GET` | None | Returns CPU %, RAM %, and uptime |
 | `/api/v1/status` | `GET` | None | System status, background watcher telemetry, and uptime |
 | `/api/v1/cf-stats` | `GET` | None | Codeforces rating, rank, recent submissions, and sync status |
+| `/api/v1/refresh-cf` | `POST` | None | Enqueues background refresh of Codeforces stats (HTTP 202) |
 | `/api/v1/contests` | `GET` | None | Upcoming contest schedule across CF, AtCoder, and CodeChef |
 | `/api/v1/profile` | `GET` | None | Unified profile data (CF, LeetCode, GitHub) |
-| `/api/v1/profile/sync` | `POST` | None | Forces background refresh of external platform stats |
-| `/api/v1/puzzles` | `GET` | None | Full list of quant interview puzzles |
+| `/api/v1/puzzles` | `GET` | None | Full list of quant interview puzzles (supports ETag) |
 | `/api/v1/puzzles/daily`| `GET` | None | Deterministic daily quant puzzle |
 | `/api/v1/puzzles/random`| `GET` | `?exclude_id=...` | Random quant puzzle for rapid drill |
-| `/api/v1/puzzles/<id>/mastery` | `POST` | None | Toggles mastered status for a puzzle |
+| `/api/v1/puzzles/toggle-mastery` | `POST` | `{"puzzle_id": "...", "mastered": true}` | Toggles mastered status for a puzzle |
 | `/api/v1/timer/sessions` | `GET` | `?limit=1000` | Historical arena timer sessions |
 | `/api/v1/timer/sessions` | `POST` | `{"duration_ms": 300000, "label": "Focus"}` | Logs completed timer session |
 | `/api/v1/timer/sessions/<id>` | `DELETE` | None | Deletes specific timer session |
@@ -574,17 +607,17 @@ All endpoints are accessible via `/api/...` and `/api/v1/...`:
 | `/api/v1/typing` | `GET` | `?category=cpp` | Loads typing snippets for selected domain |
 | `/api/v1/typing` | `POST` | `{"category": "...", "title": "...", "code": "...", "password": "..."}` | Appends new typing snippet (Admin password protected) |
 | `/api/v1/typing/stats` | `GET` / `POST` | WPM, accuracy payload | Reads or saves typing practice telemetry |
-| `/api/v1/vault/list` | `GET` | None | Returns recursive directory tree of `user_vault/` |
+| `/api/v1/vault/tree` | `GET` | None | Returns recursive directory tree of `user_vault/` |
+| `/api/v1/vault/view` | `GET` | `?path=relative/path` | Returns text or markdown content for in-browser viewer |
 | `/api/v1/vault/upload` | `POST` | `multipart/form-data` | Uploads files to destination vault directory |
 | `/api/v1/vault/mkdir` | `POST` | `{"path": "relative/path"}` | Creates new vault directory |
 | `/api/v1/vault/rename` | `POST` | `{"old_path": "...", "new_path": "..."}` | Renames a file or folder in the vault |
 | `/api/v1/vault/delete` | `POST` | `{"path": "relative/path"}` | Deletes a file or directory from the vault |
 | `/api/v1/vault/batch-delete` | `POST` | `{"paths": ["..."]}` | Batch deletes multiple vault items |
 | `/api/v1/vault/move` | `POST` | `{"source_paths": [...], "target_directory": "..."}` | Moves files into target folder |
-| `/api/v1/vault/preview` | `GET` | `?path=relative/path` | Returns text or markdown content for in-browser viewer |
 | `/api/v1/courses` | `GET` / `POST` | Course code, name, and URL payload | Reads or updates academic course registry |
 | `/api/v1/deadlines` | `GET` / `POST` | `{"title": "...", "course": "...", "due_date": "..."}` | Lists or creates academic deadlines |
-| `/api/v1/deadlines/<id>/toggle` | `POST` | None | Toggles deadline completion state |
+| `/api/v1/deadlines/<id>/toggle` | `PUT` | None | Toggles deadline completion state |
 | `/api/v1/deadlines/<id>` | `DELETE` | None | Deletes academic deadline |
 | `/api/v1/config` | `GET` / `POST` | Config JSON payload | Reads or updates user settings |
 
@@ -609,12 +642,21 @@ Wants=network-online.target
 Type=simple
 User=insan
 WorkingDirectory=/home/insan/omnidash
-ExecStartPre=/home/insan/omnidash/venv/bin/python -m unittest discover -s tests
-ExecStart=/home/insan/omnidash/venv/bin/gunicorn -c gunicorn.conf.py --preload --max-requests 1000 wsgi:app
-Restart=always
-RestartSec=5
+EnvironmentFile=-/home/insan/omnidash/.env
 Environment=PYTHONUNBUFFERED=1
 Environment=PORT=5000
+ExecStart=/home/insan/omnidash/venv/bin/gunicorn -c gunicorn.conf.py wsgi:app
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+# Security & Sandboxing Hardening
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/home/insan/omnidash/data /home/insan/omnidash/user_vault
 
 [Install]
 WantedBy=multi-user.target
@@ -630,8 +672,8 @@ sudo systemctl restart omnidash
 
 ### Running Automated Test Suite
 ```bash
+make check
+# Or directly via pytest:
 ./venv/bin/pytest tests/
-# Or via unittest:
-./venv/bin/python -m unittest discover -s tests
 ```
-*Current test count: 52 tests, 100% passing.*
+*Current test count: 61 tests, 100% passing.*

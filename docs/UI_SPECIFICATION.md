@@ -1,7 +1,8 @@
 # OmniDash Kiosk & Web UI Architecture Specification
 > **Developer Handoff & Technical Blueprint**  
 > *Target Audience: Frontend Engineers, Fullstack Developers, UI/UX Designers*  
-> *Project Path: `/home/insan/omnidash`*
+> *Project Path: `/home/insan/omnidash`*  
+> *Last Verified: 2026-10-15*
 
 ---
 
@@ -10,9 +11,9 @@
 **OmniDash** is an ultra-low-latency, developer/quant command center and kiosk dashboard. It blends an **academic timetable**, **live Codeforces/CP gamification**, **Intern Season War Room**, **Quant Speed Arena** (Zetamac + Code Typing + 300+ probability puzzles), **Academic Deadlines**, and a **Markdown Study Vault / Drive**.
 
 ### Core Architecture:
-- **Backend**: Python 3.12, Flask, SQLite with WAL persistence (`omnidash.db`), Gunicorn with `gthread` workers.
-- **Frontend**: Vanilla ES6+ JavaScript (modularized across `app.js`, `arena-*.js`, `vault.js`, `global-timer.js`), Semantic HTML5 / Jinja2 templates, Modular CSS (`static/css/modules/*.css`).
-- **Offline Resiliency**: 100% locally vendored KaTeX math engine and fonts (`static/vendor/katex/`); offline fallback caches for Codeforces, LeetCode, GitHub, and contest platforms.
+- **Backend**: Python 3.12+, Flask 3.1.3, SQLite with WAL persistence (`data/runtime/omnidash.db`), Gunicorn 26.2.0 with `gthread` workers (1 worker, 6 threads, preloaded).
+- **Frontend**: Vanilla ES6+ JavaScript (modularized across `app.js`, `vault.js`, `global-timer.js`, `utils/`, `modules/arena-*.js`), Semantic HTML5 / Jinja2 templates, Modular CSS (`static/css/modules/*.css`).
+- **Offline Resiliency**: 100% locally vendored KaTeX math engine and fonts (`static/vendor/katex/`); offline fallback caches for Codeforces, LeetCode, GitHub, and contest platforms. Zero CDN dependencies.
 - **Design Philosophy**: Mission-control terminal instrument panel (Option A): dense kiosk layout, warm near-black canvas (`#0a0c0a`), JetBrains Mono tabular readouts for all metrics/data, sharp 3px corners, zero drop shadows, single muted green action accent (`#2ea043`), and strict semantic signal colors.
 
 ---
@@ -21,31 +22,32 @@
 
 ```
 omnidash/
-├── app.py                      # Production application runner
+├── app.py                      # Development application runner (re-exports wsgi.app)
 ├── wsgi.py                     # WSGI production entry point
-├── gunicorn.conf.py            # Gunicorn configuration (2 workers, 4 threads)
-├── omnidash.service            # Systemd service unit for 24/7 background operation
+├── gunicorn.conf.py            # Gunicorn configuration (1 worker, 6 threads, preloaded)
+├── omnidash.service            # Systemd service unit for 24/7 background operation (sandboxed)
+├── Makefile                    # Developer task runner (make check, make test, etc.)
 ├── backend/
-│   ├── factory.py              # Canonical Flask application factory (create_app)
-│   ├── app.py                  # Backward-compatibility factory re-export
-│   ├── core/                   # Central settings, db, error handlers
-│   ├── models/                 # Timetable, courses, deadlines, puzzles
-│   ├── services/               # CF sync, contest cache, telemetry, db
+│   ├── factory.py              # Canonical Flask application factory (create_app, /healthz)
+│   ├── core/                   # Central settings, atomic I/O, IST timeutil, TTL cache
+│   ├── models/                 # Timetable schedule matrix and slot parser
+│   ├── services/               # CF sync, contest cache, /proc telemetry, SQLite WAL
 │   └── views/
-│       └── pages.py            # Page view controllers (/profile, /vault, /arena, /)
+│       └── pages.py            # Page view controllers (/, /profile, /vault, /arena, /reference, /roadmap)
+├── api/v1/                     # Modular REST API Layer (routes/, schemas.py, api.py)
 ├── frontend/
 │   ├── templates/
 │   │   ├── index.html          # Main Dashboard (War Room, Timetable, Deadlines, Contests)
-│   │   ├── arena.html          # Quant Speed Arena (Zetamac, Typing, Puzzles)
+│   │   ├── arena.html          # Quant Speed Arena (Timer, Zetamac, Typing, Puzzles)
 │   │   ├── profile.html        # Profile, Coding XP, and Platform Statistics
 │   │   ├── vault.html          # File Vault & Markdown Study Notes Drive
 │   │   ├── reference.html      # System Reference, Shortcuts & Cheatsheets (alias: /help)
 │   │   └── partials/           # nav.html, ritual_tray.html, arena_nav.html, drive_toolbar.html
 │   └── static/
-│       ├── css/modules/        # tokens.css, components.css, dashboard.css, arena.css, vault.css, responsive.css, reference.css
-│       ├── js/                 # app.js, vault.js, global-timer.js, modules/arena-*.js
+│       ├── css/modules/        # tokens.css, components.css, dashboard.css, arena.css, vault.css, responsive.css
+│       ├── js/                 # app.js, vault.js, global-timer.js, utils/, modules/arena-*.js
 │       └── vendor/             # Vendored KaTeX CSS, JS, and 19 WOFF2 fonts
-└── data/                       # omnidash.db, config.json, quant_puzzles.json, typing/
+└── data/                       # seed/ (quant_puzzles, typing) and runtime/ (omnidash.db, caches)
 ```
 
 ---
@@ -295,21 +297,21 @@ All API routes return standardized JSON payloads:
 
 ## 7. Testing & Quality Assurance Guidelines
 
-A comprehensive 53-test suite is located in [`tests/test_routes.py`](file:///home/insan/omnidash/tests/test_routes.py) (41 tests) and [`tests/test_api_and_db.py`](file:///home/insan/omnidash/tests/test_api_and_db.py) (12 tests).
+A comprehensive 61-test suite is located in [`tests/test_routes.py`](file:///home/insan/omnidash/tests/test_routes.py) (43 tests) and [`tests/test_api_and_db.py`](file:///home/insan/omnidash/tests/test_api_and_db.py) (18 tests).
 
 ### Running the Test Suite:
 ```bash
 cd /home/insan/omnidash
+make check
+# Or directly via pytest:
 ./venv/bin/pytest tests/
-# Or via standard unittest:
-./venv/bin/python -m unittest discover -s tests
 ```
 
 ### Critical Rules for Developers Making Upgrades:
-1. **Never rename or remove DOM IDs**: Tests check exact DOM hooks like `#internWarRoom`, `#warRoomDays`, `#commitmentsCounter`, `#checkCounter`, `#checkMath`, `#checkProb`, `#checkCp`, `#checkCourse`, `#tableGridWrap`, `#courseLinksModal`, `#addDeadlineModal`.
+1. **Never rename or remove DOM IDs**: Tests check exact DOM hooks like `#internWarRoom`, `#warRoomDays`, `#commitmentsCounter`, `#checkCounter`, `#checkMath`, `#checkProb`, `#checkCp`, `#checkCourse`, `#tableGridWrap`, `#courseLinksModal`, `#addDeadlineModal`, `#navGlobalTimer`, `#navRitualBtn`, `#navVitalUptime`. Always inspect `tests/test_routes.py` and `tests/test_api_and_db.py` before altering any template markup.
 2. **Never change the CSS sibling structure of checkboxes**: Checkboxes in `.commitment-item` must directly precede `.custom-check-box` for `.commitment-checkbox:checked + .custom-check-box` to render the checkmark `✓`.
-3. **Always preserve atomic writes**: When modifying configuration or JSON data, use atomic file writes to avoid file corruption during sudden kiosk reboots.
-4. **Offline first**: All new assets (fonts, icons, scripts) must be hosted locally or have local fallbacks.
+3. **Always preserve atomic writes**: When modifying configuration or JSON data, use atomic file writes (`atomic_write_json`) to avoid file corruption during sudden kiosk reboots.
+4. **Offline first**: All new assets (fonts, icons, scripts) must be hosted locally or have local fallbacks. Zero external CDN calls.
 
 ---
 
