@@ -880,6 +880,146 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('id="pwa-install-btn"', ref_html)
         self.assertIn('id="pwa-status-text"', ref_html)
 
+    def test_push_notifications_ntfy_service_and_hooks(self):
+        """Verify Mission 17 push notifications via ntfy, category gating, and deduplication."""
+        from unittest.mock import patch
+        from datetime import datetime, timedelta
+        import time
+        from backend.core.config import settings
+        from backend.core.timeutil import IST
+        from backend.services.notify import (
+            is_notify_enabled,
+            send_notification,
+            notify_deadline_if_due,
+            notify_contest_if_soon,
+            notify_cf_solve,
+            check_contests,
+            check_cf_solves,
+            reset_dedupe_cache,
+        )
+
+        reset_dedupe_cache()
+
+        # 1. Unset topic -> no-op, returns False immediately
+        orig_topic = settings.NTFY_TOPIC
+        orig_enabled = settings.NOTIFY_ENABLED
+        try:
+            settings.NTFY_TOPIC = ""
+            self.assertFalse(is_notify_enabled())
+            self.assertFalse(send_notification("Test", "No topic"))
+
+            # 2. Enabled with topic
+            settings.NTFY_TOPIC = "omnidash_test_alerts"
+            settings.NOTIFY_ENABLED = True
+            self.assertTrue(is_notify_enabled())
+
+            # Category toggles
+            orig_dl = settings.NOTIFY_DEADLINES
+            settings.NOTIFY_DEADLINES = False
+            self.assertFalse(is_notify_enabled("deadlines"))
+            settings.NOTIFY_DEADLINES = orig_dl
+
+            # 3. Non-blocking dispatch and payload verification
+            with patch("requests.post") as mock_post:
+                mock_post.return_value.status_code = 200
+                sent = send_notification(
+                    title="Deadline Test",
+                    message="Calculus assignment",
+                    category="deadlines",
+                    priority=4,
+                    tags=["calendar"],
+                    click_url="https://example.com/due",
+                    dedupe_key="test_key_1",
+                )
+                self.assertTrue(sent)
+                time.sleep(0.05)  # brief wait for daemon thread
+                mock_post.assert_called_once()
+                args, kwargs = mock_post.call_args
+                self.assertIn("omnidash_test_alerts", args[0])
+                self.assertEqual(kwargs["headers"]["Title"], "Deadline Test")
+                self.assertEqual(kwargs["headers"]["Priority"], "4")
+                self.assertEqual(kwargs["headers"]["Tags"], "calendar")
+                self.assertEqual(kwargs["headers"]["Click"], "https://example.com/due")
+
+                # 4. De-duplication: Sending same key again must return False and not re-dispatch
+                mock_post.reset_mock()
+                sent_dup = send_notification(
+                    title="Deadline Test",
+                    message="Calculus assignment",
+                    category="deadlines",
+                    dedupe_key="test_key_1",
+                )
+                self.assertFalse(sent_dup)
+                time.sleep(0.05)
+                mock_post.assert_not_called()
+
+            # 5. Deadline trigger: <24h triggers, >24h or completed does not
+            with patch("requests.post") as mock_post:
+                mock_post.return_value.status_code = 200
+
+                # Completed deadline -> no notification
+                comp_dl = {"id": "dl-comp", "title": "Done", "due_date": "2026-10-15 18:00", "completed": True}
+                self.assertFalse(notify_deadline_if_due(comp_dl))
+
+                # Due in 5 hours -> triggers
+                now_ist = datetime.now(IST)
+                due_soon = (now_ist + timedelta(hours=5)).strftime("%Y-%m-%d %H:%M")
+                active_dl = {"id": "dl-active-1", "title": "Math Quiz", "course": "MATH201", "due_date": due_soon, "completed": False}
+                self.assertTrue(notify_deadline_if_due(active_dl))
+
+                # Due in 4 days -> does not trigger
+                due_later = (now_ist + timedelta(days=4)).strftime("%Y-%m-%d %H:%M")
+                far_dl = {"id": "dl-far", "title": "Term Paper", "course": "CS301", "due_date": due_later, "completed": False}
+                self.assertFalse(notify_deadline_if_due(far_dl))
+
+            # 6. Contest trigger: starts in <1h triggers, >1h does not
+            with patch("requests.post") as mock_post:
+                mock_post.return_value.status_code = 200
+                now_sec = time.time()
+                soon_contest = {
+                    "platform": "Codeforces",
+                    "name": "Div. 2 Round #999",
+                    "start_epoch": int(now_sec + 1800),  # 30 mins
+                    "start_time_ist": "08:00 PM IST",
+                    "duration_str": "2h",
+                    "url": "https://codeforces.com/contest/999",
+                }
+                far_contest = {
+                    "platform": "AtCoder",
+                    "name": "ABC 350",
+                    "start_epoch": int(now_sec + 7200),  # 2 hours
+                    "start_time_ist": "10:00 PM IST",
+                    "duration_str": "1h 40m",
+                    "url": "https://atcoder.jp/contests/abc350",
+                }
+                self.assertTrue(notify_contest_if_soon(soon_contest))
+                self.assertFalse(notify_contest_if_soon(far_contest))
+
+                # Bulk check returns count of notified contests
+                reset_dedupe_cache()
+                count = check_contests([soon_contest, far_contest])
+                self.assertEqual(count, 1)
+
+            # 7. Codeforces solve trigger
+            with patch("requests.post") as mock_post:
+                mock_post.return_value.status_code = 200
+                solve_item = {
+                    "id": "1999_C",
+                    "name": "Showering",
+                    "rating": 1000,
+                    "tags": ["greedy", "math"],
+                    "time": "15 Oct, 03:00 PM",
+                    "url": "https://codeforces.com/contest/1999/problem/C",
+                }
+                self.assertTrue(notify_cf_solve(solve_item))
+                # Second call deduplicates
+                self.assertFalse(notify_cf_solve(solve_item))
+
+        finally:
+            settings.NTFY_TOPIC = orig_topic
+            settings.NOTIFY_ENABLED = orig_enabled
+            reset_dedupe_cache()
+
 
 if __name__ == "__main__":
     unittest.main()

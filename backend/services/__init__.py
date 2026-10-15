@@ -97,8 +97,28 @@ from .db import (
     db_calculate_ritual_streak,
     is_deadline_within_retention,
 )
+from .notify import (
+    send_notification,
+    is_notify_enabled,
+    notify_deadline_if_due,
+    check_all_deadlines,
+    notify_contest_if_soon,
+    check_contests,
+    notify_cf_solve,
+    check_cf_solves,
+    reset_dedupe_cache,
+)
 
 __all__ = [
+    "send_notification",
+    "is_notify_enabled",
+    "notify_deadline_if_due",
+    "check_all_deadlines",
+    "notify_contest_if_soon",
+    "check_contests",
+    "notify_cf_solve",
+    "check_cf_solves",
+    "reset_dedupe_cache",
     "is_deadline_within_retention",
     "get_system_vitals",
     "ALLOWED_VAULT_EXTENSIONS",

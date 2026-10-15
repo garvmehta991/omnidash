@@ -353,6 +353,13 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
                 "error": None,
             })
             save_cf_cache(cf_cache)
+
+        try:
+            from backend.services.notify import check_cf_solves
+            check_cf_solves(recent_solves)
+        except Exception as notify_err:
+            logger.debug("CF solve notification hook failed: %s", notify_err)
+
         logger.info("CF stats updated for %s: %d rating, %d streak, %d solved today, %d total solved", handle, rating, streak, today_solved_count, total_solved)
     except Exception as e:
         logger.warning("Error fetching CF user stats: %s", e)

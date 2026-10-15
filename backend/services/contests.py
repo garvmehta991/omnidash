@@ -275,6 +275,13 @@ def refresh_contests(cfg_loader_fn=None, cf_refresher_fn=None):
 
     logger.info("Contest cache updated. Total: %d, source: %s", len(all_contests), source)
 
+    try:
+        from backend.services.notify import check_contests, check_all_deadlines
+        check_contests(all_contests)
+        check_all_deadlines()
+    except Exception as notify_err:
+        logger.debug("Push notification check failed: %s", notify_err)
+
     if cf_handle and cf_refresher_fn:
         try:
             cf_refresher_fn(cf_handle)

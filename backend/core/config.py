@@ -102,6 +102,14 @@ class Settings:
     IST = IST
     ALLOWED_NETWORKS = ALLOWED_NETWORKS
 
+    # Push notification configuration (optional, via ntfy.sh or self-hosted ntfy)
+    NTFY_URL = os.environ.get("OMNIDASH_NTFY_URL", "https://ntfy.sh").rstrip("/")
+    NTFY_TOPIC = os.environ.get("OMNIDASH_NTFY_TOPIC", "")
+    NOTIFY_ENABLED = bool(os.environ.get("OMNIDASH_NOTIFY_ENABLED", "true").lower() in ("true", "1", "yes"))
+    NOTIFY_DEADLINES = bool(os.environ.get("OMNIDASH_NOTIFY_DEADLINES", "true").lower() in ("true", "1", "yes"))
+    NOTIFY_CONTESTS = bool(os.environ.get("OMNIDASH_NOTIFY_CONTESTS", "true").lower() in ("true", "1", "yes"))
+    NOTIFY_CF_SOLVES = bool(os.environ.get("OMNIDASH_NOTIFY_CF_SOLVES", "true").lower() in ("true", "1", "yes"))
+
     FEATURES = {
         "typing_db": True,
         "mental_math": True,
@@ -110,6 +118,7 @@ class Settings:
         "drive_preview": True,
         "contests": True,
         "gzip_compression": True,
+        "push_notifications": True,
     }
 
 
