@@ -2387,7 +2387,7 @@
   position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: 0;
+  border-radius: var(--radius-panel, 10px);
   box-shadow: none;
   padding: var(--space-5);
   display: flex;
@@ -2622,41 +2622,31 @@
 }
 
 .pz-btn {
-  background: transparent;
-  color: var(--text-dim);
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
-  padding: 2px 4px;
   cursor: pointer;
   text-decoration: none;
-  transition: color var(--transition-fast);
+  transition: all var(--transition-fast);
   display: inline-flex;
   align-items: center;
 }
 
-.pz-btn:hover {
-  color: var(--text);
-  background: transparent;
-  border: none;
-}
-
-/* "Mark Mastered" is slightly emphasized with --ok color, but no box around it */
+/* "Mark Mastered" is emphasized with --ok color */
 .pz-btn.pz-master-btn {
   color: var(--ok);
   font-weight: 600;
 }
 
 .pz-btn.pz-master-btn:hover {
-  color: var(--text);
-  text-decoration: underline;
+  color: var(--ok);
+  border-color: var(--ok);
 }
 
 .pz-btn.pz-master-btn.mastered-active,
 .pz-btn.pz-master-btn.is-mastered {
   color: var(--ok);
+  border-color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, transparent);
   font-weight: 700;
 }
 

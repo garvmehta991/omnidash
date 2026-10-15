@@ -596,19 +596,16 @@
           <!-- Action Button Controls -->
           <div class="puzzle-action-bar">
             <div class="action-left">
-              <button class="pz-btn pz-nav-btn" onclick="prevPuzzle()">← Previous</button>
-              <span class="pz-dot-sep">·</span>
-              <button class="pz-btn pz-shuffle-btn" onclick="shufflePuzzle()">Random Shuffle</button>
-              <span class="pz-dot-sep">·</span>
-              <button class="pz-btn pz-nav-btn" onclick="nextPuzzle()">Next →</button>
+              <button class="pz-btn pz-nav-btn od-btn od-btn--ghost" onclick="prevPuzzle()">← Previous</button>
+              <button class="pz-btn pz-shuffle-btn od-btn od-btn--ghost" onclick="shufflePuzzle()">Random</button>
+              <button class="pz-btn pz-nav-btn od-btn od-btn--ghost" onclick="nextPuzzle()">Next →</button>
             </div>
 
             <div class="action-right">
-              <button class="pz-btn pz-toggle-btn" id="toggleSolBtn" onclick="toggleSolution()">
+              <button class="pz-btn pz-toggle-btn od-btn od-btn--ghost" id="toggleSolBtn" onclick="toggleSolution()">
                 <span id="toggleSolText">Reveal Solution</span>
               </button>
-              <span class="pz-dot-sep">·</span>
-              <button class="pz-btn pz-master-btn" id="masterBtn" onclick="toggleMasteredCurrent()">
+              <button class="pz-btn pz-master-btn od-btn od-btn--ghost" id="masterBtn" onclick="toggleMasteredCurrent()">
                 <span id="masterBtnText">Mark Mastered</span>
               </button>
             </div>
