@@ -1,5 +1,6 @@
 // --- Typing Engine ---
 (function () {
+    const escapeHtml = window.escapeHtml || (s => (s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))));
     const TYPE_STORAGE_V2 = 'garv_arena_type_v2';
 
     let typeStats = {

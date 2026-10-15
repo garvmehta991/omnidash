@@ -1,5 +1,6 @@
 // --- Quant & Probability Puzzles Arena ---
 (function () {
+    const escapeHtml = window.escapeHtml || (s => (s == null ? '' : String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))));
     let allPuzzles = [];
     let filteredPuzzles = [];
     let currentPuzzleIndex = 0;
