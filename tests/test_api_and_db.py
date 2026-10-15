@@ -678,6 +678,20 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             self.assertIn("/static/js/utils/storage.js", html)
             self.assertIn("/static/js/utils/dom.js", html)
 
+    def test_command_palette_markup_and_assets(self):
+        """Verify command palette partial, static JS asset, and kbd nav integration across views."""
+        resp = self.client.get("/static/js/modules/command-palette.js")
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn("window.commandPalette", resp.get_data(as_text=True))
+
+        for path in ["/", "/profile", "/arena", "/drive", "/reference"]:
+            html = self.client.get(path).data.decode()
+            self.assertIn('id="commandPaletteOverlay"', html)
+            self.assertIn('id="commandPaletteInput"', html)
+            self.assertIn('id="commandPaletteResults"', html)
+            self.assertIn('id="navPaletteBtn"', html)
+            self.assertIn("Ctrl+K", html)
+
 
 if __name__ == "__main__":
     unittest.main()
