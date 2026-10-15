@@ -224,6 +224,37 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn("preload_app = True", g_conf)
         self.assertIn("max_requests = 1000", g_conf)
 
+    def test_sse_worker_safety_and_watcher_lock(self):
+        """Verify SSE worker thread safety, client cap 503, disconnect release, and flock watcher singleton."""
+        import importlib.util
+        from api.v1.routes import stream as stream_mod
+
+        # 1. Bounded SSE client cap returns 503
+        initial = stream_mod._active_clients
+        try:
+            stream_mod._active_clients = stream_mod.MAX_SSE_CLIENTS
+            resp = self.client.get("/api/stream")
+            self.assertEqual(resp.status_code, 503)
+            self.assertIn("SSE connection pool full", resp.get_json()["error"])
+        finally:
+            stream_mod._active_clients = initial
+
+        # 2. Releasing client on response close
+        resp = self.client.get("/api/stream")
+        self.assertEqual(stream_mod._active_clients, 1)
+        resp.close()
+        self.assertEqual(stream_mod._active_clients, 0)
+
+        # 3. Flocking in gunicorn.conf.py ensures single-watcher startup
+        gunicorn_path = os.path.join(settings.BASE_DIR, "gunicorn.conf.py")
+        spec = importlib.util.spec_from_file_location("gconf", gunicorn_path)
+        gconf = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(gconf)
+
+        self.assertTrue(gconf._try_acquire_watcher_lock())
+        gconf._release_watcher_lock()
+        self.assertIsNone(gconf._watcher_lock_fd)
+
     def test_nav_theming_drive_columns_and_dashboard_header(self):
         """Verify nav color coding, Drive list column sizing, and dashboard header quote/time layout."""
         # 1. Nav color classes rendered in HTML

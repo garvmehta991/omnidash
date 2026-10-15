@@ -63,29 +63,64 @@ max_requests = 1000
 max_requests_jitter = 50
 reload = os.environ.get("GUNICORN_RELOAD", "0") == "1"
 
+_watcher_lock_fd = None
+
+
+def _try_acquire_watcher_lock() -> bool:
+    """Acquires an exclusive, non-blocking process lock to ensure only one worker runs background watchers."""
+    global _watcher_lock_fd
+    try:
+        import fcntl
+        import tempfile
+        lock_path = os.path.join(tempfile.gettempdir(), "omnidash_watchers.lock")
+        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR, 0o600)
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        _watcher_lock_fd = fd
+        return True
+    except (BlockingIOError, OSError):
+        return False
+
+
+def _release_watcher_lock():
+    """Releases the watcher process lock if held by this worker."""
+    global _watcher_lock_fd
+    if _watcher_lock_fd is not None:
+        try:
+            import fcntl
+            fcntl.flock(_watcher_lock_fd, fcntl.LOCK_UN)
+            os.close(_watcher_lock_fd)
+        except Exception:
+            pass
+        _watcher_lock_fd = None
+
+
 def post_fork(server, worker):
     """Called immediately after a worker has been forked to ensure clean SQLite state and start background watchers."""
     try:
         from backend.services.db import init_db
         init_db()
-    except Exception:
-        pass
+    except Exception as e:
+        server.log.error("Failed to initialize database in post_fork: %s", e)
 
     try:
-        num_workers = getattr(server.cfg, "workers", 1)
-        # In Gunicorn, worker.age is 1-indexed. For workers > 1, worker index 0 corresponds to (worker.age - 1) % workers == 0.
-        is_worker_0 = (num_workers == 1) or ((getattr(worker, "age", 1) - 1) % num_workers == 0)
-        if is_worker_0:
+        if _try_acquire_watcher_lock():
+            server.log.info("Worker %s acquired watcher singleton lock; starting watchers.", getattr(worker, "pid", "unknown"))
             from backend.services.watchers import start_watchers
             start_watchers()
+        else:
+            server.log.debug("Worker %s skipped watchers (lock held by another worker).", getattr(worker, "pid", "unknown"))
     except Exception as e:
         server.log.error("Failed to start background watchers in post_fork: %s", e)
 
+
 def worker_exit(server, worker):
-    """Called just after a worker has been exited, cleanly stopping watchers if running."""
+    """Called just after a worker has exited, cleanly stopping watchers if running and releasing lock."""
     try:
         from backend.services.watchers import stop_watchers
         stop_watchers()
-    except Exception:
-        pass
+    except Exception as e:
+        server.log.warning("Error stopping watchers in worker_exit: %s", e)
+    finally:
+        _release_watcher_lock()
+
 
