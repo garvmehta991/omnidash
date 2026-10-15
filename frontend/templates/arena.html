@@ -444,22 +444,24 @@
           </div>
         </div>
 
-        <!-- Live Typing Card -->
+        <!-- Live Typing Card (Monkeytype-style Canvas) -->
         <div class="typing-card" id="typingCard">
           <div class="typing-stats-live">
             <div class="t-stat">
-              <span class="t-stat-k">WPM</span>
-              <span class="t-stat-v text-cyan" id="typeWpm">0</span>
+              <span class="t-stat-k">wpm</span>
+              <span class="t-stat-v" id="typeWpm">0</span>
             </div>
+            <span class="typing-stat-sep">·</span>
             <div class="t-stat">
-              <span class="t-stat-k">Accuracy</span>
+              <span class="t-stat-k">acc</span>
               <span class="t-stat-v" id="typeAccuracy">100%</span>
             </div>
+            <span class="typing-stat-sep">·</span>
             <div class="t-stat">
-              <span class="t-stat-k">Time</span>
+              <span class="t-stat-k">time</span>
               <span class="t-stat-v" id="typeTime">0s</span>
             </div>
-            <button class="type-refresh-btn" id="typeRefreshBtn" title="Next Snippet">Next Snippet &rarr;</button>
+            <button class="type-refresh-btn od-btn od-btn--ghost" id="typeRefreshBtn" title="Next Snippet">Next &rarr;</button>
           </div>
 
           <!-- Code Snippet Display with Character Highlighting -->
@@ -497,8 +499,8 @@
                 </div>
               </div>
               <div class="results-actions">
-                <button class="results-btn-retry" id="resultsRetryBtn">⟳ Retry (Tab)</button>
-                <button class="results-btn-next" id="resultsNextBtn">Next Algorithm → (Enter)</button>
+                <button class="results-btn-retry od-btn od-btn--ghost" id="resultsRetryBtn">⟳ Retry (Tab)</button>
+                <button class="results-btn-next od-btn od-btn--primary" id="resultsNextBtn">Next Algorithm → (Enter)</button>
               </div>
             </div>
           </div>

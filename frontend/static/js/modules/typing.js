@@ -436,6 +436,8 @@
       const resultsModal = document.getElementById('typingResultsModal');
       if (resultsModal) resultsModal.style.display = 'none';
 
+      if (typeCodeRender) typeCodeRender.scrollTop = 0;
+
       populateAlgoDropdown();
       buildTypingSpans();
       renderTyping();
@@ -476,6 +478,16 @@
         }
         if (span.className !== cls) {
           span.className = cls;
+        }
+      }
+
+      if (charSpanNodes[typedLen] && typeCodeRender) {
+        const cursorSpan = charSpanNodes[typedLen];
+        const spanTop = cursorSpan.offsetTop;
+        const lineHeight = parseFloat(getComputedStyle(typeCodeRender).lineHeight) || 32;
+        const targetScroll = Math.max(0, spanTop - lineHeight);
+        if (Math.abs(typeCodeRender.scrollTop - targetScroll) > 4) {
+          typeCodeRender.scrollTop = targetScroll;
         }
       }
     }
