@@ -19,7 +19,9 @@
     const parts = [];
     if (e.ctrlKey) parts.push('ctrl');
     if (e.altKey) parts.push('alt');
-    if (e.shiftKey && e.key.length > 1) parts.push('shift');
+    if (e.shiftKey && (e.key.length > 1 || e.ctrlKey || e.altKey || e.metaKey || (e.key >= 'A' && e.key <= 'Z'))) {
+      parts.push('shift');
+    }
     if (e.metaKey) parts.push('meta');
 
     let key = e.key;
@@ -103,13 +105,20 @@
     const currentCombo = normalizeComboFromEvent(e);
     const rawKey = e.key.toLowerCase();
     const isInput = isInputActive();
+    const hasModifier = e.ctrlKey || e.metaKey || e.altKey;
 
     for (const binding of bindings) {
       const matched = binding.combos.some((c) => {
         if (c === currentCombo) return true;
-        if (!c.includes('+') && c === rawKey) return true;
-        if (c === 'space' && (e.code === 'Space' || e.key === ' ')) return true;
-        if (c === 'escape' && (e.key === 'Escape' || e.code === 'Escape')) return true;
+        // Never match an unmodified single-key shortcut if a modifier key (Ctrl, Meta, Alt) is pressed!
+        if (!hasModifier) {
+          if (!c.includes('+') && c === rawKey) return true;
+          if (c === 'space' && (e.code === 'Space' || e.key === ' ')) return true;
+          if (c === 'escape' && (e.key === 'Escape' || e.code === 'Escape')) return true;
+        } else {
+          // Escape can close modals even with accidental modifier
+          if (c === 'escape' && (e.key === 'Escape' || e.code === 'Escape')) return true;
+        }
         return false;
       });
 

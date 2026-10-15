@@ -984,9 +984,11 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
 
             # Category toggles
             orig_dl = settings.NOTIFY_DEADLINES
+            orig_cf_notify = settings.NOTIFY_CF_SOLVES
             settings.NOTIFY_DEADLINES = False
             self.assertFalse(is_notify_enabled("deadlines"))
             settings.NOTIFY_DEADLINES = orig_dl
+            settings.NOTIFY_CF_SOLVES = False
 
             # 3. Non-blocking dispatch and payload verification
             with patch("requests.post") as mock_post:
@@ -1070,6 +1072,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
                 self.assertEqual(count, 1)
 
             # 7. Codeforces solve trigger
+            settings.NOTIFY_CF_SOLVES = True
             with patch("requests.post") as mock_post:
                 mock_post.return_value.status_code = 200
                 solve_item = {
@@ -1087,6 +1090,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         finally:
             settings.NTFY_TOPIC = orig_topic
             settings.NOTIFY_ENABLED = orig_enabled
+            settings.NOTIFY_CF_SOLVES = orig_cf_notify
             reset_dedupe_cache()
 
 
