@@ -12,6 +12,8 @@ import math
 import logging
 import threading
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util import Retry
 from datetime import datetime, timezone, timedelta
 from typing import Dict, List, Any, Optional
 
@@ -22,6 +24,30 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 cf_lock = threading.Lock()
 _cf_worker_started = False
+_cf_stop_event = threading.Event()
+
+_cf_session: Optional[requests.Session] = None
+_last_sub_id: Optional[int] = None
+_all_subs: List[Dict[str, Any]] = []
+_last_fetched_handle: str = ""
+
+
+def get_cf_session() -> requests.Session:
+    """Returns a reusable requests.Session with connection pooling and retry/backoff."""
+    global _cf_session
+    if _cf_session is None:
+        s = requests.Session()
+        retries = Retry(
+            total=3,
+            backoff_factor=1,
+            status_forcelist=[429, 500, 502, 503, 504],
+            raise_on_status=False,
+        )
+        adapter = HTTPAdapter(max_retries=retries)
+        s.mount("https://", adapter)
+        s.mount("http://", adapter)
+        _cf_session = s
+    return _cf_session
 
 
 def load_cf_cache() -> Dict[str, Any]:
@@ -80,6 +106,9 @@ def load_cf_cache() -> Dict[str, Any]:
             with open(settings.CF_CACHE_FILE, "r", encoding="utf-8") as f:
                 saved = json.load(f)
                 default_cf.update(saved)
+                global _last_sub_id
+                if saved.get("last_sub_id"):
+                    _last_sub_id = saved.get("last_sub_id")
         except Exception as e:
             logger.warning("Could not read cf_cache.json: %s", e)
     return default_cf
@@ -107,7 +136,7 @@ def get_cf_stats() -> Dict[str, Any]:
 
 def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
     """Fetches Codeforces profile stats, solves today, daily streaks, and gamification level."""
-    global cf_cache
+    global cf_cache, _last_sub_id, _all_subs, _last_fetched_handle
     if not handle:
         with cf_lock:
             cf_cache["handle"] = ""
@@ -115,10 +144,11 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
         return
 
     logger.info("Fetching Codeforces user stats for: %s", handle)
+    session = get_cf_session()
     try:
         # 1. User profile
         url_info = f"https://codeforces.com/api/user.info?handles={handle}"
-        r_info = requests.get(url_info, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        r_info = session.get(url_info, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
         r_info.raise_for_status()
         d_info = r_info.json()
         if d_info.get("status") != "OK" or not d_info.get("result"):
@@ -128,11 +158,38 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
         max_rating = user.get("maxRating", 0)
         rank = user.get("rank", "Unrated").title()
 
-        # 2. Submissions & Solved Streak (Query full submission history from official API)
-        url_status = f"https://codeforces.com/api/user.status?handle={handle}&from=1&count=10000"
-        r_status = requests.get(url_status, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
-        r_status.raise_for_status()
-        d_status = r_status.json()
+        # 2. Submissions & Solved Streak (Incremental fetch with fallback to full)
+        is_same_handle = (_last_fetched_handle == handle)
+        can_incremental = is_same_handle and (_last_sub_id is not None) and bool(_all_subs) and not force_profile_scrape
+
+        if can_incremental:
+            url_status = f"https://codeforces.com/api/user.status?handle={handle}&from=1&count=50"
+            r_status = session.get(url_status, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+            r_status.raise_for_status()
+            d_status = r_status.json()
+            new_subs = d_status.get("result", [])
+            sub_ids = [s.get("id") for s in new_subs]
+            if _last_sub_id in sub_ids:
+                idx = sub_ids.index(_last_sub_id)
+                if idx > 0:
+                    _all_subs = new_subs[:idx] + _all_subs
+                    _last_sub_id = new_subs[0].get("id")
+            else:
+                # Discontinuity/cache gap: fall back to full query
+                url_status = f"https://codeforces.com/api/user.status?handle={handle}&from=1&count=10000"
+                r_status = session.get(url_status, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+                r_status.raise_for_status()
+                d_status = r_status.json()
+                _all_subs = d_status.get("result", [])
+                _last_sub_id = _all_subs[0].get("id") if _all_subs else None
+        else:
+            url_status = f"https://codeforces.com/api/user.status?handle={handle}&from=1&count=10000"
+            r_status = session.get(url_status, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+            r_status.raise_for_status()
+            d_status = r_status.json()
+            _all_subs = d_status.get("result", [])
+            _last_sub_id = _all_subs[0].get("id") if _all_subs else None
+            _last_fetched_handle = handle
 
         solved_problem_ids = set()
         solved_days = set()
@@ -144,7 +201,7 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
 
         today_ist_str = datetime.now(IST).strftime("%Y-%m-%d")
 
-        for sub in d_status.get("result", []):
+        for sub in _all_subs:
             verdict = sub.get("verdict")
             if verdict in ["OK", "PRELIMINARY_PASSED"]:
                 prob = sub.get("problem", {})
@@ -231,7 +288,7 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
         contests_count = 0
         try:
             url_rating = f"https://codeforces.com/api/user.rating?handle={handle}"
-            r_rating = requests.get(url_rating, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+            r_rating = session.get(url_rating, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
             if r_rating.status_code == 200:
                 d_rating = r_rating.json()
                 if d_rating.get("status") == "OK":
@@ -296,6 +353,7 @@ def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
                 "rating_distribution": rating_distribution,
                 "tag_distribution": tag_distribution,
                 "hardest_solved": hardest_solved,
+                "last_sub_id": _last_sub_id,
                 "error": None,
             })
             save_cf_cache(cf_cache)
@@ -523,24 +581,37 @@ def fetch_github_stats(username: str) -> Dict[str, Any]:
     return load_github_cache(username)
 
 
-def start_cf_watcher(get_handle_fn):
+def start_cf_watcher(get_handle_fn, stop_event: Optional[threading.Event] = None):
     """Starts background polling daemon for Codeforces submissions."""
-    global _cf_worker_started
+    global _cf_worker_started, _cf_stop_event
     if _cf_worker_started:
         return
     _cf_worker_started = True
+    if stop_event is not None:
+        _cf_stop_event = stop_event
+    else:
+        _cf_stop_event.clear()
 
     def _worker():
-        logger.info("Codeforces live submission background watcher started (interval: 45s)")
-        time.sleep(5)
-        while True:
+        logger.info("Codeforces live submission background watcher started (interval: 300s)")
+        if _cf_stop_event.wait(5):
+            return
+        while not _cf_stop_event.is_set():
             try:
                 handle = get_handle_fn()
                 if handle:
                     fetch_cf_user_stats(handle)
             except Exception as e:
                 logger.debug("Background CF poll error: %s", e)
-            time.sleep(45)
+            if _cf_stop_event.wait(300):
+                break
 
     thread = threading.Thread(target=_worker, daemon=True)
     thread.start()
+
+
+def stop_cf_watcher():
+    """Signals Codeforces background watcher to stop and resets lifecycle state."""
+    global _cf_worker_started
+    _cf_stop_event.set()
+    _cf_worker_started = False

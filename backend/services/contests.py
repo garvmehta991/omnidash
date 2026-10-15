@@ -357,12 +357,19 @@ def get_contest_data() -> Dict[str, Any]:
         }
 
 
-def start_contest_watcher(cfg_loader_fn, cf_refresher_fn=None):
+_contest_stop_event = threading.Event()
+
+
+def start_contest_watcher(cfg_loader_fn, cf_refresher_fn=None, stop_event: Optional[threading.Event] = None):
     """Starts background daemon loop to refresh contests periodically."""
-    global _worker_started
+    global _worker_started, _contest_stop_event
     if _worker_started:
         return
     _worker_started = True
+    if stop_event is not None:
+        _contest_stop_event = stop_event
+    else:
+        _contest_stop_event.clear()
 
     def _worker():
         try:
@@ -370,14 +377,15 @@ def start_contest_watcher(cfg_loader_fn, cf_refresher_fn=None):
         except Exception as e:
             logger.error("Startup fetch exception: %s", e)
 
-        while True:
+        while not _contest_stop_event.is_set():
             interval = 600
             try:
                 cfg = cfg_loader_fn()
                 interval = int(cfg.get("refresh_interval_seconds", 600))
             except Exception:
                 pass
-            time.sleep(interval)
+            if _contest_stop_event.wait(interval):
+                break
             try:
                 refresh_contests(cfg_loader_fn, cf_refresher_fn)
             except Exception as e:
@@ -385,3 +393,10 @@ def start_contest_watcher(cfg_loader_fn, cf_refresher_fn=None):
 
     thread = threading.Thread(target=_worker, daemon=True)
     thread.start()
+
+
+def stop_contest_watcher():
+    """Signals contests background watcher to stop and resets lifecycle state."""
+    global _worker_started
+    _contest_stop_event.set()
+    _worker_started = False

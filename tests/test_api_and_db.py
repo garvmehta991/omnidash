@@ -533,6 +533,45 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         # Should return asynchronously in under 1 second rather than blocking for 2-30s
         self.assertLess(elapsed, 1.0)
 
+    def test_watcher_lifecycle_and_retry_session(self):
+        """Verify watchers lifecycle registry, session retry backoff, and no thread spawn in create_app."""
+        from backend.services.watchers import start_watchers, stop_watchers, are_watchers_running
+        from backend.services.codeforces import get_cf_session
+        from backend.factory import create_app
+
+        # 1. create_app should be import-safe and NOT automatically start watchers
+        stop_watchers()
+        self.assertFalse(are_watchers_running())
+        test_app = create_app()
+        self.assertIsNotNone(test_app)
+        self.assertFalse(are_watchers_running())
+
+        # 2. CF session with retries & backoff
+        s = get_cf_session()
+        self.assertIsNotNone(s)
+        self.assertIn("https://", s.adapters)
+        adapter = s.adapters["https://"]
+        self.assertEqual(adapter.max_retries.total, 3)
+        self.assertEqual(adapter.max_retries.backoff_factor, 1)
+        self.assertIn(429, adapter.max_retries.status_forcelist)
+
+        # 3. Explicit watcher start/stop & double-start protection
+        start_watchers()
+        self.assertTrue(are_watchers_running())
+        # Second call does not error or re-spawn
+        start_watchers()
+        self.assertTrue(are_watchers_running())
+        # Clean shutdown
+        stop_watchers()
+        self.assertFalse(are_watchers_running())
+
+        # 4. Service file should not duplicate --preload
+        service_file = os.path.join(settings.BASE_DIR, "omnidash.service")
+        with open(service_file, "r", encoding="utf-8") as f:
+            svc_content = f.read()
+        self.assertNotIn("--preload", svc_content)
+        self.assertIn("gunicorn -c gunicorn.conf.py wsgi:app", svc_content)
+
 
 if __name__ == "__main__":
     unittest.main()

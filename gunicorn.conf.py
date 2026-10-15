@@ -56,16 +56,36 @@ accesslog = "-"
 errorlog = "-"
 loglevel = "info"
 
+# Preloading the app in the master process gives fast worker forks and lower memory overhead.
+# preload_app = True is the single source of truth; CLI duplication in omnidash.service is removed.
 preload_app = True
 max_requests = 1000
 max_requests_jitter = 50
 reload = os.environ.get("GUNICORN_RELOAD", "0") == "1"
 
 def post_fork(server, worker):
-    """Called immediately after a worker has been forked to ensure clean SQLite state."""
+    """Called immediately after a worker has been forked to ensure clean SQLite state and start background watchers."""
     try:
         from backend.services.db import init_db
         init_db()
+    except Exception:
+        pass
+
+    try:
+        num_workers = getattr(server.cfg, "workers", 1)
+        # In Gunicorn, worker.age is 1-indexed. For workers > 1, worker index 0 corresponds to (worker.age - 1) % workers == 0.
+        is_worker_0 = (num_workers == 1) or ((getattr(worker, "age", 1) - 1) % num_workers == 0)
+        if is_worker_0:
+            from backend.services.watchers import start_watchers
+            start_watchers()
+    except Exception as e:
+        server.log.error("Failed to start background watchers in post_fork: %s", e)
+
+def worker_exit(server, worker):
+    """Called just after a worker has been exited, cleanly stopping watchers if running."""
+    try:
+        from backend.services.watchers import stop_watchers
+        stop_watchers()
     except Exception:
         pass
 

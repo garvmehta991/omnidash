@@ -84,6 +84,7 @@ def api_status():
     vitals = get_system_vitals()
     cfg = load_config()
     contest_data = get_contest_data()
+    cf_stats = get_cf_stats()
     now_ist = datetime.now(IST).strftime("%d %b %Y, %I:%M %p IST")
     return jsonify({
         "status": "healthy",
@@ -95,6 +96,8 @@ def api_status():
         "cf_handle": cfg.get("cf_handle", ""),
         "clist_enabled": contest_data["cache_info"]["clist_enabled"],
         "contests_cached": len(contest_data["contests"]),
+        "contests_last_updated": contest_data["cache_info"].get("last_updated_ist", "Never"),
+        "cf_last_updated": cf_stats.get("last_updated_ist", "Never"),
     })
 
 

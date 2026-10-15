@@ -119,19 +119,10 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(api_bp, name="api_v1", url_prefix="/api/v1")
 
-    # Initialize background watchers
-    from backend.services import (
-        start_contest_watcher, load_config, fetch_cf_user_stats, start_cf_watcher
-    )
-
-    start_contest_watcher(
-        cfg_loader_fn=load_config,
-        cf_refresher_fn=fetch_cf_user_stats,
-    )
-    start_cf_watcher(
-        get_handle_fn=lambda: load_config().get("cf_handle", "").strip(),
-    )
-
+    # NOTE: Background watchers (CF and Contests) are intentionally NOT started
+    # inside create_app() to keep create_app() import-safe and prevent duplicate
+    # threads under Gunicorn master preloading. They are managed explicitly via
+    # start_watchers() in gunicorn.conf.py (post_fork) or app.py (__main__).
     return app
 
 

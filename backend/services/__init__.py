@@ -54,6 +54,7 @@ from .codeforces import (
     load_github_cache,
     fetch_github_stats,
     start_cf_watcher,
+    stop_cf_watcher,
     cf_lock,
     cf_cache,
 )
@@ -62,8 +63,14 @@ from .contests import (
     refresh_contests,
     get_contest_data,
     start_contest_watcher,
+    stop_contest_watcher,
     contest_lock,
     contest_cache,
+)
+from .watchers import (
+    start_watchers,
+    stop_watchers,
+    are_watchers_running,
 )
 from .typing import (
     load_typing_snippets,
@@ -123,12 +130,17 @@ __all__ = [
     "load_github_cache",
     "fetch_github_stats",
     "start_cf_watcher",
+    "stop_cf_watcher",
     "cf_lock",
     "cf_cache",
     "format_duration",
     "refresh_contests",
     "get_contest_data",
     "start_contest_watcher",
+    "stop_contest_watcher",
+    "start_watchers",
+    "stop_watchers",
+    "are_watchers_running",
     "contest_lock",
     "contest_cache",
     "load_typing_snippets",
