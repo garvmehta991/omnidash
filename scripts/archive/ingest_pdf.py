@@ -6,7 +6,6 @@ extracts problems and solutions via pdftotext, and appends them to quant_puzzles
 """
 
 import os
-import sys
 import json
 import re
 import subprocess

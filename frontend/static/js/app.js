@@ -1175,16 +1175,9 @@
     setupPlatformFilters();
 
     // Custom Circular Checkbox SVG Injector
-    function initCustomCheckboxes() {
-      const checkSvg = `<svg class="custom-check-svg" viewBox="0 0 16 16" fill="none"><path class="custom-check-path" d="M3.5 8L6.2 10.8L12.5 4.5"/></svg>`;
-      document.querySelectorAll('.custom-check-box').forEach(box => {
-        if (!box.querySelector('svg')) {
-          box.innerHTML = checkSvg;
-        }
-      });
+    if (typeof window.injectCustomCheckboxes === 'function') {
+      window.injectCustomCheckboxes();
     }
-
-    initCustomCheckboxes();
 
     // War Room Features
     initInternCountdown();
@@ -1310,48 +1303,6 @@
           })
           .catch(() => {});
       }
-    }
-
-    window.openDailyRitualTray = function () {
-      const tray = document.getElementById("dailyRitualTray");
-      if (tray) tray.classList.add("open");
-    };
-
-    window.closeDailyRitualTray = function () {
-      const tray = document.getElementById("dailyRitualTray");
-      if (tray) tray.classList.remove("open");
-    };
-
-    window.toggleDailyRitualTray = function () {
-      const tray = document.getElementById("dailyRitualTray");
-      if (tray && tray.classList.contains("open")) {
-        window.closeDailyRitualTray();
-      } else {
-        window.openDailyRitualTray();
-      }
-    };
-
-    // Backward compatibility aliases
-    window.openRitualSidebar = window.openDailyRitualTray;
-    window.closeRitualSidebar = window.closeDailyRitualTray;
-    window.toggleDailyRitualSidebar = window.toggleDailyRitualTray;
-    window.toggleDailyRitual = window.toggleDailyRitualTray;
-
-    // Dismiss tray when clicking outside
-    document.addEventListener("click", (e) => {
-      const tray = document.getElementById("dailyRitualTray");
-      if (!tray || !tray.classList.contains("open")) return;
-      const isTrigger = e.target.closest("#ritualToggleBtn") || e.target.closest("#navRitualBtn");
-      if (!isTrigger && !tray.contains(e.target)) {
-        window.closeDailyRitualTray();
-      }
-    });
-
-    if (urlParams.get("ritual") === "1") {
-      window.openDailyRitualTray();
-      const cleanUrl = new URL(window.location);
-      cleanUrl.searchParams.delete("ritual");
-      window.history.replaceState({}, "", cleanUrl);
     }
 
     // Lock right side column (Events + Contests) height to exact natural Timetable height on desktop

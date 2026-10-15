@@ -1,4 +1,5 @@
 // --- Typing Engine ---
+(function () {
     const TYPE_STORAGE_V2 = 'garv_arena_type_v2';
 
     let typeStats = {
@@ -861,3 +862,12 @@
     selectFirstUncompletedSnippet();
     populateAlgoDropdown();
     loadSnippet();
+
+    window.loadSnippet = loadSnippet;
+    window.nextSnippet = nextSnippet;
+    window.selectFirstUncompletedSnippet = selectFirstUncompletedSnippet;
+    window.populateAlgoDropdown = populateAlgoDropdown;
+    window.loadTypingStorage = loadTypingStorage;
+    window.fetchTypingDatabase = fetchTypingDatabase;
+    window.setSnippetById = setSnippetById;
+  })();

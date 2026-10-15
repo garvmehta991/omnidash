@@ -1,4 +1,5 @@
 // --- Minimalist Zen Focus Mode: Strictly the number and nothing else ---
+(function () {
     let isZenMode = false;
     const zenBtn = document.getElementById('zenModeToggleBtn');
     const zenFloatingExit = document.getElementById('zenExitFloatingBtn');
@@ -196,3 +197,8 @@
         }
       });
     }
+
+    window.toggleZenMode = toggleZenMode;
+    window.enterZenMode = enterZenMode;
+    window.exitZenMode = exitZenMode;
+  })();

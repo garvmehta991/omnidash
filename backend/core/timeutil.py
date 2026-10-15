@@ -4,7 +4,6 @@ Centralizes timezone definitions, duration formatters, and timestamp helpers.
 """
 
 from datetime import datetime, timezone, timedelta
-from typing import Optional
 
 # Single source of truth for Indian Standard Time (UTC+5:30)
 IST = timezone(timedelta(hours=5, minutes=30))

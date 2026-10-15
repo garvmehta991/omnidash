@@ -3,7 +3,6 @@ from backend.core.config import settings
 Test suite for Kiosk Dashboard: Timetable validation, route testing, and contest integration.
 """
 
-import sys
 import unittest
 from backend.models.timetable import DAYS, TIME_SLOTS, RAW_SCHEDULE, parse_cell, get_full_timetable
 

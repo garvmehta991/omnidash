@@ -6,7 +6,6 @@ Guarantees clean startup, shutdown, and prevents duplicate thread spawning.
 
 import logging
 import threading
-from typing import Optional
 
 logger = logging.getLogger("omnidash.watchers")
 

@@ -129,12 +129,9 @@
 
     syncRitualTrayUI() {
       // 1. Inject custom checkbox SVGs if needed
-      const checkSvg = `<svg class="custom-check-svg" viewBox="0 0 16 16" fill="none"><path class="custom-check-path" d="M3.5 8L6.2 10.8L12.5 4.5"/></svg>`;
-      document.querySelectorAll('.custom-check-box').forEach(box => {
-        if (!box.querySelector('svg')) {
-          box.innerHTML = checkSvg;
-        }
-      });
+      if (typeof window.injectCustomCheckboxes === 'function') {
+        window.injectCustomCheckboxes();
+      }
 
       const data = this.loadRitualCommitments();
       const checkMath = document.getElementById('checkMath');

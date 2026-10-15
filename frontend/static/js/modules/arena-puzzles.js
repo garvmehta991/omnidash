@@ -1,4 +1,5 @@
 // --- Quant & Probability Puzzles Arena ---
+(function () {
     let allPuzzles = [];
     let filteredPuzzles = [];
     let currentPuzzleIndex = 0;
@@ -764,18 +765,31 @@
     window.initCustomPillSelect = initCustomPillSelect;
     window.toggleReviewMode = toggleReviewMode;
     window.ratePuzzle = ratePuzzle;
+    window.fetchPuzzles = fetchPuzzles;
+
+    Object.defineProperty(window, 'allPuzzles', {
+      get: () => allPuzzles,
+      set: (val) => { allPuzzles = val; },
+      configurable: true
+    });
 
     // Initialize custom pill dropdowns & puzzles immediately
     initCustomPillSelect('topicSelect');
     initCustomPillSelect('sourceSelect');
     initCustomPillSelect('typeAlgoSelect');
 
-    if (typeof updateArenaTimerUI === 'function') updateArenaTimerUI();
-    if (typeof loadZetamacStorage === 'function') loadZetamacStorage();
-    if (typeof loadTypingStorage === 'function') loadTypingStorage();
-    if (typeof selectFirstUncompletedSnippet === 'function') selectFirstUncompletedSnippet();
-    if (typeof populateAlgoDropdown === 'function') populateAlgoDropdown();
-    if (typeof loadSnippet === 'function') loadSnippet();
+    if (typeof window.updateArenaTimerUI === 'function') window.updateArenaTimerUI();
+    else if (typeof updateArenaTimerUI === 'function') updateArenaTimerUI();
+    if (typeof window.loadZetamacStorage === 'function') window.loadZetamacStorage();
+    else if (typeof loadZetamacStorage === 'function') loadZetamacStorage();
+    if (typeof window.loadTypingStorage === 'function') window.loadTypingStorage();
+    else if (typeof loadTypingStorage === 'function') loadTypingStorage();
+    if (typeof window.selectFirstUncompletedSnippet === 'function') window.selectFirstUncompletedSnippet();
+    else if (typeof selectFirstUncompletedSnippet === 'function') selectFirstUncompletedSnippet();
+    if (typeof window.populateAlgoDropdown === 'function') window.populateAlgoDropdown();
+    else if (typeof populateAlgoDropdown === 'function') populateAlgoDropdown();
+    if (typeof window.loadSnippet === 'function') window.loadSnippet();
+    else if (typeof loadSnippet === 'function') loadSnippet();
 
     initInitialPuzzle();
     fetchPuzzles();
@@ -793,3 +807,4 @@
         puzzleViewedThisSession = true;
       });
     }
+  })();

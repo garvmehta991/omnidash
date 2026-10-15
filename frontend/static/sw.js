@@ -33,7 +33,7 @@ const SHELL_URLS = [
   '/static/js/utils/audio.js?v=2.7',
   '/static/js/utils/ticker.js?v=2.7',
   '/static/js/modules/command-palette.js?v=2.7',
-  '/static/js/modules/global-timer.js?v=2.7',
+  '/static/js/global-timer.js?v=2.7',
   '/static/vendor/highlight.css',
   '/static/vendor/highlight.min.js',
   '/static/vendor/marked.min.js',

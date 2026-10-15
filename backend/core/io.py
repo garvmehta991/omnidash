@@ -7,7 +7,7 @@ import json
 import logging
 import os
 import tempfile
-from typing import Any, Optional
+from typing import Any
 
 logger = logging.getLogger("omnidash.io")
 

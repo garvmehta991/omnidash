@@ -964,7 +964,6 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             notify_contest_if_soon,
             notify_cf_solve,
             check_contests,
-            check_cf_solves,
             reset_dedupe_cache,
         )
 

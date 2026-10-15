@@ -71,15 +71,27 @@
     }
   }
 
+  function injectCustomCheckboxes(root) {
+    const checkSvg = `<svg class="custom-check-svg" viewBox="0 0 16 16" fill="none"><path class="custom-check-path" d="M3.5 8L6.2 10.8L12.5 4.5"/></svg>`;
+    const container = root || document;
+    container.querySelectorAll('.custom-check-box').forEach(box => {
+      if (!box.querySelector('svg')) {
+        box.innerHTML = checkSvg;
+      }
+    });
+  }
+
   const dom = {
     escapeHtml,
     formatBytes,
     on,
     renderMath,
+    injectCustomCheckboxes,
     KATEX_OPTIONS,
   };
 
   window.dom = dom;
   window.escapeHtml = escapeHtml;
   window.formatBytes = formatBytes;
+  window.injectCustomCheckboxes = injectCustomCheckboxes;
 })();

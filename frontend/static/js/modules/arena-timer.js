@@ -1,4 +1,5 @@
 // --- Versatile Timer Engine (Powered by OmniDash GlobalTimer) ---
+(function () {
     const timerCard = document.getElementById('timerCard');
     const timerDisplay = document.getElementById('timerDisplay');
     const timerPhasePill = document.getElementById('timerPhasePill');
@@ -308,3 +309,6 @@
     // Initial render
     updateArenaTimerUI();
     refreshArenaSessionLog();
+
+    window.updateArenaTimerUI = updateArenaTimerUI;
+  })();

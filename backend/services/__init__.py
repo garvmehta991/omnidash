@@ -170,6 +170,8 @@ __all__ = [
     "verify_typing_admin_password",
     "load_typing_stats",
     "save_typing_stats",
+    "db_conn",
+    "init_db",
     "db_get_ritual_status",
     "db_save_ritual_status",
     "db_get_ritual_history",

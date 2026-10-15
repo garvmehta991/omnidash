@@ -4,7 +4,6 @@ Queries direct platform APIs for Codeforces, AtCoder, and CodeChef.
 Maintains thread-safe in-memory caching and periodic background updates.
 """
 
-import os
 import re
 import time
 import logging
