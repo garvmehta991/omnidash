@@ -786,9 +786,56 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('id="gauntletScreenResults"', html)
         self.assertIn('src="/static/js/modules/arena-gauntlet.js', html)
 
+    def test_full_text_search_api_and_indexing(self):
+        """Verify SQLite FTS5 search indexing, query ranking, and markup integration (Mission 15)."""
+        # 1. Empty query returns empty results
+        empty_resp = self.client.get("/api/search")
+        self.assertEqual(empty_resp.status_code, 200)
+        self.assertEqual(len(empty_resp.get_json().get("results", [])), 0)
+
+        # 2. Trigger reindex
+        reindex_resp = self.client.post("/api/search/reindex")
+        self.assertEqual(reindex_resp.status_code, 200)
+        stats = reindex_resp.get_json().get("stats", {})
+        self.assertIn("vault_indexed", stats)
+        self.assertIn("puzzles_indexed", stats)
+
+        # 3. Query with match returns ranked results with snippet highlighting
+        search_resp = self.client.get("/api/search?q=probability")
+        self.assertEqual(search_resp.status_code, 200)
+        res_data = search_resp.get_json()
+        self.assertEqual(res_data.get("status"), "ok")
+        results = res_data.get("results", [])
+        self.assertGreater(len(results), 0)
+        first = results[0]
+        self.assertIn("path", first)
+        self.assertIn("title", first)
+        self.assertIn("scope", first)
+        self.assertIn("snippet", first)
+        self.assertIn("<mark>", first["snippet"])
+
+        # 4. Scoped query limits results to requested scope
+        vault_resp = self.client.get("/api/search?q=roadmap&scope=vault")
+        self.assertEqual(vault_resp.status_code, 200)
+        for r in vault_resp.get_json().get("results", []):
+            self.assertEqual(r["scope"], "vault")
+
+        # 5. Fault tolerance: Special characters and unbalanced quotes degrade gracefully
+        weird_resp = self.client.get('/api/search?q="unclosed+quotes*&^%$#')
+        self.assertEqual(weird_resp.status_code, 200)
+        self.assertEqual(weird_resp.get_json().get("status"), "ok")
+
+        # 6. Verify drive/vault template contains FTS results container
+        drive_resp = self.client.get("/drive")
+        self.assertEqual(drive_resp.status_code, 200)
+        drive_html = drive_resp.data.decode()
+        self.assertIn('id="driveFtsSection"', drive_html)
+        self.assertIn('id="driveFtsGrid"', drive_html)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 

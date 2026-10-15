@@ -116,6 +116,54 @@
       return curr;
     }
 
+    let lastFtsQuery = '';
+    function fetchAndRenderFts(q) {
+      const ftsSec = document.getElementById('driveFtsSection');
+      const ftsGrid = document.getElementById('driveFtsGrid');
+      if (!ftsSec || !ftsGrid) return;
+
+      if (!q || q.length < 2) {
+        ftsSec.style.display = 'none';
+        ftsGrid.innerHTML = '';
+        lastFtsQuery = '';
+        return;
+      }
+
+      if (q === lastFtsQuery) return;
+      lastFtsQuery = q;
+
+      fetch('/api/search?q=' + encodeURIComponent(q) + '&scope=vault&limit=15')
+        .then(r => r.json())
+        .then(data => {
+          if (!data || !data.results || data.results.length === 0) {
+            ftsSec.style.display = 'none';
+            ftsGrid.innerHTML = '';
+            return;
+          }
+          ftsGrid.innerHTML = '';
+          ftsSec.style.display = 'block';
+
+          data.results.forEach(res => {
+            const card = document.createElement('div');
+            card.className = 'fts-result-card';
+            card.innerHTML = `
+              <div class="fts-result-top">
+                <span class="fts-result-title">${escapeHtml(res.title || res.path)}</span>
+                <span class="fts-result-path">${escapeHtml(res.path)}</span>
+              </div>
+              <div class="fts-result-snippet">${res.snippet || ''}</div>
+            `;
+            card.addEventListener('click', () => {
+              openFileViewer(res.path);
+            });
+            ftsGrid.appendChild(card);
+          });
+        })
+        .catch(() => {
+          ftsSec.style.display = 'none';
+        });
+    }
+
     // Render Current Directory
     function renderCurrentView() {
       const node = findFolderNode(vaultTree, currentFolder);
@@ -123,6 +171,7 @@
       const searchQuery = document.getElementById('driveSearchInput').value.toLowerCase().trim();
 
       renderBreadcrumbs();
+      fetchAndRenderFts(searchQuery);
 
       let folders = items.filter(i => i.type === 'folder');
       let files = items.filter(i => i.type === 'file');

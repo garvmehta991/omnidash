@@ -33,6 +33,11 @@ from .puzzles import (
     get_puzzle_reviews,
     save_puzzle_reviews,
 )
+from .search import (
+    search_fts,
+    index_vault_and_puzzles,
+    delete_indexed_vault_path,
+)
 from .config import (
 
 
@@ -157,5 +162,8 @@ __all__ = [
     "db_calculate_ritual_streak",
     "get_puzzle_reviews",
     "save_puzzle_reviews",
+    "search_fts",
+    "index_vault_and_puzzles",
+    "delete_indexed_vault_path",
 ]
 

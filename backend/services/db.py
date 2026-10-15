@@ -158,6 +158,27 @@ def init_db(force: bool = False):
             CREATE INDEX IF NOT EXISTS idx_ritual_date ON ritual_history(date DESC);
         """)
 
+        # 6. Full-Text Search Tables (FTS5) for Vault & Puzzles (Mission 15)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS vault_fts_meta (
+                path TEXT PRIMARY KEY,
+                mtime REAL NOT NULL,
+                indexed_at REAL NOT NULL
+            );
+        """)
+        try:
+            cursor.execute("""
+                CREATE VIRTUAL TABLE IF NOT EXISTS vault_fts USING fts5(
+                    path UNINDEXED,
+                    title,
+                    scope,
+                    content,
+                    tokenize='porter unicode61'
+                );
+            """)
+        except Exception as e:
+            logger.warning("FTS5 table creation skipped or unsupported: %s", e)
+
         conn.commit()
         run_migrations(conn)
 

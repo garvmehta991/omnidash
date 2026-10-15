@@ -272,6 +272,49 @@
     return 0;
   }
 
+  let ftsDebounceTimeout = null;
+  let activeFtsQuery = '';
+
+  function fetchFtsForPalette(query) {
+    if (!query || query.length < 2) return;
+    activeFtsQuery = query;
+
+    clearTimeout(ftsDebounceTimeout);
+    ftsDebounceTimeout = setTimeout(() => {
+      fetch('/api/search?q=' + encodeURIComponent(query) + '&limit=5')
+        .then(r => r.json())
+        .then(data => {
+          if (activeFtsQuery !== query) return;
+          if (data && data.results && data.results.length > 0) {
+            const ftsCmds = data.results.map(r => ({
+              id: `fts-${r.scope}-${r.path}`,
+              title: r.title || r.path,
+              desc: (r.snippet || '').replace(/<[^>]+>/g, '') || r.path,
+              category: r.scope === 'vault' ? 'Vault Notes' : 'Puzzles',
+              badge: r.scope === 'vault' ? 'Note' : 'Puzzle',
+              action: () => {
+                close();
+                if (r.scope === 'vault') {
+                  window.location.href = `/drive?file=${encodeURIComponent(r.path)}`;
+                } else {
+                  window.location.href = r.path;
+                }
+              }
+            }));
+
+            const existingIds = new Set(filteredCommands.map(c => c.id));
+            ftsCmds.forEach(cmd => {
+              if (!existingIds.has(cmd.id)) {
+                filteredCommands.push(cmd);
+              }
+            });
+            renderResults();
+          }
+        })
+        .catch(() => {});
+    }, 150);
+  }
+
   function filterCommands(query) {
     const all = getAllCommands();
     if (!query || !query.trim()) {
@@ -287,6 +330,8 @@
     });
     scored.sort((a, b) => b.score - a.score);
     filteredCommands = scored.map((s) => s.cmd);
+
+    fetchFtsForPalette(query.trim());
   }
 
   function renderResults() {
