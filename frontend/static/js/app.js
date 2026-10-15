@@ -99,7 +99,8 @@
       const rs = pad(secondsUntilReload % 60);
       reloadTimerElem.textContent = `${rm}:${rs}`;
     }
-  }  if (secondsUntilReload <= 0) {
+
+    if (secondsUntilReload <= 0) {
       secondsUntilReload = PAGE_RELOAD_INTERVAL;
       silentBackgroundSync();
     }
@@ -113,6 +114,12 @@
         if (Array.isArray(dls)) renderDeadlines(dls);
       })
       .catch(() => {});
+
+    fetch("/api/contests")
+      .then((r) => r.json())
+      .then(updateContestsDisplay)
+      .catch(() => {});
+  }
 
   function updateContestsDisplay(data) {
     if (!data) return;
@@ -128,12 +135,6 @@
       const lu = document.getElementById("contestsLastUpdated");
       if (lu) lu.textContent = data.cache_info.last_updated_ist;
     }
-  }
-
-  fetch("/api/contests")
-    .then((r) => r.json())
-    .then(updateContestsDisplay)
-    .catch(() => {});
   }
 
   let lastGreetingMinute = -1;
@@ -1145,10 +1146,6 @@
       }
     }
   }
-
-  
-
-
 
   function setupMobileDaySelector() {
     document.querySelectorAll(".day-pill").forEach((pill) => {
