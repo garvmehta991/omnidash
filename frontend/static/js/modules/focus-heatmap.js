@@ -171,7 +171,7 @@
     }
   }
 
-  // Subscribe to SSE eventBus stream
+  // Subscribe to timer session events and SSE stream
   if (window.bus && typeof window.bus.on === 'function') {
     window.bus.on('stream:timersummary', (summary) => {
       if (summary) renderHeatmap(summary);
@@ -179,6 +179,29 @@
     window.bus.on('stream:ritual', () => {
       fetchSummary();
     });
+    window.bus.on('kiosk-timer-session-saved', () => {
+      fetchSummary();
+    });
+    window.bus.on('kiosk-timer-session-deleted', () => {
+      fetchSummary();
+    });
+  }
+
+  // If on profile page where app.js is not loaded, connect SSE for live timer summary
+  if (typeof window !== 'undefined' && window.EventSource && !window._profileEventSource && window.location && window.location.pathname === '/profile') {
+    try {
+      const es = new EventSource('/api/stream');
+      window._profileEventSource = es;
+      es.addEventListener('timersummary', (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data) renderHeatmap(data);
+        } catch (err) {}
+      });
+      es.addEventListener('ritual', () => {
+        fetchSummary();
+      });
+    } catch (e) {}
   }
 
   if (document.readyState === 'loading') {

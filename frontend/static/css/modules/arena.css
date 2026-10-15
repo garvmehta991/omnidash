@@ -3033,6 +3033,46 @@ body.zen-mode-active.zen-typing-active .typing-hint {
   display: none;
 }
 
+/* Zen Mode for Mental Math */
+body.zen-mode-active.zen-math #timer-view {
+  display: none;
+}
+body.zen-mode-active.zen-math #zetamac-view {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+body.zen-mode-active.zen-math .zm-analytics-bar,
+body.zen-mode-active.zen-math .zm-history-log,
+body.zen-mode-active.zen-math .zm-stat-pill,
+body.zen-mode-active.zen-math .zm-controls-row {
+  display: none !important;
+}
+
+/* Zen Mode for Quant Puzzles */
+body.zen-mode-active.zen-puzzles #timer-view {
+  display: none;
+}
+body.zen-mode-active.zen-puzzles #puzzles-view {
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+body.zen-mode-active.zen-puzzles .puzzles-toolbar-card,
+body.zen-mode-active.zen-puzzles .upcoming-puzzles-strip {
+  display: none !important;
+}
+
 /* --------------------------------------------------------------------------
    Responsive Breakpoints
    -------------------------------------------------------------------------- */

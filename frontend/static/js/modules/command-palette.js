@@ -229,7 +229,7 @@
       window.api.get('/api/courses')
         .then((res) => {
           if (res) {
-            const courses = res.courses || (res.data ? res.data : res);
+            const courses = (typeof res === 'object') ? (res.courses || res.data || res) : {};
             appendCourseCommands(courses);
           }
         })

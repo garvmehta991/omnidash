@@ -20,31 +20,24 @@
       const target = activeTab ? activeTab.dataset.target : 'timer-view';
       if (target === 'typing-view') {
         document.body.classList.add('zen-typing-active');
-        prevActiveTabTarget = null;
         const hiddenInput = document.getElementById('typeHiddenInput');
         if (hiddenInput) hiddenInput.focus();
-      } else if (target !== 'timer-view') {
-        prevActiveTabTarget = target;
-        const tabTimer = document.getElementById('tabBtnTimer');
-        if (tabTimer) tabTimer.click();
+      } else if (target === 'zetamac-view') {
+        document.body.classList.add('zen-math');
+        const zmInput = document.getElementById('zmAnswerInput');
+        if (zmInput) zmInput.focus();
+      } else if (target === 'puzzles-view') {
+        document.body.classList.add('zen-puzzles');
       } else {
-        prevActiveTabTarget = null;
+        document.body.classList.add('zen-timer');
       }
     }
 
     function exitZenMode() {
       isZenMode = false;
-      document.body.classList.remove('zen-mode-active');
-      document.body.classList.remove('zen-typing-active');
+      document.body.classList.remove('zen-mode-active', 'zen-typing-active', 'zen-math', 'zen-puzzles', 'zen-timer');
       if (zenFloatingExit) zenFloatingExit.style.display = 'none';
       if (zenBtn) zenBtn.classList.remove('active');
-
-      // Restore previous tab if switched
-      if (prevActiveTabTarget) {
-        const prevBtn = document.querySelector(`.arena-tab-btn[data-target="${prevActiveTabTarget}"]`);
-        if (prevBtn) prevBtn.click();
-        prevActiveTabTarget = null;
-      }
     }
 
     if (zenBtn) zenBtn.addEventListener('click', toggleZenMode);
@@ -57,6 +50,8 @@
         if (isZenMode) {
           if (e.target.closest('#timerDisplay')) return; // Number click toggles start/pause
           if (e.target.closest('#typingCard')) return; // Typing card interaction
+          if (e.target.closest('#zmProblemCard') || e.target.closest('#zmAnswerInput') || e.target.closest('#zmGameScreen')) return;
+          if (e.target.closest('#puzzleCardContainer') || e.target.closest('.quant-puzzle-card')) return;
           exitZenMode();
         }
       });
