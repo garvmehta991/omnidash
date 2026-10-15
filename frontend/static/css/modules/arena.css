@@ -39,8 +39,7 @@
   min-height: 44px;
   background: var(--surface);
   border: none;
-  border-bottom: 1px solid #ef4444;
-  border-bottom: 1px solid var(--section-arena);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   box-shadow: none;
   gap: var(--space-3);

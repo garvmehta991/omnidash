@@ -39,8 +39,7 @@ body.drive-page-body {
   gap: var(--space-3);
   background: var(--surface);
   border: none;
-  border-bottom: 1px solid #eab308;
-  border-bottom: 1px solid var(--section-vault);
+  border-bottom: 1px solid var(--line);
   border-radius: 0;
   box-shadow: none;
   padding: 8px var(--space-4);

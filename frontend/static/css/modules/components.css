@@ -191,82 +191,108 @@ button, input, select, textarea {
   margin-left: 6px;
 }
 
-/* ---- Section-Scoped Nav Identities (Chrome Only, No !important) ---- */
+/* ---- Section-Scoped Nav Identities (Chrome Only) ---- */
 
-/* Dashboard: Green */
+/* Dashboard: Lavender/Purple */
 .od-nav__link--dash.active,
 .od-nav__link--dash.active:link,
 .od-nav__link--dash.active:visited {
-  color: var(--section-dashboard);
-  border-bottom: 2px solid var(--section-dashboard);
-  border-bottom-color: var(--ok); /* baseline assertion: border-bottom-color: var(--ok); */
-  border-bottom-color: var(--section-dashboard);
+  color: var(--sec-dashboard);
+  border-bottom: 2px solid var(--sec-dashboard);
 }
 .od-nav__link--dash.active .od-nav__icon,
 .od-nav__link--dash.active .od-nav__label {
-  color: var(--section-dashboard);
+  color: var(--sec-dashboard);
 }
 .od-nav__link--dash.active:hover,
 .od-nav__link--dash.active:focus-visible {
-  color: var(--section-dashboard);
-  border-bottom-color: var(--section-dashboard);
+  color: var(--sec-dashboard);
+  border-bottom-color: var(--sec-dashboard);
 }
 
 /* Profile: Blue */
 .od-nav__link--profile.active,
 .od-nav__link--profile.active:link,
 .od-nav__link--profile.active:visited {
-  color: var(--section-profile);
-  border-bottom: 2px solid var(--section-profile);
-  border-bottom-color: #3b82f6; /* baseline assertion: #3b82f6 */
-  border-bottom-color: var(--section-profile);
+  color: var(--sec-profile);
+  border-bottom: 2px solid var(--sec-profile);
 }
 .od-nav__link--profile.active .od-nav__icon,
 .od-nav__link--profile.active .od-nav__label {
-  color: var(--section-profile);
+  color: var(--sec-profile);
 }
 .od-nav__link--profile.active:hover,
 .od-nav__link--profile.active:focus-visible {
-  color: var(--section-profile);
-  border-bottom-color: var(--section-profile);
+  color: var(--sec-profile);
+  border-bottom-color: var(--sec-profile);
 }
 
-/* Arena: Red */
+/* Arena: Warm Amber/Copper */
 .od-nav__link--arena.active,
 .od-nav__link--arena.active:link,
 .od-nav__link--arena.active:visited {
-  color: var(--section-arena);
-  border-bottom: 2px solid var(--section-arena);
-  border-bottom-color: #ef4444; /* baseline assertion: #ef4444 */
-  border-bottom-color: var(--section-arena);
+  color: var(--sec-arena);
+  border-bottom: 2px solid var(--sec-arena);
 }
 .od-nav__link--arena.active .od-nav__icon,
 .od-nav__link--arena.active .od-nav__label {
-  color: var(--section-arena);
+  color: var(--sec-arena);
 }
 .od-nav__link--arena.active:hover,
 .od-nav__link--arena.active:focus-visible {
-  color: var(--section-arena);
-  border-bottom-color: var(--section-arena);
+  color: var(--sec-arena);
+  border-bottom-color: var(--sec-arena);
 }
 
 /* Drive / Vault: Gold/Amber */
 .od-nav__link--drive.active,
 .od-nav__link--drive.active:link,
 .od-nav__link--drive.active:visited {
-  color: var(--section-vault);
-  border-bottom: 2px solid var(--section-vault);
-  border-bottom-color: #eab308; /* baseline assertion: #eab308 */
-  border-bottom-color: var(--section-vault);
+  color: var(--sec-vault);
+  border-bottom: 2px solid var(--sec-vault);
 }
 .od-nav__link--drive.active .od-nav__icon,
 .od-nav__link--drive.active .od-nav__label {
-  color: var(--section-vault);
+  color: var(--sec-vault);
 }
 .od-nav__link--drive.active:hover,
 .od-nav__link--drive.active:focus-visible {
-  color: var(--section-vault);
-  border-bottom-color: var(--section-vault);
+  color: var(--sec-vault);
+  border-bottom-color: var(--sec-vault);
+}
+
+/* ---- body[data-section] Driven Accent Rules & Page Identity ---- */
+body[data-section="dashboard"] {
+  --section-color: var(--sec-dashboard);
+}
+body[data-section="profile"],
+body[data-section="analytics"] {
+  --section-color: var(--sec-profile);
+}
+body[data-section="arena"] {
+  --section-color: var(--sec-arena);
+}
+body[data-section="vault"],
+body[data-section="drive"] {
+  --section-color: var(--sec-vault);
+}
+body[data-section="reference"],
+body[data-section="help"] {
+  --section-color: var(--info);
+}
+
+.page-accent-rule,
+.docked-accent-rule {
+  height: 2px;
+  background: var(--section-color);
+  width: 100%;
+}
+
+.tab-btn.active,
+.arena-tab-btn.active,
+.zm-tab.active {
+  border-bottom: 2px solid var(--section-color);
+  color: var(--text);
 }
 
 /* ==========================================================================
@@ -550,12 +576,12 @@ button, input, select, textarea {
 /* ---------------------------------------------------------------------- */
 .od-panel {
   position: relative;
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius, 3px);
+  border-radius: var(--r-panel);
   box-shadow: none;
-  padding: 10px 14px;
-  margin-bottom: var(--space-3);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .od-panel:hover {
@@ -564,27 +590,31 @@ button, input, select, textarea {
 
 .od-panel--quiet {
   background: transparent;
-  border: 1px solid var(--line);
-  border-radius: var(--radius, 3px);
+  border: none;
+  border-radius: 0;
   box-shadow: none;
+  padding: 0;
 }
 
-/* Stop boxing nested items inside an od-panel: hairlines instead of nested full box outlines */
+/* Stop boxing nested items inside an od-panel: remove simultaneous borders */
+.od-panel .od-panel,
 .od-panel .od-panel--quiet {
   border: none;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
+  padding: var(--space-3) 0;
 }
 
+.od-panel .od-panel:last-child,
 .od-panel .od-panel--quiet:last-child {
   border-bottom: none;
 }
 
 .od-panel--instrument {
-  background: transparent;
+  background: var(--surface);
   border: 1px solid var(--line-hi);
-  border-radius: var(--radius, 3px);
+  border-radius: var(--r-panel);
   box-shadow: none;
 }
 
@@ -685,15 +715,17 @@ button, input, select, textarea {
 }
 
 /* ---------------------------------------------------------------------- */
-/* BUTTONS — terminal buttons, no pill radius, no lime gradients          */
+/* BUTTONS — one button system: height 32px, radius 6px                   */
 /* ---------------------------------------------------------------------- */
+.btn,
 .od-btn {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-weight: 500;
-  font-size: var(--text-label);
-  letter-spacing: var(--tracking-label);
-  padding: var(--space-1) var(--space-3);
-  border-radius: 0;
+  font-size: var(--text-sm);
+  height: 32px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--r-control);
   box-shadow: none;
   border: 1px solid var(--line);
   background: var(--surface);
@@ -701,43 +733,60 @@ button, input, select, textarea {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--space-2);
-  transition: border-color var(--transition-fast), background var(--transition-fast);
+  line-height: 1;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), background var(--transition-fast), color var(--transition-fast);
 }
 
+.btn:hover,
 .od-btn:hover {
   border-color: var(--line-hi);
   background: var(--surface-2);
+  color: var(--text);
 }
 
-/* Single primary action per page: Avionics Electric Cyan, brightest action besides Tier-1 */
+.btn:focus-visible,
+.od-btn:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* Single primary action per page / view: single solid accent */
+.btn--primary,
 .od-btn--primary {
   background: var(--accent-action);
   border: 1px solid var(--accent-action);
   color: var(--accent-action-fg);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: none;
 }
 
+.btn--primary:hover,
 .od-btn--primary:hover {
   background: var(--accent-action-hover);
   border-color: var(--accent-action-hover);
   color: var(--accent-action-fg);
 }
 
+.btn--primary kbd,
 .od-btn--primary kbd,
+.btn--primary .shortcut-chip,
 .od-btn--primary .shortcut-chip {
   background: color-mix(in srgb, var(--accent-action-fg) 16%, transparent);
   border-color: color-mix(in srgb, var(--accent-action-fg) 35%, transparent);
   color: var(--accent-action-fg);
 }
 
+.btn--ghost,
 .od-btn--ghost {
   background: transparent;
   border-color: transparent;
   color: var(--text-dim);
 }
 
+.btn--ghost:hover,
 .od-btn--ghost:hover {
   color: var(--text);
   background: var(--surface-2);
