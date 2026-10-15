@@ -509,6 +509,30 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             # Restore original deadlines
             db_save_deadlines(orig_deadlines)
 
+    def test_db_conn_closing_and_rapid_async_refresh_cf(self):
+        """Verify that opening N db connections closes them properly without leak and rapid /api/refresh-cf returns 202."""
+        from backend.services.db import db_conn
+        import time
+
+        # 1. Test opening N connections consecutively; verify no SQLite lock or leaked connection errors
+        for i in range(30):
+            with db_conn() as conn:
+                res = conn.execute("SELECT 1 as val").fetchone()
+                self.assertEqual(res["val"], 1)
+
+        # 2. Test rapid concurrent/repeated POST /api/refresh-cf calls return 202 without blocking
+        t0 = time.time()
+        r1 = self.client.post("/api/refresh-cf")
+        r2 = self.client.post("/api/refresh-cf")
+        elapsed = time.time() - t0
+
+        self.assertEqual(r1.status_code, 202)
+        self.assertEqual(r1.get_json(), {"status": "accepted"})
+        self.assertEqual(r2.status_code, 202)
+        self.assertEqual(r2.get_json(), {"status": "accepted"})
+        # Should return asynchronously in under 1 second rather than blocking for 2-30s
+        self.assertLess(elapsed, 1.0)
+
 
 if __name__ == "__main__":
     unittest.main()

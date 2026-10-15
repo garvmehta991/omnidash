@@ -3,6 +3,7 @@ import os
 import logging
 import threading
 import time
+import uuid
 from datetime import datetime
 from backend.core.config import settings
 from backend.services import (
@@ -357,8 +358,7 @@ def api_cf_stats():
     if cf_handle and (force or (time.time() - last_epoch > 45)):
         threading.Thread(target=fetch_cf_user_stats, args=(cf_handle,), daemon=True).start()
 
-    with cf_lock:
-        return jsonify(cf_cache)
+    return jsonify(get_cf_stats())
 
 
 @api_bp.route("/profile", methods=["GET", "POST"])
@@ -406,33 +406,25 @@ def api_refresh_cf():
     lc_handle = handles.get("leetcode", cf_handle).strip()
     gh_handle = handles.get("github", cf_handle).strip()
 
-    if cf_handle:
-        try:
-            fetch_cf_user_stats(cf_handle, force_profile_scrape=True)
-        except Exception as e:
-            logger.warning("Manual CF refresh error: %s", e)
+    def _do_refresh():
+        if cf_handle:
+            try:
+                fetch_cf_user_stats(cf_handle, force_profile_scrape=True)
+            except Exception as e:
+                logger.warning("Manual CF refresh error: %s", e)
+        if lc_handle:
+            try:
+                fetch_leetcode_stats(lc_handle)
+            except Exception as e:
+                logger.warning("Manual LC refresh error: %s", e)
+        if gh_handle:
+            try:
+                fetch_github_stats(gh_handle)
+            except Exception as e:
+                logger.warning("Manual GH refresh error: %s", e)
 
-    threads = []
-    if lc_handle:
-        try:
-            t_lc = threading.Thread(target=fetch_leetcode_stats, args=(lc_handle,), daemon=True)
-            threads.append(t_lc)
-            t_lc.start()
-        except Exception as e:
-            logger.warning("Manual LC refresh error: %s", e)
-    if gh_handle:
-        try:
-            t_gh = threading.Thread(target=fetch_github_stats, args=(gh_handle,), daemon=True)
-            threads.append(t_gh)
-            t_gh.start()
-        except Exception as e:
-            logger.warning("Manual GH refresh error: %s", e)
-
-    for t in threads:
-        t.join(timeout=2.0)
-
-    with cf_lock:
-        return jsonify(cf_cache)
+    threading.Thread(target=_do_refresh, daemon=True).start()
+    return jsonify({"status": "accepted"}), 202
 
 
 @api_bp.route("/cf-handle", methods=["POST"])
@@ -489,7 +481,7 @@ def api_deadlines():
 
         deadlines = load_deadlines(max_completed_age_days=None)
         new_dl = {
-            "id": f"dl-{int(time.time() * 1000)}",
+            "id": f"dl-{uuid.uuid4().hex[:12]}",
             "title": title,
             "course": course,
             "due_date": due_date,

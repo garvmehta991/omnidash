@@ -3,12 +3,14 @@ OmniDash Typing Database Service
 Manages extensible typing snippets stored in data/typing/ as JSON files.
 """
 
+import hmac
 import json
 import os
 import re
 import time
 import threading
 from typing import Any, Dict, List, Optional, Tuple
+from werkzeug.security import check_password_hash
 from backend.core.config import settings
 from .config import load_config
 
@@ -97,12 +99,21 @@ def _slugify(title: str) -> str:
 
 
 def verify_typing_admin_password(password: str) -> bool:
-    """Checks the provided password against config.json admin_password or settings.ADMIN_PASSWORD."""
+    """Checks the provided password against config.json admin_password or settings.ADMIN_PASSWORD using hash / constant-time comparison."""
     if not password:
         return False
     cfg = load_config()
     expected = cfg.get("admin_password") or settings.ADMIN_PASSWORD
-    return password == expected
+    if not expected:
+        return False
+
+    if expected.startswith(("scrypt:", "pbkdf2:")):
+        return check_password_hash(expected, password)
+
+    if hasattr(settings, "ADMIN_PASSWORD_HASH") and expected == settings.ADMIN_PASSWORD:
+        return check_password_hash(settings.ADMIN_PASSWORD_HASH, password)
+
+    return hmac.compare_digest(str(password), str(expected))
 
 
 def add_typing_snippet(

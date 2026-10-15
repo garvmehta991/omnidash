@@ -73,6 +73,9 @@ from .typing import (
     save_typing_stats,
 )
 from .db import (
+    db_conn,
+    get_db_connection,
+    init_db,
     db_get_ritual_status,
     db_save_ritual_status,
     db_get_ritual_history,

@@ -13,12 +13,31 @@ import threading
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
 
+from contextlib import contextmanager
+
 logger = logging.getLogger("omnidash.db")
 
 
+@contextmanager
+def db_conn():
+    """Context manager for SQLite connections that commits on success and always closes in finally."""
+    conn = sqlite3.connect(settings.DB_FILE, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout = 30000;")
+    conn.execute("PRAGMA synchronous = NORMAL;")
+    conn.execute("PRAGMA foreign_keys = ON;")
+    try:
+        yield conn
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
+
 
 def get_db_connection() -> sqlite3.Connection:
-    """Creates a thread-safe connection to omnidash.db."""
+    """Creates a thread-safe connection to omnidash.db (legacy compatibility wrapper)."""
     conn = sqlite3.connect(settings.DB_FILE, timeout=30.0)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA busy_timeout = 30000;")
@@ -39,12 +58,8 @@ def init_db(force: bool = False):
             return
         _db_initialized = True
 
-    with sqlite3.connect(settings.DB_FILE, timeout=30.0) as conn:
-        conn.row_factory = sqlite3.Row
+    with db_conn() as conn:
         conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA busy_timeout = 30000;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
-        conn.execute("PRAGMA foreign_keys = ON;")
         cursor = conn.cursor()
 
         # 1. Timer Sessions Table
@@ -120,7 +135,7 @@ def init_db(force: bool = False):
 
 def _migrate_from_json_if_needed():
     """Imports existing JSON records into SQLite on first initialization."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
 
         # Migrate timer_sessions.json
@@ -222,7 +237,7 @@ def _migrate_from_json_if_needed():
 # ==============================================================================
 def db_load_timer_sessions(limit: int = 1000, offset: int = 0) -> List[Dict[str, Any]]:
     """Loads timer sessions ordered by timestamp descending."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT id, label, duration_ms, timestamp FROM timer_sessions ORDER BY timestamp DESC LIMIT ? OFFSET ?",
@@ -233,7 +248,7 @@ def db_load_timer_sessions(limit: int = 1000, offset: int = 0) -> List[Dict[str,
 
 def db_add_timer_session(session: Dict[str, Any]) -> bool:
     """Inserts a new timer session atomically."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO timer_sessions (id, label, duration_ms, timestamp) VALUES (?, ?, ?, ?)",
@@ -245,7 +260,7 @@ def db_add_timer_session(session: Dict[str, Any]) -> bool:
 
 def db_delete_timer_session(session_id: str) -> bool:
     """Deletes a session by ID."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM timer_sessions WHERE id = ?", (str(session_id),))
         conn.commit()
@@ -254,7 +269,7 @@ def db_delete_timer_session(session_id: str) -> bool:
 
 def db_clear_all_timer_sessions() -> bool:
     """Deletes all recorded timer sessions atomically."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM timer_sessions")
         conn.commit()
@@ -288,7 +303,7 @@ def is_deadline_within_retention(
 
 def db_load_deadlines(max_completed_age_days: Optional[int] = 120) -> List[Dict[str, Any]]:
     """Loads deadlines sorted by (completed ASC, due_date ASC), filtering completed events by retention window."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT id, title, course, due_date, completed, completed_at FROM deadlines ORDER BY completed ASC, due_date ASC"
@@ -315,7 +330,7 @@ def db_load_deadlines(max_completed_age_days: Optional[int] = 120) -> List[Dict[
 
 def db_save_deadlines(deadlines: List[Dict[str, Any]]) -> bool:
     """Replaces all deadlines atomically while preserving completed_at timestamps."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM deadlines")
         for d in deadlines:
@@ -335,7 +350,7 @@ def db_save_deadlines(deadlines: List[Dict[str, Any]]) -> bool:
 
 def db_toggle_deadline(dl_id: str) -> Optional[Dict[str, Any]]:
     """Toggles completed boolean for a deadline and sets/clears completed_at."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT id, title, course, due_date, completed, completed_at FROM deadlines WHERE id = ?",
@@ -363,7 +378,7 @@ def db_toggle_deadline(dl_id: str) -> Optional[Dict[str, Any]]:
 
 def db_delete_deadline(dl_id: str) -> bool:
     """Deletes a deadline by ID."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM deadlines WHERE id = ?", (str(dl_id),))
         conn.commit()
@@ -375,7 +390,7 @@ def db_delete_deadline(dl_id: str) -> bool:
 # ==============================================================================
 def db_load_courses() -> Dict[str, Any]:
     """Loads all course definitions as a dict {code: {name, url}}."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT code, name, url FROM courses")
         rows = cursor.fetchall()
@@ -384,7 +399,7 @@ def db_load_courses() -> Dict[str, Any]:
 
 def db_save_courses(courses: Dict[str, Any]) -> bool:
     """Upserts courses dictionary into courses table."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         for code, info in courses.items():
             name = info.get("name", code) if isinstance(info, dict) else code
@@ -403,7 +418,7 @@ def db_save_courses(courses: Dict[str, Any]) -> bool:
 # ==============================================================================
 def db_get_ritual_history() -> Dict[str, bool]:
     """Returns map of date -> bool indicating whether all 4 tasks were completed."""
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT date, completed FROM ritual_history ORDER BY date ASC")
         return {r["date"]: bool(r["completed"]) for r in cursor.fetchall()}
@@ -414,7 +429,7 @@ def db_calculate_ritual_streak(as_of_date: Optional[str] = None) -> int:
     if not as_of_date:
         as_of_date = datetime.now(settings.IST).strftime("%Y-%m-%d")
 
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT date FROM ritual_history WHERE completed = 1")
         completed_dates = {r["date"] for r in cursor.fetchall()}
@@ -441,7 +456,7 @@ def db_get_ritual_status(target_date: Optional[str] = None) -> Dict[str, Any]:
     if not target_date:
         target_date = datetime.now(settings.IST).strftime("%Y-%m-%d")
 
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             "SELECT date, math, prob, cp, course, completed, updated_at FROM ritual_history WHERE date = ?",
@@ -492,7 +507,7 @@ def db_save_ritual_status(
     comp = 1 if (m and p and c and co) else 0
     now_iso = datetime.now(settings.IST).isoformat()
 
-    with get_db_connection() as conn:
+    with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute(
             """

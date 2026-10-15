@@ -1,6 +1,7 @@
 import ipaddress
 import os
 from datetime import timezone, timedelta
+from werkzeug.security import generate_password_hash
 
 # Root directory of the project (omnidash)
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -83,9 +84,15 @@ class Settings:
     TYPING_STATS_FILE = _resolve_data_path(os.path.join("typing", "stats.json"), prefer_seed=False)
     ROADMAP_FILE = _resolve_doc_path("HFT_SYSTEMS_PROJECTS_ROADMAP.md")
     CONCEPTS_FILE = _resolve_doc_path("OS_CPP_CORE_CONCEPTS_SYLLABUS.md")
-
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB max upload guard
-    ADMIN_PASSWORD = os.environ.get("OMNIDASH_ADMIN_PASSWORD", "quant2027")
+    _admin_pw = os.environ.get("OMNIDASH_ADMIN_PASSWORD")
+    if not _admin_pw:
+        if os.environ.get("FLASK_ENV") == "production" or os.environ.get("OMNIDASH_ENV") == "production":
+            raise RuntimeError("OMNIDASH_ADMIN_PASSWORD environment variable must be set in production")
+        _admin_pw = "quant2027"
+
+    ADMIN_PASSWORD = _admin_pw
+    ADMIN_PASSWORD_HASH = generate_password_hash(_admin_pw)
     EVENT_RETENTION_DAYS = int(os.environ.get("OMNIDASH_EVENT_RETENTION_DAYS", "120"))
     ASSET_VERSION = os.environ.get("OMNIDASH_ASSET_VERSION", "2.7")
     IST = IST

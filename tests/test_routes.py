@@ -483,9 +483,10 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn("intern_target_date", cfg_data)
         self.assertIn("intern_target_compensation", cfg_data)
 
-        # Test /api/refresh-cf
+        # Test /api/refresh-cf (async accepted)
         resp_refresh = self.client.post("/api/refresh-cf")
-        self.assertEqual(resp_refresh.status_code, 200)
+        self.assertEqual(resp_refresh.status_code, 202)
+        self.assertEqual(resp_refresh.get_json(), {"status": "accepted"})
 
     def test_war_room_elements_on_index(self):
         resp = self.client.get("/")

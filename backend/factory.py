@@ -21,7 +21,7 @@ _COMPRESSIBLE_MIMETYPES = {
 
 def _is_tailscale_or_local(addr: str) -> bool:
     if not addr:
-        return True
+        return False
     try:
         ip = ipaddress.ip_address(addr.split("%")[0].strip())
         if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped:

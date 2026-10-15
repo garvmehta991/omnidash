@@ -871,6 +871,7 @@
     if (icon) icon.classList.add("spinning");
 
     fetch("/api/refresh-cf", { method: "POST" })
+      .then(() => fetch("/api/cf-stats"))
       .then((r) => r.json())
       .then((data) => {
         updateCfDisplay(data);
