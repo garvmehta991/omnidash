@@ -441,8 +441,8 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertNotIn("arena-handle-badge", html)
         self.assertIn("zm-unified-toolbar", html)
         self.assertNotIn("↗", html)
-        # Verify custom timer input and session log
-        self.assertIn("timerCustomMinInput", html)
+        # Verify collapsed session log history
+        self.assertIn("sessionLogCount", html)
         self.assertIn("sessionLogList", html)
         self.assertIn("clearAllTimerSessionsBtn", html)
 

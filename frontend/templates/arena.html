@@ -24,21 +24,13 @@
          ====================================================================== -->
     <main class="arena-view active" id="timer-view">
       
-      <!-- Top Preset Bar -->
+      <!-- Top Preset Bar (4 minimal presets) -->
       <div class="timer-mode-bar">
         <div class="timer-presets" id="timerPresetsGroup">
           <button class="timer-preset-btn active" data-mode="stopwatch">Stopwatch</button>
-          <button class="timer-preset-btn" data-mode="countdown" data-secs="300">5m Sprint</button>
-          <button class="timer-preset-btn" data-mode="countdown" data-secs="600">10m</button>
-          <button class="timer-preset-btn" data-mode="countdown" data-secs="900">15m Think</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="900">15m</button>
           <button class="timer-preset-btn" data-mode="countdown" data-secs="1500">25m Pomodoro</button>
           <button class="timer-preset-btn" data-mode="countdown" data-secs="2700">45m Deep Work</button>
-          <button class="timer-preset-btn" data-mode="dual" data-secs1="900" data-secs2="1200">Dual Sprint (15m+20m)</button>
-          <button class="timer-preset-btn" data-mode="countdown" data-secs="7200">Contest (120m)</button>
-          <div class="timer-custom-wrap" id="timerCustomPill">
-            <input type="number" class="timer-custom-input od-input" id="timerCustomMinInput" min="1" max="600" placeholder="+ min" title="Type minutes and press Enter" aria-label="Custom countdown minutes">
-            <button class="timer-preset-btn timer-custom-go-btn" id="timerCustomGoBtn" title="Set countdown" aria-label="Start custom countdown">↵</button>
-          </div>
         </div>
       </div>
 
@@ -55,20 +47,19 @@
         <div class="timer-ctrls">
           <button class="timer-main-btn od-btn" id="timerStartPauseBtn"><span class="btn-text">Start</span></button>
           <button class="timer-sec-btn od-btn" id="timerResetBtn"><span class="btn-text">Reset</span></button>
-          <button class="timer-sec-btn od-btn" id="timerSkipPhaseBtn" style="display: none;"><span class="btn-text">Next Phase →</span></button>
         </div>
       </div>
 
-      <!-- Session Log (this visit) -->
-      <div class="timer-session-log" id="timerSessionLog">
-        <div class="session-log-header">
-          <span>Session Log</span>
-          <button class="session-clear-all-btn" id="clearAllTimerSessionsBtn" title="Clear all session history" style="display: none;">Clear Log</button>
-        </div>
+      <!-- Session Log (collapsed one-liner) -->
+      <details class="timer-session-log session-log-drawer" id="timerSessionLog">
+        <summary class="session-log-header session-log-trigger">
+          <span>History (<span id="sessionLogCount">0</span>)</span>
+          <button class="session-clear-all-btn od-btn od-btn--ghost" id="clearAllTimerSessionsBtn" title="Clear all session history" style="display: none;" onclick="event.stopPropagation();">Clear Log</button>
+        </summary>
         <div class="session-log-list" id="sessionLogList">
           <span class="session-log-empty">No completed focus sessions yet. Hit Space or pick a sprint preset to start logging deep work.</span>
         </div>
-      </div>
+      </details>
 
     </main>
 

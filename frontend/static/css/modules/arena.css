@@ -463,7 +463,7 @@
   margin-top: var(--space-4);
 }
 
-/* Session Log: Minimalist Terminal Engineering Log */
+/* Session Log: Minimalist Terminal Engineering Log (Collapsed Drawer) */
 .timer-session-log {
   position: relative;
   background: transparent;
@@ -475,13 +475,30 @@
   margin-top: var(--space-4);
 }
 
+.session-log-trigger {
+  cursor: pointer;
+  list-style: none;
+  user-select: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.session-log-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.session-log-drawer[open] .session-log-header {
+  margin-bottom: var(--space-2);
+}
+
 .session-log-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   border-bottom: none;
   padding-bottom: 6px;
-  margin-bottom: 4px;
+  margin-bottom: 0;
   font-family: var(--font-mono);
   font-size: var(--text-label);
   font-weight: 500;

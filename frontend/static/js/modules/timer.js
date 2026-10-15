@@ -5,7 +5,6 @@
     const timerPhasePill = document.getElementById('timerPhasePill');
     const timerStartPauseBtn = document.getElementById('timerStartPauseBtn');
     const timerResetBtn = document.getElementById('timerResetBtn');
-    const timerSkipPhaseBtn = document.getElementById('timerSkipPhaseBtn');
     const timerProgressWrap = document.getElementById('timerProgressWrap');
     const timerProgressFill = document.getElementById('timerProgressFill');
     const timerPresetBtns = document.querySelectorAll('.timer-preset-btn');
@@ -26,7 +25,6 @@
         if (timerPhasePill) timerPhasePill.textContent = 'STOPWATCH';
         if (timerDisplay) timerDisplay.innerHTML = formatTimerDigits(calc.formatted);
         if (timerProgressWrap) timerProgressWrap.style.display = 'none';
-        if (timerSkipPhaseBtn) timerSkipPhaseBtn.style.display = 'none';
       } else if (gt.mode === 'countdown') {
         const mins = Math.round(gt.totalSecs / 60);
         if (timerPhasePill) timerPhasePill.textContent = `COUNTDOWN (${mins}m)`;
@@ -34,18 +32,6 @@
         if (timerProgressWrap) {
           timerProgressWrap.style.display = 'block';
           if (timerProgressFill) timerProgressFill.style.width = calc.pct + '%';
-        }
-        if (timerSkipPhaseBtn) timerSkipPhaseBtn.style.display = 'none';
-      } else if (gt.mode === 'dual') {
-        const phaseTitle = gt.dualPhase === 1 ? 'PHASE 1: PEN & PAPER (THINKING)' : 'PHASE 2: CODE IMPLEMENTATION';
-        if (timerPhasePill) timerPhasePill.textContent = phaseTitle;
-        if (timerDisplay) timerDisplay.innerHTML = formatTimerDigits(calc.formatted);
-        if (timerProgressWrap) {
-          timerProgressWrap.style.display = 'block';
-          if (timerProgressFill) timerProgressFill.style.width = calc.pct + '%';
-        }
-        if (timerSkipPhaseBtn) {
-          timerSkipPhaseBtn.style.display = (gt.dualPhase === 1 && gt.status !== 'idle') ? 'inline-block' : 'none';
         }
       }
 
@@ -93,14 +79,12 @@
 
       // Highlight active preset button
       timerPresetBtns.forEach(btn => {
-        if (btn.classList.contains('timer-custom-go-btn')) return;
         const bMode = btn.dataset.mode;
         const bSecs = parseInt(btn.dataset.secs || '0', 10);
         const bLabel = btn.textContent.trim();
 
         let isActive = false;
         if (gt.mode === 'stopwatch' && bMode === 'stopwatch') isActive = true;
-        else if (gt.mode === 'dual' && bMode === 'dual') isActive = true;
         else if (gt.mode === 'countdown' && bMode === 'countdown' && gt.totalSecs === bSecs) isActive = true;
         else if (gt.label === bLabel) isActive = true;
 
@@ -130,16 +114,9 @@
       });
     }
 
-    if (timerSkipPhaseBtn) {
-      timerSkipPhaseBtn.addEventListener('click', () => {
-        if (window.GlobalTimer) window.GlobalTimer.skipPhase();
-      });
-    }
-
     // Preset selector buttons
     timerPresetBtns.forEach(btn => {
       btn.addEventListener('click', () => {
-        if (btn.classList.contains('timer-custom-go-btn')) return;
         const mode = btn.dataset.mode;
         const label = btn.textContent.trim();
 
@@ -148,31 +125,10 @@
         } else if (mode === 'countdown') {
           const secs = parseInt(btn.dataset.secs || '300', 10);
           window.GlobalTimer.setPreset({ mode: 'countdown', label, secs });
-        } else if (mode === 'dual') {
-          const secs1 = parseInt(btn.dataset.secs1 || '900', 10);
-          const secs2 = parseInt(btn.dataset.secs2 || '1200', 10);
-          window.GlobalTimer.setPreset({ mode: 'dual', label, secs1, secs2 });
         }
         updateArenaTimerUI();
       });
     });
-
-    // Custom Duration
-    const timerCustomGoBtn = document.getElementById('timerCustomGoBtn');
-    const timerCustomMinInput = document.getElementById('timerCustomMinInput');
-    if (timerCustomGoBtn && timerCustomMinInput) {
-      function activateCustomTimer() {
-        const mins = parseInt(timerCustomMinInput.value, 10);
-        if (!mins || mins < 1 || mins > 600) return;
-        window.GlobalTimer.setCustomMinutes(mins);
-        timerCustomMinInput.value = '';
-        updateArenaTimerUI();
-      }
-      timerCustomGoBtn.addEventListener('click', activateCustomTimer);
-      timerCustomMinInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') { e.preventDefault(); activateCustomTimer(); }
-      });
-    }
 
     // Spacebar control (instant tap to start / pause)
     if (window.keyRegistry) {
@@ -234,6 +190,10 @@
 
     function renderArenaSessionLog(sessions) {
       if (!sessionLogList) return;
+      const count = sessions ? sessions.length : 0;
+      const sessionCountEl = document.getElementById('sessionLogCount');
+      if (sessionCountEl) sessionCountEl.textContent = count;
+
       const clearBtn = document.getElementById('clearAllTimerSessionsBtn');
       if (!sessions || sessions.length === 0) {
         sessionLogList.innerHTML = '<span class="session-log-empty">No focus sessions logged yet.</span>';
