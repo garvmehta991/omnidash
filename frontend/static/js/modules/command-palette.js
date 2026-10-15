@@ -52,7 +52,7 @@
       badge: 'Tab',
       action: () => {
         if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
-          window.switchArenaTab('timer');
+          window.switchArenaTab('timer-view');
         } else {
           window.location.href = '/arena#timer';
         }
@@ -66,7 +66,7 @@
       badge: 'Tab',
       action: () => {
         if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
-          window.switchArenaTab('zetamac');
+          window.switchArenaTab('zetamac-view');
         } else {
           window.location.href = '/arena#zetamac';
         }
@@ -80,7 +80,7 @@
       badge: 'Tab',
       action: () => {
         if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
-          window.switchArenaTab('typing');
+          window.switchArenaTab('typing-view');
         } else {
           window.location.href = '/arena#typing';
         }
@@ -94,9 +94,23 @@
       badge: 'Tab',
       action: () => {
         if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
-          window.switchArenaTab('puzzles');
+          window.switchArenaTab('puzzles-view');
         } else {
           window.location.href = '/arena#puzzles';
+        }
+      },
+    },
+    {
+      id: 'nav-arena-gauntlet',
+      title: 'Arena: Interview Gauntlet',
+      desc: 'Combined 3-stage timed rehearsal (Zetamac + Puzzle + Typing)',
+      category: 'Arena',
+      badge: 'Tab',
+      action: () => {
+        if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
+          window.switchArenaTab('gauntlet-view');
+        } else {
+          window.location.href = '/arena#gauntlet';
         }
       },
     },
@@ -214,8 +228,9 @@
     if (window.api && typeof window.api.get === 'function') {
       window.api.get('/api/courses')
         .then((res) => {
-          if (res && res.data) {
-            appendCourseCommands(res.data);
+          if (res) {
+            const courses = res.courses || (res.data ? res.data : res);
+            appendCourseCommands(courses);
           }
         })
         .catch(() => {});

@@ -3,6 +3,10 @@
     const views = document.querySelectorAll('.arena-view');
 
     function switchArenaTab(targetId) {
+      if (!targetId) return;
+      if (!targetId.endsWith('-view')) {
+        targetId = `${targetId}-view`;
+      }
       tabBtns.forEach(b => {
         b.classList.toggle('active', b.dataset.target === targetId);
       });

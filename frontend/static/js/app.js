@@ -1444,6 +1444,13 @@
         } catch (err) {}
       });
 
+      eventSource.addEventListener("timersummary", function (e) {
+        try {
+          const data = JSON.parse(e.data);
+          if (window.bus) window.bus.emit("stream:timersummary", data);
+        } catch (err) {}
+      });
+
       eventSource.onerror = function () {
         sseConnected = false;
       };

@@ -150,24 +150,23 @@
   }
 
   function fetchSummary() {
+    const handleSummary = (res) => {
+      const summary = res ? (res.summary || (res.data && res.data.summary) || res) : null;
+      if (summary && summary.days) {
+        renderHeatmap(summary);
+      }
+    };
+
     if (window.api && typeof window.api.get === 'function') {
       window.api.get('/api/timer/summary?range=365d')
-        .then((res) => {
-          if (res && res.data && res.data.summary) {
-            renderHeatmap(res.data.summary);
-          }
-        })
+        .then(handleSummary)
         .catch((err) => {
           console.warn('Failed to load focus heatmap:', err);
         });
     } else {
       fetch('/api/timer/summary?range=365d')
         .then((r) => r.json())
-        .then((res) => {
-          if (res && res.summary) {
-            renderHeatmap(res.summary);
-          }
-        })
+        .then(handleSummary)
         .catch(() => {});
     }
   }
@@ -175,7 +174,10 @@
   // Subscribe to SSE eventBus stream
   if (window.bus && typeof window.bus.on === 'function') {
     window.bus.on('stream:timersummary', (summary) => {
-      renderHeatmap(summary);
+      if (summary) renderHeatmap(summary);
+    });
+    window.bus.on('stream:ritual', () => {
+      fetchSummary();
     });
   }
 
