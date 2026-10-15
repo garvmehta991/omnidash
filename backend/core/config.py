@@ -69,7 +69,6 @@ class Settings:
     CONFIG_FILE = _resolve_data_path("config.json", prefer_seed=False)
     COURSES_FILE = _resolve_data_path("courses.json", prefer_seed=False)
     DEADLINES_FILE = _resolve_data_path("deadlines.json", prefer_seed=False)
-    RITUAL_HISTORY_FILE = _resolve_data_path("ritual_history.json", prefer_seed=False)
     CF_CACHE_FILE = _resolve_data_path("cf_cache.json", prefer_seed=False)
     LEETCODE_CACHE_FILE = _resolve_data_path("leetcode_cache.json", prefer_seed=False)
     GITHUB_CACHE_FILE = _resolve_data_path("github_cache.json", prefer_seed=False)

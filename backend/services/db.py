@@ -50,8 +50,44 @@ _db_initialized = False
 _db_init_lock = threading.Lock()
 
 
+SCHEMA_VERSION = 1
+
+
+def run_migrations(conn: sqlite3.Connection):
+    """Executes numbered schema migrations and updates PRAGMA user_version."""
+    cursor = conn.cursor()
+    cursor.execute("PRAGMA user_version;")
+    current_version = cursor.fetchone()[0]
+
+    if current_version < 1:
+        # Migration 1: Ensure completed_at column exists on deadlines table
+        cursor.execute("PRAGMA table_info(deadlines)")
+        existing_cols = [row["name"] for row in cursor.fetchall()]
+        if "completed_at" not in existing_cols:
+            cursor.execute("ALTER TABLE deadlines ADD COLUMN completed_at TEXT")
+        cursor.execute("PRAGMA user_version = 1;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 1")
+
+
+def db_checkpoint() -> bool:
+    """Runs WAL checkpoint to truncate WAL log file."""
+    try:
+        with db_conn() as conn:
+            conn.execute("PRAGMA wal_checkpoint(TRUNCATE);")
+        logger.debug("SQLite WAL checkpoint completed.")
+        return True
+    except Exception as e:
+        logger.warning("WAL checkpoint failed: %s", e)
+        return False
+
+
+import atexit
+atexit.register(db_checkpoint)
+
+
 def init_db(force: bool = False):
-    """Initializes schema and runs one-time migration from JSON files if tables are empty."""
+    """Initializes schema, applies migrations, and seeds empty tables if needed."""
     global _db_initialized
     with _db_init_lock:
         if _db_initialized and not force:
@@ -82,18 +118,12 @@ def init_db(force: bool = False):
                 title TEXT NOT NULL,
                 course TEXT,
                 due_date TEXT NOT NULL,
-                completed INTEGER DEFAULT 0,
-                completed_at TEXT
+                completed INTEGER DEFAULT 0
             );
         """)
         cursor.execute("""
             CREATE INDEX IF NOT EXISTS idx_deadlines_order ON deadlines(completed ASC, due_date ASC);
         """)
-        # Ensure completed_at column exists in case table was created with earlier schema
-        cursor.execute("PRAGMA table_info(deadlines)")
-        existing_cols = [row["name"] for row in cursor.fetchall()]
-        if "completed_at" not in existing_cols:
-            cursor.execute("ALTER TABLE deadlines ADD COLUMN completed_at TEXT")
 
         # 3. Courses Table
         cursor.execute("""
@@ -129,19 +159,20 @@ def init_db(force: bool = False):
         """)
 
         conn.commit()
+        run_migrations(conn)
 
     _migrate_from_json_if_needed()
 
 
 def _migrate_from_json_if_needed():
-    """Imports existing JSON records into SQLite on first initialization."""
+    """Imports initial seed/JSON records into SQLite if tables are empty."""
     with db_conn() as conn:
         cursor = conn.cursor()
 
-        # Migrate timer_sessions.json
+        # Migrate timer_sessions
         cursor.execute("SELECT COUNT(*) as cnt FROM timer_sessions")
         if cursor.fetchone()["cnt"] == 0:
-            json_file = os.path.join(DATA_DIR, "timer_sessions.json")
+            json_file = settings.TIMER_SESSIONS_FILE
             if os.path.exists(json_file):
                 try:
                     with open(json_file, "r", encoding="utf-8") as f:
@@ -156,10 +187,10 @@ def _migrate_from_json_if_needed():
                 except Exception as e:
                     logger.warning("Timer session migration skipped: %s", e)
 
-        # Migrate deadlines.json
+        # Migrate deadlines
         cursor.execute("SELECT COUNT(*) as cnt FROM deadlines")
         if cursor.fetchone()["cnt"] == 0:
-            json_file = os.path.join(DATA_DIR, "deadlines.json")
+            json_file = settings.DEADLINES_FILE
             if os.path.exists(json_file):
                 try:
                     with open(json_file, "r", encoding="utf-8") as f:
@@ -178,10 +209,10 @@ def _migrate_from_json_if_needed():
                 except Exception as e:
                     logger.warning("Deadlines migration skipped: %s", e)
 
-        # Migrate courses.json
+        # Migrate courses
         cursor.execute("SELECT COUNT(*) as cnt FROM courses")
         if cursor.fetchone()["cnt"] == 0:
-            json_file = os.path.join(DATA_DIR, "courses.json")
+            json_file = settings.COURSES_FILE
             if os.path.exists(json_file):
                 try:
                     with open(json_file, "r", encoding="utf-8") as f:
@@ -196,40 +227,6 @@ def _migrate_from_json_if_needed():
                 except Exception as e:
                     logger.warning("Courses migration skipped: %s", e)
 
-        # Migrate or seed ritual_history.json
-        cursor.execute("SELECT COUNT(*) as cnt FROM ritual_history")
-        if cursor.fetchone()["cnt"] == 0:
-            json_file = os.path.join(DATA_DIR, "ritual_history.json")
-            if os.path.exists(json_file):
-                try:
-                    with open(json_file, "r", encoding="utf-8") as f:
-                        data = json.load(f)
-                    for dt, val in data.items():
-                        cursor.execute(
-                            "INSERT OR IGNORE INTO ritual_history (date, math, prob, cp, course, completed, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                            (dt, int(val.get("math", 1)), int(val.get("prob", 1)), int(val.get("cp", 1)), int(val.get("course", 1)), int(val.get("completed", 1)), val.get("updated_at", ""))
-                        )
-                    conn.commit()
-                    logger.info("Migrated %d ritual history records to SQLite", len(data))
-                except Exception as e:
-                    logger.warning("Ritual history migration skipped: %s", e)
-            else:
-                # Seed yesterday (2026-09-27) as completed per user completion
-                cursor.execute(
-                    "INSERT OR IGNORE INTO ritual_history (date, math, prob, cp, course, completed, updated_at) VALUES (?, 1, 1, 1, 1, 1, ?)",
-                    ("2026-09-27", "2026-09-27T23:59:59+05:30")
-                )
-                conn.commit()
-                logger.info("Seeded 2026-09-27 completed ritual to SQLite")
-
-        # Guarantee 2026-09-27 is recorded as completed
-        cursor.execute("SELECT completed FROM ritual_history WHERE date = '2026-09-27'")
-        row_sep27 = cursor.fetchone()
-        if not row_sep27 or not row_sep27["completed"]:
-            cursor.execute(
-                "INSERT INTO ritual_history (date, math, prob, cp, course, completed, updated_at) VALUES ('2026-09-27', 1, 1, 1, 1, 1, '2026-09-27T23:59:59+05:30') ON CONFLICT(date) DO UPDATE SET math=1, prob=1, cp=1, course=1, completed=1, updated_at='2026-09-27T23:59:59+05:30'"
-            )
-            conn.commit()
 
 
 # ==============================================================================

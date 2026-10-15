@@ -85,13 +85,8 @@ from .db import (
 )
 
 
-_last_courses_mtime = 0.0
-_last_deadlines_mtime = 0.0
-
-
 def load_courses() -> Dict[str, Any]:
-    """Loads course link definitions from SQLite, syncing from JSON if file modified."""
-    global _last_courses_mtime
+    """Loads course link definitions from SQLite database (authoritative source)."""
     default_courses = {
         "MSO-103": {"url": "", "name": "Optimisation Models for Managers"},
         "HSS-210": {"url": "", "name": "Personality, Self & Consciousness"},
@@ -102,93 +97,55 @@ def load_courses() -> Dict[str, Any]:
         "CST-107": {"url": "", "name": "Cryptography"},
     }
     with _config_lock:
-        if os.path.exists(settings.COURSES_FILE):
-            mtime = os.path.getmtime(settings.COURSES_FILE)
-            if _last_courses_mtime == 0.0:
-                _last_courses_mtime = mtime
-            elif mtime != _last_courses_mtime:
-                try:
-                    with open(settings.COURSES_FILE, "r", encoding="utf-8") as f:
-                        c_data = json.load(f)
-                        db_save_courses(c_data)
-                        _last_courses_mtime = mtime
-                        return c_data
-                except Exception as e:
-                    logger.warning("Could not sync courses.json to db: %s", e)
-
         try:
             db_c = db_load_courses()
             if db_c:
                 return db_c
         except Exception as e:
-            logger.warning("SQLite db_load_courses error, falling back: %s", e)
-
-        if os.path.exists(settings.COURSES_FILE):
-            try:
-                with open(settings.COURSES_FILE, "r", encoding="utf-8") as f:
-                    return json.load(f)
-            except Exception:
-                pass
+            logger.warning("SQLite db_load_courses error, falling back to defaults: %s", e)
 
         return default_courses
 
 
 def save_courses(courses: Dict[str, Any]) -> bool:
-    """Saves course links to SQLite and courses.json atomically."""
-    global _last_courses_mtime
+    """Saves course links to SQLite database atomically."""
     with _config_lock:
-        db_save_courses(courses)
-        ok = _atomic_json_dump(settings.COURSES_FILE, courses)
-        if ok and os.path.exists(settings.COURSES_FILE):
-            _last_courses_mtime = os.path.getmtime(settings.COURSES_FILE)
-        return ok
+        try:
+            db_save_courses(courses)
+            return True
+        except Exception as e:
+            logger.error("Failed to save courses to SQLite: %s", e)
+            return False
 
 
 def load_deadlines(max_completed_age_days: Optional[int] = 120) -> List[Dict[str, Any]]:
-    """Loads sorted academic deadlines from SQLite, syncing from JSON if modified."""
-    global _last_deadlines_mtime
+    """Loads sorted academic deadlines from SQLite database (authoritative source)."""
     with _config_lock:
-        if os.path.exists(settings.DEADLINES_FILE):
-            mtime = os.path.getmtime(settings.DEADLINES_FILE)
-            if _last_deadlines_mtime == 0.0:
-                _last_deadlines_mtime = mtime
-            elif mtime != _last_deadlines_mtime:
-                try:
-                    with open(settings.DEADLINES_FILE, "r", encoding="utf-8") as f:
-                        items = json.load(f)
-                        db_save_deadlines(items)
-                        _last_deadlines_mtime = mtime
-                except Exception as e:
-                    logger.warning("Could not sync deadlines.json to db: %s", e)
-
         try:
-            db_d = db_load_deadlines(max_completed_age_days=max_completed_age_days)
-            if db_d:
-                return db_d
+            return db_load_deadlines(max_completed_age_days=max_completed_age_days)
         except Exception as e:
-            logger.warning("SQLite db_load_deadlines error, falling back: %s", e)
-
-        if os.path.exists(settings.DEADLINES_FILE):
-            try:
-                with open(settings.DEADLINES_FILE, "r", encoding="utf-8") as f:
-                    fallback_data = json.load(f)
-                    if isinstance(fallback_data, list):
-                        return fallback_data
-            except Exception:
-                pass
-
-        return []
+            logger.warning("SQLite db_load_deadlines error, falling back to empty list: %s", e)
+            return []
 
 
 def save_deadlines(deadlines: List[Dict[str, Any]]) -> bool:
-    """Saves academic deadlines to SQLite and disk atomically."""
-    global _last_deadlines_mtime
+    """Saves academic deadlines to SQLite database atomically."""
     with _config_lock:
-        db_save_deadlines(deadlines)
-        ok = _atomic_json_dump(settings.DEADLINES_FILE, deadlines)
-        if ok and os.path.exists(settings.DEADLINES_FILE):
-            _last_deadlines_mtime = os.path.getmtime(settings.DEADLINES_FILE)
-        return ok
+        try:
+            db_save_deadlines(deadlines)
+            return True
+        except Exception as e:
+            logger.error("Failed to save deadlines to SQLite: %s", e)
+            return False
+
+
+def export_data_json() -> Dict[str, Any]:
+    """Generates an on-demand export of all structured data from SQLite."""
+    return {
+        "config": load_config(),
+        "courses": load_courses(),
+        "deadlines": load_deadlines(max_completed_age_days=None),
+    }
 
 
 def toggle_deadline(dl_id: str) -> Optional[Dict[str, Any]]:
@@ -201,3 +158,4 @@ def delete_deadline(dl_id: str) -> bool:
     """Deletes a deadline by ID."""
     with _config_lock:
         return db_delete_deadline(dl_id)
+

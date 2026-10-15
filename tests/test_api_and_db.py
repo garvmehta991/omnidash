@@ -434,22 +434,10 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             self.assertFalse(reset_data["completed"])
             self.assertEqual(reset_data["count"], 0)
         finally:
-            # Clean up the isolated test dates from database and JSON backup
+            # Clean up the isolated test dates from database
             with get_db_connection() as conn:
                 conn.cursor().execute("DELETE FROM ritual_history WHERE date IN (?, ?)", (d1, d2))
                 conn.commit()
-            import json
-            jpath = os.path.join(settings.DATA_DIR, "ritual_history.json")
-            if os.path.exists(jpath):
-                try:
-                    with open(jpath, "r", encoding="utf-8") as f:
-                        jdata = json.load(f)
-                    jdata.pop(d1, None)
-                    jdata.pop(d2, None)
-                    with open(jpath, "w", encoding="utf-8") as f:
-                        json.dump(jdata, f, indent=2)
-                except Exception:
-                    pass
 
     def test_completed_deadlines_120_day_retention(self):
         """Verify that completed events stay in the completed list for 120 days and filter out after."""
@@ -650,7 +638,33 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertFalse(limiter.is_allowed("1.2.3.4"))
         self.assertTrue(limiter.is_allowed("5.6.7.8"))
 
+    def test_sqlite_single_source_of_truth_and_migrations(self):
+        """Verify SQLite schema versioning, WAL checkpoint, and single source of truth."""
+        from backend.services.db import db_conn, db_checkpoint
+        from backend.services.config import load_courses, save_courses
+
+        # 1. PRAGMA user_version == 1
+        with db_conn() as conn:
+            v = conn.execute("PRAGMA user_version;").fetchone()[0]
+            self.assertEqual(v, 1)
+
+        # 2. WAL checkpoint works
+        self.assertTrue(db_checkpoint())
+
+        # 3. Courses single source of truth: updates persist in SQLite
+        orig = load_courses()
+        try:
+            test_courses = dict(orig)
+            test_courses["TEST-101"] = {"name": "Test Course", "url": "https://example.com/test"}
+            self.assertTrue(save_courses(test_courses))
+            loaded = load_courses()
+            self.assertIn("TEST-101", loaded)
+            self.assertEqual(loaded["TEST-101"]["name"], "Test Course")
+        finally:
+            save_courses(orig)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 

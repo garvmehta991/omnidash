@@ -91,7 +91,10 @@ class TestFlaskRoutes(unittest.TestCase):
         cls.timer_sessions_file = settings.TIMER_SESSIONS_FILE
 
         # Deep backup of user live data so testing never mutates user links/deadlines/cf stats/config/sessions
+        from backend.services.db import db_load_courses, db_load_deadlines
         cls.orig_timer_sessions = db_load_timer_sessions()
+        cls.orig_courses = db_load_courses()
+        cls.orig_deadlines = db_load_deadlines(max_completed_age_days=None)
         cls.orig_timer_sessions_json = None
         if os.path.exists(settings.TIMER_SESSIONS_FILE):
             with open(settings.TIMER_SESSIONS_FILE, "r", encoding="utf-8") as f:
@@ -118,6 +121,18 @@ class TestFlaskRoutes(unittest.TestCase):
                 cls.orig_cf_cache_data = f.read()
 
     @classmethod
+    def _restore_courses(cls):
+        from backend.services.db import db_save_courses
+        if cls.orig_courses:
+            db_save_courses(cls.orig_courses)
+
+    @classmethod
+    def _restore_deadlines(cls):
+        from backend.services.db import db_save_deadlines
+        if cls.orig_deadlines is not None:
+            db_save_deadlines(cls.orig_deadlines)
+
+    @classmethod
     def _restore_timer_sessions(cls):
         import os
         from backend.services.db import db_clear_all_timer_sessions, db_add_timer_session
@@ -132,6 +147,8 @@ class TestFlaskRoutes(unittest.TestCase):
     def tearDownClass(cls):
         import os
         cls._restore_timer_sessions()
+        cls._restore_courses()
+        cls._restore_deadlines()
         if cls.orig_config_data is not None and os.path.exists(cls.config_file):
             with open(cls.config_file, "w", encoding="utf-8") as f:
                 f.write(cls.orig_config_data)
@@ -243,6 +260,7 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertEqual(batch_data["courses"]["MSO-103"]["url"], "https://mso.example.com")
         self.assertEqual(batch_data["courses"]["HSS-210"]["url"], "https://hss.example.com")
         # Immediately restore user's original courses data
+        self._restore_courses()
         if self.orig_courses_data is not None:
             with open(self.courses_file, "w", encoding="utf-8") as f:
                 f.write(self.orig_courses_data)

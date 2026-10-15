@@ -1,17 +1,15 @@
 """
 Timer Sessions Service
-Manages focus and pomodoro session history with atomic JSON persistence.
+Manages focus and pomodoro session history with SQLite as authoritative single source of truth.
 """
 
-import os
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
-import json
+import logging
 import time
 import threading
 from typing import List, Dict, Any, Optional
 
+logger = logging.getLogger("omnidash.timer")
 _timer_lock = threading.RLock()
-
 
 from .db import (
     db_load_timer_sessions,
@@ -22,34 +20,26 @@ from .db import (
 
 
 def load_timer_sessions() -> List[Dict[str, Any]]:
-    """Loads recorded timer sessions from SQLite WAL database with JSON fallback recovery."""
+    """Loads recorded timer sessions from SQLite WAL database (authoritative source)."""
     with _timer_lock:
-        sessions = db_load_timer_sessions()
-        if not sessions and os.path.exists(settings.TIMER_SESSIONS_FILE):
-            try:
-                with open(settings.TIMER_SESSIONS_FILE, "r", encoding="utf-8") as f:
-                    fallback = json.load(f)
-                if isinstance(fallback, list) and len(fallback) > 0:
-                    for item in reversed(fallback):
-                        db_add_timer_session({
-                            "id": str(item.get("id", item.get("timestamp", int(time.time() * 1000)))),
-                            "label": item.get("label", "Focus Session"),
-                            "duration_ms": int(item.get("duration_ms", 0)),
-                            "timestamp": int(item.get("timestamp", int(time.time() * 1000))),
-                        })
-                    sessions = db_load_timer_sessions()
-            except Exception:
-                pass
-        return sessions
-
-
-from backend.core.io import atomic_write_json, safe_read_json
+        try:
+            return db_load_timer_sessions()
+        except Exception as e:
+            logger.warning("SQLite db_load_timer_sessions error: %s", e)
+            return []
 
 
 def save_timer_sessions(sessions: List[Dict[str, Any]]) -> bool:
-    """Saves session list atomically to disk and synchronizes SQLite."""
+    """Synchronizes a list of timer sessions into SQLite."""
     with _timer_lock:
-        return atomic_write_json(settings.TIMER_SESSIONS_FILE, sessions, indent=2)
+        try:
+            db_clear_all_timer_sessions()
+            for s in reversed(sessions):
+                db_add_timer_session(s)
+            return True
+        except Exception as e:
+            logger.error("Failed to sync timer sessions into SQLite: %s", e)
+            return False
 
 
 def add_timer_session(
@@ -58,7 +48,7 @@ def add_timer_session(
     session_id: Optional[str] = None,
     timestamp: Optional[int] = None,
 ) -> Optional[Dict[str, Any]]:
-    """Prepends a newly completed focus session to SQLite and JSON history log."""
+    """Prepends a newly completed focus session to SQLite."""
     if duration_ms <= 0:
         return None
 
@@ -85,8 +75,6 @@ def delete_timer_session(session_id: str) -> bool:
 
 
 def clear_all_timer_sessions() -> bool:
-    """Wipes all timer sessions atomically from SQLite and disk backup."""
+    """Wipes all timer sessions atomically from SQLite."""
     with _timer_lock:
-        db_clear_all_timer_sessions()
-        save_timer_sessions([])
-        return True
+        return db_clear_all_timer_sessions()
