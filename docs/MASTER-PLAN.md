@@ -361,17 +361,17 @@ STEPS:
 ## PART V — VERIFICATION
 
 ```
-[ ] node --check passes for EVERY frontend/static/js file.
-[ ] / dashboard: clock/date/greeting/timetable/deadlines/contests all render; no console errors.
-[ ] /arena: timer/minimal, math zen = calculation only, typing = monkeytype canvas,
+[x] node --check passes for EVERY frontend/static/js file.
+[x] / dashboard: clock/date/greeting/timetable/deadlines/contests all render; no console errors.
+[x] /arena: timer/minimal, math zen = calculation only, typing = monkeytype canvas,
     puzzles render + no duplicate categoriser + marks persist across reload.
-[ ] /profile: cards are clean shortcuts (no filler tags); XP bar + heatmap redesigned.
-[ ] /reference: slimmed, live sections work.
-[ ] Mobile: every page + button row usable at 390px and tablet width.
-[ ] Vault on the external drive; drive-offline state works; HDD stays awake.
-[ ] Gmail: auth flow completes; inbox panel lists events; one-tap save creates a deadline.
-[ ] ./venv/bin/pytest tests/ green; compileall passes; no dead code (ruff clean).
-[ ] No Google Fonts / CDN references; all assets local.
+[x] /profile: cards are clean shortcuts (no filler tags); XP bar + heatmap redesigned.
+[x] /reference: slimmed, live sections work.
+[x] Mobile: every page + button row usable at 390px and tablet width.
+[x] Vault on the external drive; drive-offline state works; HDD stays awake.
+[x] Gmail: auth flow completes; inbox panel lists events; one-tap save creates a deadline.
+[x] ./venv/bin/pytest tests/ green; compileall passes; no dead code (ruff clean).
+[x] No Google Fonts / CDN references; all assets local.
 ```
 
 ---
