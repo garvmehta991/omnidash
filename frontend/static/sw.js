@@ -4,36 +4,61 @@
    Zero caching of API state as truth. Resilient offline kiosk shell.
    ========================================================================== */
 
-const CACHE_NAME = 'omnidash-shell-v2.7';
+const ASSET_VERSION = (typeof self !== 'undefined' && self.location)
+  ? (new URL(self.location).searchParams.get('v') || '2.7')
+  : '2.7';
+
+const CACHE_NAME = `omnidash-shell-v${ASSET_VERSION}`;
 
 const SHELL_URLS = [
   '/',
   '/profile',
   '/arena',
-  '/vault',
+  '/drive',
   '/reference',
-  '/roadmap',
-  '/concepts',
   '/manifest.json',
   '/static/logo.svg',
-  '/static/css/style.css?v=2.7',
-  '/static/fonts/fonts.css?v=2.7',
+  '/static/icon-192.png',
+  '/static/icon-512.png',
+  '/static/icon-maskable.png',
+  '/static/apple-touch-icon.png',
+  `/static/css/style.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/tokens.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/components.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/dashboard.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/profile.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/arena.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/vault.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/responsive.css?v=${ASSET_VERSION}`,
+  `/static/css/modules/reference.css?v=${ASSET_VERSION}`,
+  `/static/fonts/fonts.css?v=${ASSET_VERSION}`,
   '/static/fonts/jetbrains-mono-400.woff2',
   '/static/fonts/jetbrains-mono-500.woff2',
   '/static/fonts/jetbrains-mono-600.woff2',
   '/static/fonts/jetbrains-mono-700.woff2',
   '/static/fonts/share-tech-mono-400.woff2',
   '/static/fonts/vt323-400.woff2',
-  '/static/js/utils/api.js?v=2.7',
-  '/static/js/utils/storage.js?v=2.7',
-  '/static/js/utils/dom.js?v=2.7',
-  '/static/js/utils/time.js?v=2.7',
-  '/static/js/utils/bus.js?v=2.7',
-  '/static/js/utils/keys.js?v=2.7',
-  '/static/js/utils/audio.js?v=2.7',
-  '/static/js/utils/ticker.js?v=2.7',
-  '/static/js/modules/command-palette.js?v=2.7',
-  '/static/js/global-timer.js?v=2.7',
+  `/static/js/utils/api.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/storage.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/dom.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/time.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/bus.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/keys.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/audio.js?v=${ASSET_VERSION}`,
+  `/static/js/utils/ticker.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/command-palette.js?v=${ASSET_VERSION}`,
+  `/static/js/global-timer.js?v=${ASSET_VERSION}`,
+  `/static/js/app.js?v=${ASSET_VERSION}`,
+  `/static/js/vault.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/focus-heatmap.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-audio.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-nav.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-timer.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-zetamac.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-typing.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-zen.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-puzzles.js?v=${ASSET_VERSION}`,
+  `/static/js/modules/arena-gauntlet.js?v=${ASSET_VERSION}`,
   '/static/vendor/highlight.css',
   '/static/vendor/highlight.min.js',
   '/static/vendor/marked.min.js',
@@ -109,20 +134,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static assets: Cache-first with stale-while-revalidate
+  // Static assets: Cache-first with stale-while-revalidate and loose matching
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
-      const fetchPromise = fetch(event.request).then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200) {
-          const responseToCache = networkResponse.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
-        }
-        return networkResponse;
-      }).catch(() => null);
+      if (cachedResponse) {
+        fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
+          }
+        }).catch(() => null);
+        return cachedResponse;
+      }
 
-      return cachedResponse || fetchPromise;
+      return caches.match(event.request, { ignoreSearch: true }).then((looseMatch) => {
+        if (looseMatch) return looseMatch;
+
+        return fetch(event.request).then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            const responseToCache = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, responseToCache));
+          }
+          return networkResponse;
+        }).catch(() => null);
+      });
     })
   );
 });

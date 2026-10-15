@@ -1,7 +1,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0a0c0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="OmniDash">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
 <link rel="stylesheet" href="/static/fonts/fonts.css?v={{ asset_version|default('2.7') }}">
 <link rel="stylesheet" href="/static/css/style.css?v={{ asset_version|default('2.7') }}">
@@ -16,7 +20,7 @@
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(err => {
+      navigator.serviceWorker.register('/sw.js?v={{ asset_version|default("2.7") }}', { scope: '/' }).catch(err => {
         console.warn('[SW] Registration failed:', err);
       });
     });

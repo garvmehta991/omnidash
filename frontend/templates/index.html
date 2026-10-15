@@ -472,7 +472,7 @@
     {{ courses | tojson }}
   </script>
 
-  <script src="/static/js/app.js?v=2.7"></script>
-  <script src="/static/js/global-timer.js?v=2.7"></script>
+  <script src="/static/js/app.js?v={{ asset_version|default('2.7') }}"></script>
+  <script src="/static/js/global-timer.js?v={{ asset_version|default('2.7') }}"></script>
 </body>
 </html>

@@ -14,7 +14,7 @@
    - Distributed Raft Consensus Engine with network partition testing
    - Linux Epoll & io_uring asynchronous gateway
    - Automated CP differential fuzzer & stress-test engine
-   - *Web Viewer (Notion View)*: [https://dashboard.tail11e35e.ts.net/docs/hft](https://dashboard.tail11e35e.ts.net/docs/hft)
+   - *Web Viewer (Notion View)*: [https://dashboard.tail11e35e.ts.net/docs/hft](https://dashboard.tail11e35e.ts.net/docs/hft) *(or [http://100.110.99.78:5000/docs/hft](http://100.110.99.78:5000/docs/hft))*
 
 2. **[60-Day OS & Low-Level C++ Core Concepts Curriculum](file:///home/insan/OS_CPP_CORE_CONCEPTS_SYLLABUS.md)**
    - Modern C++ Object Model & Memory Layout (vtables, alignment, allocators)
@@ -24,12 +24,12 @@
    - Linux Kernel, High-Throughput I/O & Networking (epoll, io_uring, splice, TCP_NODELAY)
    - Move Semantics, Resource Management & Lifetime (universal references, RAII, rule of 0/3/5)
    - Top 5 Classic HFT Interview Traps and senior architectural defenses
-   - *Web Viewer (Notion View)*: [https://dashboard.tail11e35e.ts.net/docs/os](https://dashboard.tail11e35e.ts.net/docs/os)
+   - *Web Viewer (Notion View)*: [https://dashboard.tail11e35e.ts.net/docs/os](https://dashboard.tail11e35e.ts.net/docs/os) *(or [http://100.110.99.78:5000/docs/os](http://100.110.99.78:5000/docs/os))*
 
-3. **[Quant & Probability Arena (315 Curated Problems)](https://dashboard.tail11e35e.ts.net/puzzles)**
+3. **[Quant & Probability Arena (315 Curated Problems)](https://dashboard.tail11e35e.ts.net/arena#puzzles)** *(or [http://100.110.99.78:5000/arena#puzzles](http://100.110.99.78:5000/arena#puzzles))*
    - Green Book, Mosteller 50, Brainstellar, Heard on the Street, Jane Street Classics
    - KaTeX crisp math rendering, domain filtering, and persistent mastery tracking
 
-4. **[Live OmniDash Dashboard](https://dashboard.tail11e35e.ts.net/)**
+4. **[Live OmniDash Dashboard](https://dashboard.tail11e35e.ts.net/)** *(or [http://100.110.99.78:5000/](http://100.110.99.78:5000/))*
    - Live reverse countdown clock to August 1, 2027
    - Daily Minimum Commitments checklist & Codeforces automated streak tracker
