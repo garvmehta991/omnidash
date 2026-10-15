@@ -665,11 +665,9 @@ class TestFlaskRoutes(unittest.TestCase):
         resp = self.client.get("/roadmap.md")
         self.assertEqual(resp.status_code, 404)
 
-        # /api/roadmap-file returns raw text/markdown
+        # /api/roadmap-file removed in Phase 1.4
         resp_file = self.client.get("/api/roadmap-file")
-        self.assertEqual(resp_file.status_code, 200)
-        self.assertIn("text/markdown", resp_file.headers.get("Content-Type", ""))
-        self.assertIn("High-Performance Systems & Low-Latency Architecture Roadmap", resp_file.data.decode())
+        self.assertEqual(resp_file.status_code, 404)
 
     def test_puzzles_page(self):
         # Test /puzzles redirect to unified /arena#puzzles
@@ -728,10 +726,9 @@ class TestFlaskRoutes(unittest.TestCase):
         resp_doc = self.client.get("/concepts.md")
         self.assertEqual(resp_doc.status_code, 404)
 
-        # 3. API alias returns raw markdown
+        # 3. API alias removed in Phase 1.4
         resp_api = self.client.get("/api/concepts-file")
-        self.assertEqual(resp_api.status_code, 200)
-        self.assertIn("text/markdown", resp_api.headers.get("Content-Type", ""))
+        self.assertEqual(resp_api.status_code, 404)
 
     def test_notion_docs_viewer(self):
         # Test legacy /docs/hft returns 404
@@ -747,11 +744,16 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertEqual(resp_drive.status_code, 200)
         html_drive = resp_drive.data.decode()
         self.assertIn("Storage &amp; Document Drive", html_drive)
-        self.assertIn("HFT_SYSTEMS_PROJECTS_ROADMAP.md", html_drive)
-        self.assertIn("OS_CPP_CORE_CONCEPTS_SYLLABUS.md", html_drive)
         self.assertIn("marked.min.js", html_drive)
         self.assertIn("highlight.min.js", html_drive)
         self.assertNotIn("OMNIDOCS", html_drive)
+
+        # Verify roadmap and syllabus markdown files are present in the vault drive
+        resp_tree = self.client.get("/api/vault/tree")
+        self.assertEqual(resp_tree.status_code, 200)
+        vault_files = [f["name"] for f in resp_tree.get_json().get("files", [])]
+        self.assertIn("HFT_SYSTEMS_PROJECTS_ROADMAP.md", vault_files)
+        self.assertIn("OS_CPP_CORE_CONCEPTS_SYLLABUS.md", vault_files)
 
         # Test legacy /readme and /readme.md return 404
         resp_rm = self.client.get("/readme")

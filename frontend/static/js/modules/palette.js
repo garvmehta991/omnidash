@@ -117,22 +117,6 @@
       action: () => { window.location.href = '/reference'; },
     },
     {
-      id: 'nav-roadmap',
-      title: 'HFT Systems Engineering Roadmap',
-      desc: 'View C++20 systems architecture project plan',
-      category: 'Navigation',
-      badge: 'Doc',
-      action: () => { window.location.href = '/roadmap'; },
-    },
-    {
-      id: 'nav-concepts',
-      title: 'OS & C++ Core Concepts Syllabus',
-      desc: 'View 60-day OS & system concepts syllabus',
-      category: 'Navigation',
-      badge: 'Doc',
-      action: () => { window.location.href = '/concepts'; },
-    },
-    {
       id: 'action-zen',
       title: 'Toggle Zen Mode',
       desc: 'Distraction-free kiosk display (Z)',

@@ -43,12 +43,6 @@ ALLOWED_NETWORKS = (
 )
 
 
-def _resolve_doc_path(filename: str) -> str:
-    root_candidate = os.path.join(PROJECT_ROOT, filename)
-    if os.path.exists(root_candidate):
-        return root_candidate
-    return os.path.join(USER_VAULT_DIR, filename)
-
 
 def _resolve_data_path(rel_path: str, prefer_seed: bool = False) -> str:
     """Resolves data file path between seed and runtime, falling back to legacy data/."""
@@ -85,8 +79,6 @@ class Settings:
     TYPING_DIR = TYPING_DIR
     TYPING_SNIPPETS_FILE = _resolve_data_path(os.path.join("typing", "snippets.json"), prefer_seed=True)
     TYPING_STATS_FILE = _resolve_data_path(os.path.join("typing", "stats.json"), prefer_seed=False)
-    ROADMAP_FILE = _resolve_doc_path("HFT_SYSTEMS_PROJECTS_ROADMAP.md")
-    CONCEPTS_FILE = _resolve_doc_path("OS_CPP_CORE_CONCEPTS_SYLLABUS.md")
     MAX_CONTENT_LENGTH = 50 * 1024 * 1024  # 50 MB max upload guard
     _admin_pw = os.environ.get("OMNIDASH_ADMIN_PASSWORD")
     if not _admin_pw:

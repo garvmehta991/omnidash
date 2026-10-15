@@ -3,31 +3,11 @@ System Vitals, Status, and Documentation Markdown Endpoints.
 """
 
 from datetime import datetime
-import os
-from flask import Blueprint, jsonify, Response
-from backend.core.config import settings
+from flask import Blueprint, jsonify
 from backend.core.timeutil import IST
 from backend.services import get_system_vitals, load_config, get_contest_data, get_cf_stats
 
 vitals_bp = Blueprint("vitals", __name__)
-
-
-@vitals_bp.route("/roadmap-file")
-def api_roadmap_file():
-    if os.path.exists(settings.ROADMAP_FILE):
-        with open(settings.ROADMAP_FILE, "r", encoding="utf-8") as f:
-            content = f.read()
-        return Response(content, mimetype="text/markdown; charset=utf-8")
-    return "Roadmap file not found", 404
-
-
-@vitals_bp.route("/concepts-file")
-def api_concepts_file():
-    if os.path.exists(settings.CONCEPTS_FILE):
-        with open(settings.CONCEPTS_FILE, "r", encoding="utf-8") as f:
-            content = f.read()
-        return Response(content, mimetype="text/markdown; charset=utf-8")
-    return "Concepts syllabus file not found", 404
 
 
 @vitals_bp.route("/vitals")
