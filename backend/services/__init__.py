@@ -18,7 +18,6 @@ from .vault import (
 )
 from .timer import (
     load_timer_sessions,
-    save_timer_sessions,
     add_timer_session,
     delete_timer_session,
     clear_all_timer_sessions,
@@ -72,8 +71,6 @@ from .contests import (
     get_contest_data,
     start_contest_watcher,
     stop_contest_watcher,
-    contest_lock,
-    contest_cache,
 )
 from .watchers import (
     start_watchers,
@@ -89,7 +86,6 @@ from .typing import (
 )
 from .db import (
     db_conn,
-    get_db_connection,
     init_db,
     db_get_ritual_status,
     db_save_ritual_status,
@@ -132,10 +128,10 @@ __all__ = [
     "batch_delete_vault_items",
     "move_vault_items",
     "load_timer_sessions",
-    "save_timer_sessions",
     "add_timer_session",
     "delete_timer_session",
     "clear_all_timer_sessions",
+    "get_timer_summary",
     "load_quant_puzzles",
     "save_quant_puzzles",
     "get_daily_puzzle",
@@ -169,8 +165,6 @@ __all__ = [
     "start_watchers",
     "stop_watchers",
     "are_watchers_running",
-    "contest_lock",
-    "contest_cache",
     "load_typing_snippets",
     "add_typing_snippet",
     "verify_typing_admin_password",

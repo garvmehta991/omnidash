@@ -50,7 +50,6 @@ def api_status():
         "memory": vitals["memory"],
         "uptime": vitals["uptime"],
         "cf_handle": cfg.get("cf_handle", ""),
-        "clist_enabled": contest_data["cache_info"]["clist_enabled"],
         "contests_cached": len(contest_data["contests"]),
         "contests_last_updated": contest_data["cache_info"].get("last_updated_ist", "Never"),
         "cf_last_updated": cf_stats.get("last_updated_ist", "Never"),

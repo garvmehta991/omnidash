@@ -1,7 +1,6 @@
-from flask import Blueprint, render_template, redirect, request, Response, send_from_directory
+from flask import Blueprint, render_template, redirect, request, send_from_directory
 import os
 from datetime import datetime
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
 from backend.models.timetable import DAYS, TIME_SLOTS, get_full_timetable
 from backend.services import (
     load_courses,

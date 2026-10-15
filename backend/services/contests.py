@@ -1,13 +1,11 @@
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
 """
 Programming Contests Aggregation Service
-Queries Clist.by API v2 with direct fallbacks to Codeforces, AtCoder, and CodeChef.
+Queries direct platform APIs for Codeforces, AtCoder, and CodeChef.
 Maintains thread-safe in-memory caching and periodic background updates.
 """
 
 import os
 import re
-import json
 import time
 import logging
 import threading
@@ -15,6 +13,8 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
+
+from backend.core.config import DATA_DIR
 from backend.core.timeutil import IST, format_duration
 from backend.core.io import atomic_write_json, safe_read_json
 
@@ -29,7 +29,6 @@ contest_cache: Dict[str, Any] = {
     "last_updated_epoch": 0,
     "last_updated_ist": "Never",
     "source": "Initializing",
-    "clist_enabled": False,
     "errors": [],
     "platform_counts": {"all": 0, "codeforces": 0, "codechef": 0, "atcoder": 0},
 }
@@ -267,7 +266,6 @@ def refresh_contests(cfg_loader_fn=None, cf_refresher_fn=None):
             contest_cache["last_updated_epoch"] = int(time.time())
             contest_cache["last_updated_ist"] = now_ist
             contest_cache["source"] = source
-            contest_cache["clist_enabled"] = False
             contest_cache["errors"] = errors
             contest_cache["platform_counts"] = platform_counts
             if fetched_live:
@@ -335,7 +333,6 @@ def get_contest_data() -> Dict[str, Any]:
             "cache_info": {
                 "last_updated_ist": contest_cache["last_updated_ist"],
                 "source": contest_cache["source"],
-                "clist_enabled": contest_cache["clist_enabled"],
                 "total_contests": len(contests_list),
             },
             "errors": list(contest_cache["errors"]),

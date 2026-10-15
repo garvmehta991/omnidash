@@ -5,10 +5,9 @@ directory scanning, upload handling, and batch operations for user_vault.
 """
 
 import os
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
+from backend.core.config import USER_VAULT_DIR
 import shutil
 import time
-import threading
 from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple
 from werkzeug.utils import secure_filename

@@ -29,17 +29,6 @@ class TTLCache:
                 return default
             return val
 
-    def get_with_meta(self, key: str) -> Optional[Tuple[Any, float]]:
-        """Returns (value, fetched_at) if valid and unexpired, else None."""
-        with self._lock:
-            if key not in self._cache:
-                return None
-            val, fetched_at, ttl = self._cache[key]
-            if time.time() - fetched_at > ttl:
-                del self._cache[key]
-                return None
-            return val, fetched_at
-
     def set(self, key: str, value: Any, ttl: Optional[float] = None) -> None:
         effective_ttl = self.default_ttl if ttl is None else ttl
         with self._lock:
@@ -59,8 +48,3 @@ class TTLCache:
             _, fetched_at, ttl = self._cache[key]
             return (time.time() - fetched_at) <= ttl
 
-    def get_fetched_at(self, key: str) -> Optional[float]:
-        with self._lock:
-            if key in self._cache:
-                return self._cache[key][1]
-            return None

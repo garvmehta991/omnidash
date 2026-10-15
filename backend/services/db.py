@@ -5,7 +5,7 @@ Provides zero-corruption ACID transactions, indexed queries, and seamless auto-m
 """
 
 import os
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
+from backend.core.config import settings
 import json
 import sqlite3
 import logging
@@ -36,21 +36,8 @@ def db_conn():
         conn.close()
 
 
-def get_db_connection() -> sqlite3.Connection:
-    """Creates a thread-safe connection to omnidash.db (legacy compatibility wrapper)."""
-    conn = sqlite3.connect(settings.DB_FILE, timeout=30.0)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA busy_timeout = 30000;")
-    conn.execute("PRAGMA synchronous = NORMAL;")
-    conn.execute("PRAGMA foreign_keys = ON;")
-    return conn
-
-
 _db_initialized = False
 _db_init_lock = threading.Lock()
-
-
-SCHEMA_VERSION = 1
 
 
 def run_migrations(conn: sqlite3.Connection):
@@ -203,7 +190,6 @@ def _migrate_from_json_if_needed():
                             "INSERT OR IGNORE INTO timer_sessions (id, label, duration_ms, timestamp) VALUES (?, ?, ?, ?)",
                             (str(item.get("id", item.get("timestamp"))), item.get("label", "Focus Session"), int(item.get("duration_ms", 0)), int(item.get("timestamp", 0)))
                         )
-                    conn.commit()
                     logger.info("Migrated %d timer sessions to SQLite", len(data))
                 except Exception as e:
                     logger.warning("Timer session migration skipped: %s", e)
@@ -225,7 +211,6 @@ def _migrate_from_json_if_needed():
                             "INSERT OR IGNORE INTO deadlines (id, title, course, due_date, completed, completed_at) VALUES (?, ?, ?, ?, ?, ?)",
                             (str(d.get("id")), d.get("title", ""), d.get("course", ""), d.get("due_date", ""), comp, comp_at)
                         )
-                    conn.commit()
                     logger.info("Migrated %d deadlines to SQLite", len(data))
                 except Exception as e:
                     logger.warning("Deadlines migration skipped: %s", e)
@@ -243,7 +228,6 @@ def _migrate_from_json_if_needed():
                             "INSERT OR REPLACE INTO courses (code, name, url) VALUES (?, ?, ?)",
                             (code, info.get("name", code), info.get("url", ""))
                         )
-                    conn.commit()
                     logger.info("Migrated %d courses to SQLite", len(data))
                 except Exception as e:
                     logger.warning("Courses migration skipped: %s", e)
@@ -272,7 +256,6 @@ def db_add_timer_session(session: Dict[str, Any]) -> bool:
             "INSERT INTO timer_sessions (id, label, duration_ms, timestamp) VALUES (?, ?, ?, ?)",
             (str(session["id"]), session["label"], int(session["duration_ms"]), int(session["timestamp"]))
         )
-        conn.commit()
         return True
 
 
@@ -281,7 +264,6 @@ def db_delete_timer_session(session_id: str) -> bool:
     with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM timer_sessions WHERE id = ?", (str(session_id),))
-        conn.commit()
         return cursor.rowcount > 0
 
 
@@ -290,7 +272,6 @@ def db_clear_all_timer_sessions() -> bool:
     with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM timer_sessions")
-        conn.commit()
         return True
 
 
@@ -362,7 +343,6 @@ def db_save_deadlines(deadlines: List[Dict[str, Any]]) -> bool:
                 "INSERT INTO deadlines (id, title, course, due_date, completed, completed_at) VALUES (?, ?, ?, ?, ?, ?)",
                 (str(d["id"]), d.get("title", ""), d.get("course", ""), d.get("due_date", ""), comp, comp_at)
             )
-        conn.commit()
         return True
 
 
@@ -383,7 +363,6 @@ def db_toggle_deadline(dl_id: str) -> Optional[Dict[str, Any]]:
             "UPDATE deadlines SET completed = ?, completed_at = ? WHERE id = ?",
             (new_status, new_comp_at, str(dl_id))
         )
-        conn.commit()
         return {
             "id": row["id"],
             "title": row["title"],
@@ -399,7 +378,6 @@ def db_delete_deadline(dl_id: str) -> bool:
     with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("DELETE FROM deadlines WHERE id = ?", (str(dl_id),))
-        conn.commit()
         return cursor.rowcount > 0
 
 
@@ -426,7 +404,6 @@ def db_save_courses(courses: Dict[str, Any]) -> bool:
                 "INSERT INTO courses (code, name, url) VALUES (?, ?, ?) ON CONFLICT(code) DO UPDATE SET name=excluded.name, url=excluded.url",
                 (code, name, url)
             )
-        conn.commit()
         return True
 
 
@@ -541,7 +518,6 @@ def db_save_ritual_status(
             """,
             (target_date, m, p, c, co, comp, now_iso)
         )
-        conn.commit()
 
     return db_get_ritual_status(target_date)
 
@@ -572,7 +548,6 @@ def db_set_config(key: str, value: Any) -> bool:
             "INSERT INTO system_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
             (str(key), val_str)
         )
-        conn.commit()
         return True
 
 

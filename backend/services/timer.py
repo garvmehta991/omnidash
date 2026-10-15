@@ -124,18 +124,6 @@ def load_timer_sessions() -> List[Dict[str, Any]]:
             return []
 
 
-def save_timer_sessions(sessions: List[Dict[str, Any]]) -> bool:
-    """Synchronizes a list of timer sessions into SQLite."""
-    with _timer_lock:
-        try:
-            db_clear_all_timer_sessions()
-            for s in reversed(sessions):
-                db_add_timer_session(s)
-            invalidate_timer_cache()
-            return True
-        except Exception as e:
-            logger.error("Failed to sync timer sessions into SQLite: %s", e)
-            return False
 
 
 def add_timer_session(

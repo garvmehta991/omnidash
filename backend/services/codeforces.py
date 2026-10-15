@@ -4,9 +4,7 @@ Handles Codeforces profile stats, daily problem streaks, rating history,
 LeetCode GraphQL metrics, GitHub public contributions, and background polling.
 """
 
-import os
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
-import json
+from backend.core.config import settings
 import time
 import math
 import logging

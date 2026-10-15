@@ -5,7 +5,7 @@ daily deterministic challenge selection, and random puzzle retrieval.
 """
 
 import os
-from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
+from backend.core.config import settings
 import json
 import hashlib
 import random

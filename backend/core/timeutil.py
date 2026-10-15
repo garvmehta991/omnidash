@@ -15,16 +15,6 @@ def now_ist() -> datetime:
     return datetime.now(IST)
 
 
-def now_ist_str(fmt: str = "%d %b %Y, %I:%M %p IST") -> str:
-    """Formats current IST datetime to a human-readable string."""
-    return datetime.now(IST).strftime(fmt)
-
-
-def now_ist_iso() -> str:
-    """Returns current ISO formatted datetime in IST."""
-    return datetime.now(IST).isoformat()
-
-
 def format_duration(seconds: int) -> str:
     """Formats duration in seconds to human readable 'Xh Ym' or 'Xd'."""
     if seconds <= 0:
