@@ -624,7 +624,7 @@ class TestFlaskRoutes(unittest.TestCase):
             self.assertIn('id="navTimerDisplay"', page_html)
             self.assertIn('id="navTimerToggleBtn"', page_html)
             self.assertIn('id="navTimerStopBtn"', page_html)
-            self.assertTrue('/static/js/global_timer.js' in page_html or '/static/js/global-timer.js' in page_html)
+            self.assertTrue('/static/js/global_timer.js' in page_html or '/static/js/global-timer.js' in page_html or '/static/js/timer-global.js' in page_html)
             # Verify global ritual tray is embedded directly on every page
             self.assertIn('id="dailyRitualTray"', page_html)
             self.assertIn('ritual-tray-heading">Ritual</span>', page_html)
@@ -830,6 +830,7 @@ class TestFlaskRoutes(unittest.TestCase):
     def test_quant_puzzles_sanitization(self):
         """Verify all 315 puzzles in quant_puzzles.json are properly sanitized and valid."""
         import json
+        import os
         import re
         with open(settings.PUZZLES_FILE, "r", encoding="utf-8") as f:
             puzzles = json.load(f)
@@ -866,8 +867,9 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn(r"\[ E\quad E\quad", p12["question"])
         self.assertNotIn(r"\disfrac", p12["solution"])
 
-        # Verify arena-puzzles module contains formatPuzzleContent function
-        with open("frontend/static/js/modules/arena-puzzles.js", "r", encoding="utf-8") as f:
+        # Verify puzzles module contains formatPuzzleContent function
+        puzzles_js_path = "frontend/static/js/modules/puzzles.js" if os.path.exists("frontend/static/js/modules/puzzles.js") else "frontend/static/js/modules/arena-puzzles.js"
+        with open(puzzles_js_path, "r", encoding="utf-8") as f:
             arena_puzzles_js = f.read()
         self.assertIn("function formatPuzzleContent(rawText)", arena_puzzles_js)
         self.assertIn("@@KATEX_SLOT_", arena_puzzles_js)

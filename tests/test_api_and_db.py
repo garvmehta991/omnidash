@@ -381,10 +381,10 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn("background: transparent !important;", css_drive)
         self.assertIn("color: #facc15 !important;", css_drive)
 
-        # 3. Shortcuts in global-timer.js
-        js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "global-timer.js")
+        # 3. Shortcuts in timer-global.js
+        js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "timer-global.js")
         if not os.path.exists(js_timer_path):
-            js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "global_timer.js")
+            js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "global-timer.js")
         with open(js_timer_path, "r", encoding="utf-8") as f:
             js_timer = f.read()
         self.assertIn("toggleHelpModal", js_timer)
@@ -765,7 +765,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
 
     def test_command_palette_markup_and_assets(self):
         """Verify command palette partial, static JS asset, and kbd nav integration across views."""
-        resp = self.client.get("/static/js/modules/command-palette.js")
+        resp = self.client.get("/static/js/modules/palette.js")
         self.assertEqual(resp.status_code, 200)
         self.assertIn("window.commandPalette", resp.get_data(as_text=True))
 
@@ -808,7 +808,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('id="focusHeatmapSection"', html_prof)
         self.assertIn('id="focusHeatmapGrid"', html_prof)
         self.assertIn('id="heatmapScrollWrap"', html_prof)
-        self.assertIn('src="/static/js/modules/focus-heatmap.js', html_prof)
+        self.assertIn('src="/static/js/modules/heatmap.js', html_prof)
 
     def test_spaced_repetition_puzzle_review_queue_and_api(self):
         """Verify SM-2 spaced repetition queue API and controls are removed (Phase 1.1)."""
