@@ -13,27 +13,14 @@ from typing import Dict, List, Any, Optional
 logger = logging.getLogger("omnidash.config")
 
 
+from backend.core.io import atomic_write_json
+
 _config_lock = threading.RLock()
 
 
 def _atomic_json_dump(filepath: str, data: Any) -> bool:
-    """Atomically writes JSON data to disk using a temporary file and fsync."""
-    tmp_path = f"{filepath}.tmp.{os.getpid()}"
-    try:
-        with open(tmp_path, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-            f.flush()
-            os.fsync(f.fileno())
-        os.replace(tmp_path, filepath)
-        return True
-    except Exception as e:
-        logger.error("Atomic write failed for %s: %s", filepath, e)
-        if os.path.exists(tmp_path):
-            try:
-                os.remove(tmp_path)
-            except OSError:
-                pass
-        return False
+    """Atomically writes JSON data to disk using atomic_write_json with fsync."""
+    return atomic_write_json(filepath, data, indent=2)
 
 
 def load_config() -> Dict[str, Any]:

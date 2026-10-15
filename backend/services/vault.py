@@ -13,22 +13,17 @@ from datetime import datetime
 from typing import Dict, List, Any, Optional, Tuple
 from werkzeug.utils import secure_filename
 
+from backend.core.cache import TTLCache
+from backend.core.timeutil import IST
+
 os.makedirs(USER_VAULT_DIR, exist_ok=True)
 
-_vault_tree_cache: Optional[List[Dict[str, Any]]] = None
-_vault_cache_time: float = 0.0
-_vault_lock = threading.Lock()
-VAULT_CACHE_TTL = 10.0  # 10s TTL for fast navigation
+_vault_cache = TTLCache(default_ttl=10.0)
 
 
 def invalidate_vault_cache():
     """Invalidates the in-memory vault tree cache upon mutation."""
-    global _vault_tree_cache, _vault_cache_time
-    with _vault_lock:
-        _vault_tree_cache = None
-        _vault_cache_time = 0.0
-
-IST = settings.IST
+    _vault_cache.invalidate("root_tree")
 
 ALLOWED_VAULT_EXTENSIONS = {
     "md", "markdown", "txt", "pdf", "cpp", "hpp", "h", "c", "py", "json", "csv", "log",
@@ -121,19 +116,15 @@ def build_vault_tree(current_dir: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Scans the vault directory with in-memory caching to avoid repeated disk stat calls across 700+ files.
     """
-    global _vault_tree_cache, _vault_cache_time
     is_root = not current_dir or os.path.abspath(current_dir) == os.path.abspath(USER_VAULT_DIR)
 
     if is_root:
-        now = time.time()
-        with _vault_lock:
-            if _vault_tree_cache is not None and (now - _vault_cache_time < VAULT_CACHE_TTL):
-                return _vault_tree_cache
+        cached = _vault_cache.get("root_tree")
+        if cached is not None:
+            return cached
 
         tree = _scan_vault_dir(USER_VAULT_DIR)
-        with _vault_lock:
-            _vault_tree_cache = tree
-            _vault_cache_time = time.time()
+        _vault_cache.set("root_tree", tree)
         return tree
 
     return _scan_vault_dir(current_dir)

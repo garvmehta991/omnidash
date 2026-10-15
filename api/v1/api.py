@@ -46,8 +46,7 @@ from backend.services import (
     db_save_ritual_status,
 )
 
-logger = logging.getLogger("omnidash.api")
-IST = settings.IST
+from backend.core.timeutil import IST
 api_bp = Blueprint('api', __name__, url_prefix='/api')
 ROADMAP_FILE = settings.ROADMAP_FILE
 CONCEPTS_FILE = settings.CONCEPTS_FILE

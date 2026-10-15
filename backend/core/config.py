@@ -27,8 +27,7 @@ os.makedirs(USER_VAULT_DIR, exist_ok=True)
 # Default to SEED_TYPING_DIR, falling back to legacy typing dir if seed is empty
 TYPING_DIR = SEED_TYPING_DIR if os.path.exists(os.path.join(SEED_TYPING_DIR, "snippets.json")) else LEGACY_TYPING_DIR
 
-# IST Timezone (UTC + 5:30)
-IST = timezone(timedelta(hours=5, minutes=30))
+from backend.core.timeutil import IST
 
 # Private Tailscale + Localhost Networks
 ALLOWED_NETWORKS = (

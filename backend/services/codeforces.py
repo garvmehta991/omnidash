@@ -14,17 +14,21 @@ import threading
 import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util import Retry
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
 
+from backend.core.timeutil import IST
+from backend.core.io import atomic_write_json, safe_read_json
+from backend.core.cache import TTLCache
+
 logger = logging.getLogger("omnidash.cp")
-
-
-IST = timezone(timedelta(hours=5, minutes=30))
 
 cf_lock = threading.Lock()
 _cf_worker_started = False
 _cf_stop_event = threading.Event()
+
+_lc_fetch_cache = TTLCache(default_ttl=300.0)
+_gh_fetch_cache = TTLCache(default_ttl=300.0)
 
 _cf_session: Optional[requests.Session] = None
 _last_sub_id: Optional[int] = None
@@ -101,28 +105,20 @@ def load_cf_cache() -> Dict[str, Any]:
         "hardest_solved": 1400,
         "error": None,
     }
-    if os.path.exists(settings.CF_CACHE_FILE):
-        try:
-            with open(settings.CF_CACHE_FILE, "r", encoding="utf-8") as f:
-                saved = json.load(f)
-                default_cf.update(saved)
-                global _last_sub_id
-                if saved.get("last_sub_id"):
-                    _last_sub_id = saved.get("last_sub_id")
-        except Exception as e:
-            logger.warning("Could not read cf_cache.json: %s", e)
+    saved = safe_read_json(settings.CF_CACHE_FILE, default=None)
+    if isinstance(saved, dict):
+        default_cf.update(saved)
+        global _last_sub_id
+        if saved.get("last_sub_id"):
+            _last_sub_id = saved.get("last_sub_id")
     return default_cf
 
 
 def save_cf_cache(data: Dict[str, Any]):
-    """Persists Codeforces cache to disk."""
-    try:
-        tmp_file = f"{settings.CF_CACHE_FILE}.tmp"
-        with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-        os.replace(tmp_file, settings.CF_CACHE_FILE)
-    except Exception as e:
-        logger.error("Failed to save cf_cache.json: %s", e)
+    """Persists Codeforces cache to disk atomically."""
+    ok = atomic_write_json(settings.CF_CACHE_FILE, data, indent=2)
+    if not ok:
+        logger.error("Failed to save cf_cache.json atomically")
 
 
 cf_cache: Dict[str, Any] = load_cf_cache()
@@ -390,23 +386,19 @@ def load_leetcode_cache(username: Optional[str] = None) -> Dict[str, Any]:
         "last_updated": "Never"
     }
     should_fetch = False
-    if os.path.exists(settings.LEETCODE_CACHE_FILE):
-        try:
-            with open(settings.LEETCODE_CACHE_FILE, "r", encoding="utf-8") as f:
-                saved = json.load(f)
-                if not username or saved.get("username") == username:
-                    default_lc.update(saved)
-                else:
-                    should_fetch = True
-        except Exception as e:
-            logger.warning("Could not read leetcode_cache.json: %s", e)
+    saved = safe_read_json(settings.LEETCODE_CACHE_FILE, default=None)
+    if isinstance(saved, dict):
+        if not username or saved.get("username") == username:
+            default_lc.update(saved)
+        else:
+            should_fetch = True
     elif username:
         should_fetch = True
 
     if should_fetch and username:
         with _lc_lock:
-            now = time.time()
-            if not _lc_fetching and (now - _last_lc_fetch_time.get(username, 0) > 300):
+            if not _lc_fetching and not _lc_fetch_cache.is_valid(username):
+                _lc_fetch_cache.set(username, True)
                 threading.Thread(target=fetch_leetcode_stats, args=(username,), daemon=True).start()
 
     return default_lc
@@ -414,13 +406,9 @@ def load_leetcode_cache(username: Optional[str] = None) -> Dict[str, Any]:
 
 def save_leetcode_cache(data: Dict[str, Any]):
     """Persists LeetCode profile cache atomically."""
-    try:
-        tmp_file = f"{settings.LEETCODE_CACHE_FILE}.tmp"
-        with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-        os.replace(tmp_file, settings.LEETCODE_CACHE_FILE)
-    except Exception as e:
-        logger.error("Failed to save leetcode_cache.json: %s", e)
+    ok = atomic_write_json(settings.LEETCODE_CACHE_FILE, data, indent=2)
+    if not ok:
+        logger.error("Failed to save leetcode_cache.json atomically")
 
 
 def fetch_leetcode_stats(username: str) -> Dict[str, Any]:
@@ -433,7 +421,7 @@ def fetch_leetcode_stats(username: str) -> Dict[str, Any]:
         if _lc_fetching:
             return load_leetcode_cache(username)
         _lc_fetching = True
-        _last_lc_fetch_time[username] = time.time()
+        _lc_fetch_cache.set(username, True)
 
     try:
         url = "https://leetcode.com/graphql"
@@ -497,23 +485,19 @@ def load_github_cache(username: Optional[str] = None) -> Dict[str, Any]:
         "last_updated": "Never"
     }
     should_fetch = False
-    if os.path.exists(settings.GITHUB_CACHE_FILE):
-        try:
-            with open(settings.GITHUB_CACHE_FILE, "r", encoding="utf-8") as f:
-                saved = json.load(f)
-                if not username or saved.get("username") == username:
-                    default_gh.update(saved)
-                else:
-                    should_fetch = True
-        except Exception as e:
-            logger.warning("Could not read github_cache.json: %s", e)
+    saved = safe_read_json(settings.GITHUB_CACHE_FILE, default=None)
+    if isinstance(saved, dict):
+        if not username or saved.get("username") == username:
+            default_gh.update(saved)
+        else:
+            should_fetch = True
     elif username:
         should_fetch = True
 
     if should_fetch and username:
         with _gh_lock:
-            now = time.time()
-            if not _gh_fetching and (now - _last_gh_fetch_time.get(username, 0) > 300):
+            if not _gh_fetching and not _gh_fetch_cache.is_valid(username):
+                _gh_fetch_cache.set(username, True)
                 threading.Thread(target=fetch_github_stats, args=(username,), daemon=True).start()
 
     return default_gh
@@ -521,13 +505,9 @@ def load_github_cache(username: Optional[str] = None) -> Dict[str, Any]:
 
 def save_github_cache(data: Dict[str, Any]):
     """Persists GitHub profile cache atomically."""
-    try:
-        tmp_file = f"{settings.GITHUB_CACHE_FILE}.tmp"
-        with open(tmp_file, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2)
-        os.replace(tmp_file, settings.GITHUB_CACHE_FILE)
-    except Exception as e:
-        logger.error("Failed to save github_cache.json: %s", e)
+    ok = atomic_write_json(settings.GITHUB_CACHE_FILE, data, indent=2)
+    if not ok:
+        logger.error("Failed to save github_cache.json atomically")
 
 
 def fetch_github_stats(username: str) -> Dict[str, Any]:
@@ -540,7 +520,7 @@ def fetch_github_stats(username: str) -> Dict[str, Any]:
         if _gh_fetching:
             return load_github_cache(username)
         _gh_fetching = True
-        _last_gh_fetch_time[username] = time.time()
+        _gh_fetch_cache.set(username, True)
 
     try:
         headers = {"User-Agent": "Mozilla/5.0"}

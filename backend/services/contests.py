@@ -13,11 +13,12 @@ import logging
 import threading
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import requests
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from typing import Dict, List, Any, Optional
+from backend.core.timeutil import IST, format_duration
+from backend.core.io import atomic_write_json, safe_read_json
 
 logger = logging.getLogger("omnidash.contests")
-IST = timezone(timedelta(hours=5, minutes=30))
 CONTESTS_CACHE_FILE = os.path.join(DATA_DIR, "contests_cache.json")
 
 contest_lock = threading.Lock()
@@ -35,39 +36,16 @@ contest_cache: Dict[str, Any] = {
 
 
 def _load_disk_contest_cache() -> Optional[Dict[str, Any]]:
-    try:
-        if os.path.exists(CONTESTS_CACHE_FILE):
-            with open(CONTESTS_CACHE_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, dict) and data.get("contests"):
-                    return data
-    except Exception:
-        pass
+    data = safe_read_json(CONTESTS_CACHE_FILE, default=None)
+    if isinstance(data, dict) and data.get("contests"):
+        return data
     return None
 
 
 def _save_disk_contest_cache(cache_obj: Dict[str, Any]) -> None:
-    try:
-        os.makedirs(DATA_DIR, exist_ok=True)
-        with open(CONTESTS_CACHE_FILE, "w", encoding="utf-8") as f:
-            json.dump(cache_obj, f, indent=2)
-    except Exception as e:
-        logger.warning("Failed to write contests cache file: %s", e)
-
-
-def format_duration(seconds: int) -> str:
-    """Formats duration in seconds to human readable 'Xh Ym' or 'Xd'."""
-    if seconds <= 0:
-        return "Unknown"
-    hrs = seconds // 3600
-    mins = (seconds % 3600) // 60
-    days = hrs // 24
-    hrs = hrs % 24
-    if days > 0:
-        return f"{days}d {hrs}h" if hrs > 0 else f"{days}d"
-    if hrs > 0:
-        return f"{hrs}h {mins}m" if mins > 0 else f"{hrs}h"
-    return f"{mins}m"
+    ok = atomic_write_json(CONTESTS_CACHE_FILE, cache_obj, indent=2)
+    if not ok:
+        logger.warning("Failed to write contests cache file atomically.")
 
 
 def fetch_from_codeforces() -> List[Dict[str, Any]]:

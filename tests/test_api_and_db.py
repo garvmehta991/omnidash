@@ -572,6 +572,43 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertNotIn("--preload", svc_content)
         self.assertIn("gunicorn -c gunicorn.conf.py wsgi:app", svc_content)
 
+    def test_shared_utilities_io_timeutil_cache(self):
+        """Verify atomic JSON IO, corrupt fallback, time utilities, and TTLCache."""
+        import tempfile
+        from backend.core.io import atomic_write_json, safe_read_json
+        from backend.core.timeutil import IST, now_ist, format_duration
+        from backend.core.cache import TTLCache
+
+        # 1. atomic_write_json + safe_read_json
+        with tempfile.TemporaryDirectory() as td:
+            fpath = os.path.join(td, "test.json")
+            data = {"key": "val", "num": 42}
+            self.assertTrue(atomic_write_json(fpath, data))
+            loaded = safe_read_json(fpath)
+            self.assertEqual(loaded, data)
+
+            # Corrupt file test: write invalid JSON; confirm safe_read_json logs and returns default
+            with open(fpath, "w", encoding="utf-8") as f:
+                f.write("{corrupt json: not valid at all!!")
+            fallback = safe_read_json(fpath, default={"fallback": True})
+            self.assertEqual(fallback, {"fallback": True})
+
+        # 2. timeutil
+        self.assertEqual(IST.utcoffset(None).total_seconds(), 5.5 * 3600)
+        self.assertIsNotNone(now_ist())
+        self.assertEqual(format_duration(3660), "1h 1m")
+        self.assertEqual(format_duration(86400), "1d")
+
+        # 3. TTLCache
+        c = TTLCache(default_ttl=0.1)
+        c.set("k1", "v1")
+        self.assertEqual(c.get("k1"), "v1")
+        self.assertTrue(c.is_valid("k1"))
+        import time
+        time.sleep(0.15)
+        self.assertIsNone(c.get("k1"))
+        self.assertFalse(c.is_valid("k1"))
+
 
 if __name__ == "__main__":
     unittest.main()

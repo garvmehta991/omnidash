@@ -43,17 +43,13 @@ def load_timer_sessions() -> List[Dict[str, Any]]:
         return sessions
 
 
+from backend.core.io import atomic_write_json, safe_read_json
+
+
 def save_timer_sessions(sessions: List[Dict[str, Any]]) -> bool:
     """Saves session list atomically to disk and synchronizes SQLite."""
     with _timer_lock:
-        try:
-            tmp_file = f"{settings.TIMER_SESSIONS_FILE}.tmp"
-            with open(tmp_file, "w", encoding="utf-8") as f:
-                json.dump(sessions, f, indent=2)
-            os.replace(tmp_file, settings.TIMER_SESSIONS_FILE)
-            return True
-        except Exception:
-            return False
+        return atomic_write_json(settings.TIMER_SESSIONS_FILE, sessions, indent=2)
 
 
 def add_timer_session(

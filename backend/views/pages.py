@@ -17,7 +17,7 @@ from backend.services import (
     get_safe_vault_path,
 )
 
-IST = settings.IST
+from backend.core.timeutil import IST
 pages_bp = Blueprint('pages', __name__)
 
 

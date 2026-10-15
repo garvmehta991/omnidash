@@ -12,6 +12,7 @@ import threading
 from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import check_password_hash
 from backend.core.config import settings
+from backend.core.io import atomic_write_json, safe_read_json
 from .config import load_config
 
 CATEGORY_LABELS = {
@@ -142,15 +143,9 @@ def add_typing_snippet(
         cat_clean = "algebra"
 
     os.makedirs(settings.TYPING_DIR, exist_ok=True)
-    existing: List[Dict[str, Any]] = []
-    if os.path.exists(settings.TYPING_SNIPPETS_FILE):
-        try:
-            with open(settings.TYPING_SNIPPETS_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    existing = data
-        except Exception:
-            existing = []
+    existing: List[Dict[str, Any]] = safe_read_json(settings.TYPING_SNIPPETS_FILE, default=[])
+    if not isinstance(existing, list):
+        existing = []
 
     existing_ids = {str(s.get("id")) for s in existing if isinstance(s, dict)}
     base_id = _slugify(snippet_id or title_clean)
@@ -169,8 +164,7 @@ def add_typing_snippet(
     }
     existing.append(new_entry)
 
-    with open(settings.TYPING_SNIPPETS_FILE, "w", encoding="utf-8") as f:
-        json.dump(existing, f, indent=2, ensure_ascii=False)
+    atomic_write_json(settings.TYPING_SNIPPETS_FILE, existing, indent=2)
 
     return True, 200, {
         "status": "ok",
@@ -195,16 +189,11 @@ DEFAULT_TYPING_STATS: Dict[str, Any] = {
 def load_typing_stats() -> Dict[str, Any]:
     """Loads persistent code typing statistics and completed snippet IDs."""
     os.makedirs(settings.TYPING_DIR, exist_ok=True)
-    if os.path.exists(TYPING_STATS_FILE):
-        try:
-            with open(TYPING_STATS_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-            if isinstance(data, dict):
-                merged = dict(DEFAULT_TYPING_STATS)
-                merged.update(data)
-                return merged
-        except Exception:
-            pass
+    data = safe_read_json(TYPING_STATS_FILE, default=None)
+    if isinstance(data, dict):
+        merged = dict(DEFAULT_TYPING_STATS)
+        merged.update(data)
+        return merged
     return dict(DEFAULT_TYPING_STATS)
 
 
@@ -216,8 +205,5 @@ def save_typing_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
         for k in DEFAULT_TYPING_STATS:
             if k in stats:
                 current[k] = stats[k]
-    tmp_path = f"{TYPING_STATS_FILE}.tmp"
-    with open(tmp_path, "w", encoding="utf-8") as f:
-        json.dump(current, f, indent=2)
-    os.replace(tmp_path, TYPING_STATS_FILE)
+    atomic_write_json(TYPING_STATS_FILE, current, indent=2)
     return current
