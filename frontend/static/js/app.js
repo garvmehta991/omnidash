@@ -136,6 +136,7 @@
       if (lu) lu.textContent = data.cache_info.last_updated_ist;
     }
   }
+  window.updateContestsDisplay = updateContestsDisplay;
 
   let lastGreetingMinute = -1;
   function updateDashboardGreeting(ist) {
