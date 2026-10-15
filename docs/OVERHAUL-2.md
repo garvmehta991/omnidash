@@ -416,12 +416,12 @@ the phone home-screen shortcut in one line.
 
 ## Final verification checklist
 ```
-[ ] node --check passes for EVERY frontend/static/js file (esp. app.js).
-[ ] / dashboard: clock ticks, date + greeting render, timetable/deadlines/
+[x] node --check passes for EVERY frontend/static/js file (esp. app.js).
+[x] / dashboard: clock ticks, date + greeting render, timetable/deadlines/
     contests/CF all populate. No console SyntaxError.
-[ ] /arena: all tabs incl. Puzzles load and work; Ctrl+K arena commands switch.
-[ ] /profile: focus heatmap renders.
-[ ] ./venv/bin/pytest tests/ green; compileall passes.
-[ ] Phone: http://<tailscale-ip>:5000/ loads; over HTTPS the PWA installs.
-[ ] git status clean of temp/cache junk; docs consistent.
+[x] /arena: all tabs incl. Puzzles load and work; Ctrl+K arena commands switch.
+[x] /profile: focus heatmap renders.
+[x] ./venv/bin/pytest tests/ green; compileall passes.
+[x] Phone: http://<tailscale-ip>:5000/ loads; over HTTPS the PWA installs.
+[x] git status clean of temp/cache junk; docs consistent.
 ```
