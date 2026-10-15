@@ -264,6 +264,46 @@
 
     </div>
 
+    <!-- Focus Analytics Heatmap (Mission 12) -->
+    <section class="focus-heatmap-section od-panel" id="focusHeatmapSection">
+      <div class="od-panel__header">
+        <div class="heatmap-header-left">
+          <span class="od-panel__title">Focus Analytics</span>
+          <span class="heatmap-subtitle">Past 365 Days</span>
+        </div>
+        <div class="heatmap-stats-strip">
+          <div class="heatmap-stat-item" title="Focus time logged this week">
+            <span class="heatmap-stat-val" id="heatmapWeekMinutes">0m</span>
+            <span class="heatmap-stat-lbl">This Week</span>
+          </div>
+          <span class="heatmap-stat-sep">·</span>
+          <div class="heatmap-stat-item" title="Current daily focus streak">
+            <span class="heatmap-stat-val" id="heatmapStreak">0d</span>
+            <span class="heatmap-stat-lbl">Streak</span>
+          </div>
+          <span class="heatmap-stat-sep">·</span>
+          <div class="heatmap-stat-item" title="Total focus hours in past 365 days">
+            <span class="heatmap-stat-val" id="heatmapTotalHours">0h</span>
+            <span class="heatmap-stat-lbl">Total Logged</span>
+          </div>
+        </div>
+      </div>
+      <div class="heatmap-scroll-wrap" id="heatmapScrollWrap">
+        <div class="heatmap-grid" id="focusHeatmapGrid"></div>
+      </div>
+      <div class="heatmap-footer">
+        <span class="heatmap-legend-label">Less</span>
+        <div class="heatmap-legend-cells">
+          <span class="heatmap-cell level-0" title="0 min"></span>
+          <span class="heatmap-cell level-1" title="1-24 min"></span>
+          <span class="heatmap-cell level-2" title="25-49 min"></span>
+          <span class="heatmap-cell level-3" title="50-99 min"></span>
+          <span class="heatmap-cell level-4" title="100+ min"></span>
+        </div>
+        <span class="heatmap-legend-label">More</span>
+      </div>
+    </section>
+
     <!-- Multi-Platform Hub -->
     <section class="platforms-hub-section od-panel od-panel--quiet">
       <div class="od-panel__header">
@@ -492,5 +532,6 @@
     }
   </script>
   <script src="/static/js/global-timer.js?v=2.7"></script>
+  <script src="/static/js/modules/focus-heatmap.js?v=2.7" defer></script>
 </body>
 </html>

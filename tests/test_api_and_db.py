@@ -692,6 +692,39 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             self.assertIn('id="navPaletteBtn"', html)
             self.assertIn("Ctrl+K", html)
 
+    def test_timer_summary_api_and_heatmap(self):
+        """Verify /api/timer/summary and /api/v1/timer/summary return 365d aggregated data and profile renders heatmap."""
+        # 1. API endpoint returns valid summary object
+        resp = self.client.get("/api/timer/summary?range=365d")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data.get("status"), "ok")
+        summary = data.get("summary", {})
+        self.assertEqual(summary.get("range"), "365d")
+        self.assertIsInstance(summary.get("days"), list)
+        self.assertEqual(len(summary.get("days")), 365)
+        self.assertIn("total_minutes", summary)
+        self.assertIn("total_hours", summary)
+        self.assertIn("streak_days", summary)
+        self.assertIn("this_week_minutes", summary)
+
+        # 2. Add session and verify cache invalidation updates summary
+        initial_mins = summary.get("total_minutes", 0)
+        self.client.post("/api/timer/sessions", json={"label": "Heatmap Focus Sprint", "duration_ms": 3000000})
+        resp2 = self.client.get("/api/v1/timer/summary")
+        self.assertEqual(resp2.status_code, 200)
+        summary2 = resp2.get_json().get("summary", {})
+        self.assertGreaterEqual(summary2.get("total_minutes", 0), initial_mins + 50.0)
+
+        # 3. Profile page renders focus heatmap container and script
+        resp_prof = self.client.get("/profile")
+        self.assertEqual(resp_prof.status_code, 200)
+        html_prof = resp_prof.data.decode()
+        self.assertIn('id="focusHeatmapSection"', html_prof)
+        self.assertIn('id="focusHeatmapGrid"', html_prof)
+        self.assertIn('id="heatmapScrollWrap"', html_prof)
+        self.assertIn('src="/static/js/modules/focus-heatmap.js', html_prof)
+
 
 if __name__ == "__main__":
     unittest.main()

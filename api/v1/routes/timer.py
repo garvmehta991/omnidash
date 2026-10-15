@@ -8,10 +8,18 @@ from backend.services import (
     add_timer_session,
     delete_timer_session,
     clear_all_timer_sessions,
+    get_timer_summary,
 )
 from api.v1.schemas import validate_timer_payload
 
 timer_bp = Blueprint("timer", __name__)
+
+
+@timer_bp.route("/timer/summary", methods=["GET"])
+def api_get_timer_summary():
+    range_param = request.args.get("range", "365d")
+    summary = get_timer_summary(range_param)
+    return jsonify({"status": "ok", "summary": summary})
 
 
 @timer_bp.route("/timer/sessions", methods=["GET"])

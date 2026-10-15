@@ -22,6 +22,7 @@ from .timer import (
     add_timer_session,
     delete_timer_session,
     clear_all_timer_sessions,
+    get_timer_summary,
 )
 from .puzzles import (
     load_quant_puzzles,

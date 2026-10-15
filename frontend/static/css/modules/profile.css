@@ -871,3 +871,130 @@
   transition: width var(--transition-fast);
 }
 
+/* Focus Analytics Heatmap (Mission 12) */
+.focus-heatmap-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+.heatmap-header-left {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.heatmap-subtitle {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.heatmap-stats-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.heatmap-stat-item {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.heatmap-stat-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.heatmap-stat-lbl {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+.heatmap-stat-sep {
+  color: var(--line-hi);
+}
+
+.heatmap-scroll-wrap {
+  width: 100%;
+  overflow-x: auto;
+  padding-bottom: var(--space-2);
+}
+
+.heatmap-svg {
+  display: block;
+  overflow: visible;
+}
+
+.heatmap-axis-text {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  fill: var(--text-faint);
+  user-select: none;
+}
+
+.heatmap-cell {
+  rx: 2px;
+  ry: 2px;
+  stroke: var(--bg);
+  stroke-width: 1.5px;
+  transition: opacity var(--transition-fast);
+  cursor: pointer;
+}
+
+.heatmap-cell:hover {
+  stroke: var(--text-dim);
+}
+
+.heatmap-cell.level-0 {
+  fill: var(--surface-2);
+}
+
+.heatmap-cell.level-1 {
+  fill: color-mix(in srgb, var(--accent-action) 25%, transparent);
+}
+
+.heatmap-cell.level-2 {
+  fill: color-mix(in srgb, var(--accent-action) 50%, transparent);
+}
+
+.heatmap-cell.level-3 {
+  fill: color-mix(in srgb, var(--accent-action) 75%, transparent);
+}
+
+.heatmap-cell.level-4 {
+  fill: var(--accent-action);
+}
+
+.heatmap-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.heatmap-legend-label {
+  font-size: 10px;
+  color: var(--text-dim);
+}
+
+.heatmap-legend-cells {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.heatmap-legend-cells .heatmap-cell {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+}
+

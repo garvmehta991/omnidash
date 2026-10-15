@@ -13,6 +13,7 @@ from backend.services import (
     get_cf_stats,
     get_contest_data,
     db_get_ritual_status,
+    get_timer_summary,
 )
 
 logger = logging.getLogger(__name__)
@@ -32,6 +33,7 @@ def sse_stream():
         last_cf_epoch = None
         last_contest_updated = None
         last_ritual_hash = None
+        last_timer_hash = None
         last_keepalive = time.time()
 
         try:
@@ -55,6 +57,10 @@ def sse_stream():
                 ritual_data.get("count"),
                 ritual_data.get("completed"),
             )
+
+            timer_summary = get_timer_summary("365d")
+            yield _format_sse("timersummary", timer_summary)
+            last_timer_hash = (timer_summary.get("total_sessions"), timer_summary.get("total_minutes"))
 
             if once:
                 return
@@ -94,6 +100,13 @@ def sse_stream():
                 if r_hash != last_ritual_hash:
                     last_ritual_hash = r_hash
                     yield _format_sse("ritual", cur_ritual)
+
+                # Timer summary check
+                cur_timer = get_timer_summary("365d")
+                t_hash = (cur_timer.get("total_sessions"), cur_timer.get("total_minutes"))
+                if t_hash != last_timer_hash:
+                    last_timer_hash = t_hash
+                    yield _format_sse("timersummary", cur_timer)
 
                 # Keepalive comment every 15s
                 if now - last_keepalive >= 15:
