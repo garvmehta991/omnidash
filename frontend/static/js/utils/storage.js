@@ -39,7 +39,9 @@
           raw = legacyRaw;
           // Migrate immediately
           localStorage.setItem(fullKey, raw);
-          localStorage.removeItem(key);
+          if (key !== 'mastered_puzzle_ids' && key !== 'omnidash_puzzle_seq_idx') {
+            localStorage.removeItem(key);
+          }
         }
       }
 
@@ -93,7 +95,9 @@
           if (localStorage.getItem(newKey) === null) {
             localStorage.setItem(newKey, oldVal);
           }
-          localStorage.removeItem(oldKey);
+          if (oldKey !== 'mastered_puzzle_ids' && oldKey !== 'omnidash_puzzle_seq_idx') {
+            localStorage.removeItem(oldKey);
+          }
         }
       }
 

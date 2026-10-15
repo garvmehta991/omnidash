@@ -88,7 +88,8 @@
 
     function loadMastered() {
       try {
-        return new Set(JSON.parse(localStorage.getItem('mastered_puzzle_ids') || '[]'));
+        const raw = localStorage.getItem('mastered_puzzle_ids') || localStorage.getItem('omnidash:mastered_puzzles');
+        return new Set(JSON.parse(raw || '[]'));
       } catch (e) {
         return new Set();
       }
@@ -96,7 +97,9 @@
 
     function saveMastered(setObj) {
       try {
-        localStorage.setItem('mastered_puzzle_ids', JSON.stringify(Array.from(setObj)));
+        const val = JSON.stringify(Array.from(setObj));
+        localStorage.setItem('mastered_puzzle_ids', val);
+        localStorage.setItem('omnidash:mastered_puzzles', val);
       } catch (e) {}
     }
 
@@ -128,6 +131,7 @@
     function savePuzzleSequenceIndex(idx) {
       try {
         localStorage.setItem(PUZZLE_SEQ_KEY, String(idx));
+        localStorage.setItem('omnidash:puzzle_seq_idx', String(idx));
       } catch (e) {}
     }
 
@@ -137,7 +141,7 @@
       const mastered = loadMastered();
       let lastIdx = 0;
       try {
-        const raw = localStorage.getItem(PUZZLE_SEQ_KEY);
+        const raw = localStorage.getItem(PUZZLE_SEQ_KEY) || localStorage.getItem('omnidash:puzzle_seq_idx');
         if (raw !== null && !isNaN(parseInt(raw, 10))) {
           lastIdx = parseInt(raw, 10);
         }

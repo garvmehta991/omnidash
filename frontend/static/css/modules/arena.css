@@ -2209,6 +2209,10 @@
   align-items: center;
 }
 
+.visually-hidden-select {
+  display: none !important;
+}
+
 .custom-pill-select-wrap {
   position: relative;
   display: inline-flex;
