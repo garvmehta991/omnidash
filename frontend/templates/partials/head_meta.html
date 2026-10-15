@@ -2,16 +2,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#0a0c0a">
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/static/css/style.css?v=2.7">
-<script src="/static/js/utils/api.js?v=2.7"></script>
-<script src="/static/js/utils/storage.js?v=2.7"></script>
-<script src="/static/js/utils/dom.js?v=2.7"></script>
-<script src="/static/js/utils/time.js?v=2.7"></script>
-<script src="/static/js/utils/bus.js?v=2.7"></script>
-<script src="/static/js/utils/keys.js?v=2.7"></script>
-<script src="/static/js/utils/audio.js?v=2.7"></script>
-<script src="/static/js/utils/ticker.js?v=2.7"></script>
+<link rel="manifest" href="/manifest.json">
+<link rel="stylesheet" href="/static/fonts/fonts.css?v={{ asset_version|default('2.7') }}">
+<link rel="stylesheet" href="/static/css/style.css?v={{ asset_version|default('2.7') }}">
+<script src="/static/js/utils/api.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/storage.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/dom.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/time.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/bus.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/keys.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/audio.js?v={{ asset_version|default('2.7') }}"></script>
+<script src="/static/js/utils/ticker.js?v={{ asset_version|default('2.7') }}"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(err => {
+        console.warn('[SW] Registration failed:', err);
+      });
+    });
+  }
+</script>
 

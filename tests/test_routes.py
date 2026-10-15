@@ -972,11 +972,11 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn("body.zen-mode-active .zen-exit-floating-btn", css)
         self.assertIn("body.zen-mode-active .timer-display", css)
 
-        # 4. Verify templates include JetBrains Mono font link
+        # 4. Verify templates include self-hosted fonts.css containing JetBrains Mono
         resp_arena = self.client.get("/arena")
-        self.assertIn("JetBrains+Mono", resp_arena.data.decode())
+        self.assertIn("/static/fonts/fonts.css", resp_arena.data.decode())
         resp_index = self.client.get("/")
-        self.assertIn("JetBrains+Mono", resp_index.data.decode())
+        self.assertIn("/static/fonts/fonts.css", resp_index.data.decode())
 
     def test_docs_vault_dark_button(self):
         """Verify Drive Explorer and Vault styling."""

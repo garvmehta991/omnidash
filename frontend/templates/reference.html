@@ -33,6 +33,7 @@
       <a href="#cp-algorithms" class="ref-jump-btn">[ cp-algorithms ]</a>
       <a href="#vault-specs" class="ref-jump-btn">[ vault-specs ]</a>
       <a href="#level-matrix" class="ref-jump-btn">[ level-matrix ]</a>
+      <a href="#pwa-install" class="ref-jump-btn">[ pwa-offline ]</a>
     </nav>
 
     <!-- ======================================================================
@@ -385,8 +386,75 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         9. Progressive Web App & Offline Shell
+         ====================================================================== -->
+    <section class="ref-section" id="pwa-install">
+      <div class="ref-section-header">
+        <h2 class="ref-section-title">Progressive Web App &amp; Offline Shell</h2>
+        <span class="ref-section-tag">PWA • Standalone Kiosk</span>
+      </div>
+      <div class="ref-section-desc">
+        OmniDash runs 100% offline with zero remote CDN dependencies. Install to your desktop or kiosk environment for instant startup.
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item" style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div>
+            <span class="guide-item-k" id="pwa-status-text">Application Shell: Ready for standalone installation</span>
+            <span class="guide-item-v">Local service worker caches all static assets, styles, scripts, and typography fonts for offline resilience.</span>
+          </div>
+          <button id="pwa-install-btn" class="od-btn od-btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; font-family: var(--font-mono); font-size: var(--text-sm); cursor: pointer;">
+            ⚡ Install OmniDash
+          </button>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Service Worker Scope</span>
+          <span class="guide-item-v">Root scope (<code>/</code>) caching all core routes, scripts, stylesheets, and local WOFF2 font files.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Offline Resilience</span>
+          <span class="guide-item-v">Cache-first for static assets; network-first for live telemetry. Graceful offline fallbacks across all drills.</span>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script src="/static/js/global-timer.js?v=2.7"></script>
+  <script>
+    (function() {
+      let deferredPrompt = null;
+      const installBtn = document.getElementById('pwa-install-btn');
+      const statusText = document.getElementById('pwa-status-text');
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (installBtn) installBtn.style.display = 'inline-flex';
+        if (statusText) statusText.textContent = 'Application Shell: Install prompt available';
+      });
+
+      if (installBtn) {
+        installBtn.addEventListener('click', async () => {
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            const choice = await deferredPrompt.userChoice;
+            if (choice.outcome === 'accepted') {
+              if (statusText) statusText.textContent = 'Application Shell: Installed successfully!';
+              installBtn.style.display = 'none';
+            }
+            deferredPrompt = null;
+          } else {
+            alert('OmniDash is already installed or your browser does not support programmatic install. Use your browser menu -> Install OmniDash.');
+          }
+        });
+      }
+
+      window.addEventListener('appinstalled', () => {
+        if (statusText) statusText.textContent = 'Application Shell: Installed in standalone mode';
+        if (installBtn) installBtn.style.display = 'none';
+      });
+    })();
+  </script>
 </body>
 </html>

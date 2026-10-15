@@ -832,6 +832,54 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('id="driveFtsSection"', drive_html)
         self.assertIn('id="driveFtsGrid"', drive_html)
 
+    def test_pwa_offline_shell_and_fonts(self):
+        """Verify Mission 16 PWA shell, manifest, Service Worker headers, and self-hosted fonts."""
+        # 1. Manifest endpoint
+        man_resp = self.client.get("/manifest.json")
+        self.assertEqual(man_resp.status_code, 200)
+        man_data = man_resp.get_json()
+        self.assertEqual(man_data.get("short_name"), "OmniDash")
+        self.assertEqual(man_data.get("display"), "standalone")
+        self.assertEqual(man_data.get("theme_color"), "#0a0c0a")
+
+        # 2. Service Worker endpoint with root scoping header
+        sw_resp = self.client.get("/sw.js")
+        self.assertEqual(sw_resp.status_code, 200)
+        self.assertEqual(sw_resp.headers.get("Service-Worker-Allowed"), "/")
+        sw_content = sw_resp.data.decode("utf-8")
+        self.assertIn("CACHE_NAME", sw_content)
+        self.assertIn("SHELL_URLS", sw_content)
+        self.assertIn("caches.match", sw_content)
+
+        # 3. Offline font CSS and static asset delivery
+        fonts_css_resp = self.client.get("/static/fonts/fonts.css")
+        self.assertEqual(fonts_css_resp.status_code, 200)
+        fonts_css = fonts_css_resp.data.decode("utf-8")
+        self.assertIn("JetBrains Mono", fonts_css)
+        self.assertIn("/static/fonts/jetbrains-mono-400.woff2", fonts_css)
+
+        font_binary_resp = self.client.get("/static/fonts/jetbrains-mono-400.woff2")
+        self.assertEqual(font_binary_resp.status_code, 200)
+        self.assertGreater(len(font_binary_resp.data), 1000)
+
+        # 4. Zero external Google Font CDN dependencies in app templates
+        home_resp = self.client.get("/")
+        self.assertEqual(home_resp.status_code, 200)
+        home_html = home_resp.data.decode("utf-8")
+        self.assertNotIn("fonts.googleapis.com", home_html)
+        self.assertNotIn("fonts.gstatic.com", home_html)
+        self.assertIn('/manifest.json', home_html)
+        self.assertIn('/static/fonts/fonts.css', home_html)
+        self.assertIn("navigator.serviceWorker.register", home_html)
+
+        # 5. Reference page PWA install affordance
+        ref_resp = self.client.get("/reference")
+        self.assertEqual(ref_resp.status_code, 200)
+        ref_html = ref_resp.data.decode("utf-8")
+        self.assertIn('id="pwa-install"', ref_html)
+        self.assertIn('id="pwa-install-btn"', ref_html)
+        self.assertIn('id="pwa-status-text"', ref_html)
+
 
 if __name__ == "__main__":
     unittest.main()

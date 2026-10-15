@@ -123,6 +123,18 @@ def create_app():
     def healthz():
         return jsonify({"status": "ok", "service": "omnidash"}), 200
 
+    @app.route("/manifest.json")
+    def manifest():
+        return app.send_static_file("manifest.json")
+
+    @app.route("/sw.js")
+    def service_worker():
+        response = app.send_static_file("sw.js")
+        response.headers["Service-Worker-Allowed"] = "/"
+        response.headers["Content-Type"] = "application/javascript"
+        response.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+        return response
+
     # NOTE: Background watchers (CF and Contests) are intentionally NOT started
     # inside create_app() to keep create_app() import-safe and prevent duplicate
     # threads under Gunicorn master preloading. They are managed explicitly via
