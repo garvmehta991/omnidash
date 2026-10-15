@@ -577,6 +577,60 @@
       .catch((err) => console.error("Quick log attendance error:", err));
   };
 
+  // Phone Quick-Capture Action (Mission E3)
+  window.submitQuickCapture = function () {
+    const input = document.getElementById("quickCaptureInput");
+    const feedback = document.getElementById("quickCaptureFeedback");
+    const submitBtn = document.getElementById("btnSubmitQuickCapture");
+    if (!input || !input.value.trim()) return;
+
+    const val = input.value.trim();
+    if (submitBtn) submitBtn.disabled = true;
+
+    fetch("/api/quick-capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: val }),
+    })
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.status === "success") {
+          showToast(data.message || "Captured successfully!");
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(16, 185, 129, 0.15)";
+            feedback.style.color = "#10b981";
+            feedback.textContent = `✓ ${data.message}`;
+          }
+          input.value = "";
+          setTimeout(() => {
+            closeModal("quickCaptureModal");
+            if (feedback) feedback.style.display = "none";
+            window.location.reload();
+          }, 700);
+        } else {
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(239, 68, 68, 0.15)";
+            feedback.style.color = "#ef4444";
+            feedback.textContent = `✗ ${data.message || "Capture failed"}`;
+          }
+        }
+      })
+      .catch((err) => {
+        console.error("Quick capture error:", err);
+        if (feedback) {
+          feedback.style.display = "block";
+          feedback.style.background = "rgba(239, 68, 68, 0.15)";
+          feedback.style.color = "#ef4444";
+          feedback.textContent = "✗ Network error submitting capture";
+        }
+      })
+      .finally(() => {
+        if (submitBtn) submitBtn.disabled = false;
+      });
+  };
+
   function updateAttendanceUI(summary) {
     if (!summary) return;
     const topBadge = document.getElementById("topAttOverallPill");
@@ -1385,6 +1439,16 @@
         if (e.key === "Enter" && !e.shiftKey) {
           e.preventDefault();
           window.submitNewDeadline();
+        }
+      });
+    }
+
+    const qcModal = document.getElementById("quickCaptureModal");
+    if (qcModal) {
+      qcModal.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.shiftKey) {
+          e.preventDefault();
+          window.submitQuickCapture();
         }
       });
     }

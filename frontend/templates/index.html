@@ -258,6 +258,7 @@
         <div style="display: flex; gap: 8px;">
           <button class="timetable-links-btn od-btn" onclick="openModal('courseLinksModal')" title="Manage Course Links">Course Links</button>
           <button class="timetable-links-btn od-btn" id="openAttendanceModalBtn" onclick="openModal('attendanceModal')" title="Course Attendance Tracker">Attendance</button>
+          <button class="timetable-links-btn od-btn" id="openQuickCaptureBtn" onclick="openModal('quickCaptureModal')" title="Quick Capture (Ctrl+Q)">⚡ Capture</button>
         </div>
       </div>
     </section>
@@ -537,6 +538,40 @@
       </div>
       <div class="modal-footer">
         <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('attendanceModal')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Phone Quick Capture (Mission E3) -->
+  <div class="modal-overlay" id="quickCaptureModal" style="display: none;">
+    <div class="modal-dialog od-panel" style="max-width: 500px;">
+      <div class="modal-header">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-size: 16px;">⚡</span>
+          <h3 style="margin: 0; font-size: var(--text-md);">Phone &amp; Desktop Quick Capture</h3>
+        </div>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('quickCaptureModal')" aria-label="Close Quick Capture Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint" style="margin-bottom: 12px; font-size: var(--text-xs); color: var(--text-dim); line-height: 1.4;">
+          Single-line input from iOS Shortcuts, Android widgets, or desktop. Add a deadline, note, or log class attendance instantly.
+        </p>
+        <div class="form-group" style="margin-bottom: 10px;">
+          <input type="text" id="quickCaptureInput" class="modal-text-input" placeholder="e.g. Calculus HW due tomorrow 5pm, or att: CST-107, or note:..." style="width: 100%; font-size: var(--text-sm); padding: 8px 10px;">
+        </div>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px;">
+          <span class="od-tag" style="cursor: pointer; background: var(--bg-surface-elevated, #1c1c1f); padding: 2px 8px; border-radius: 3px; border: 1px solid var(--line);" onclick="document.getElementById('quickCaptureInput').value = 'dl: Math Quiz due Friday 5pm'; document.getElementById('quickCaptureInput').focus();">+ Deadline</span>
+          <span class="od-tag" style="cursor: pointer; background: var(--bg-surface-elevated, #1c1c1f); padding: 2px 8px; border-radius: 3px; border: 1px solid var(--line);" onclick="document.getElementById('quickCaptureInput').value = 'note: '; document.getElementById('quickCaptureInput').focus();">+ Note</span>
+          <span class="od-tag" style="cursor: pointer; background: var(--bg-surface-elevated, #1c1c1f); padding: 2px 8px; border-radius: 3px; border: 1px solid var(--line);" onclick="document.getElementById('quickCaptureInput').value = 'att: CST-107 attended'; document.getElementById('quickCaptureInput').focus();">+ Attendance</span>
+        </div>
+        <div id="quickCaptureFeedback" style="display: none; padding: 8px 10px; border-radius: 4px; font-size: var(--text-xs); font-family: var(--font-mono); margin-bottom: 8px;"></div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 11px; color: var(--text-faint); font-family: var(--font-mono);">Shortcut: <strong>Ctrl+Q</strong></span>
+        <div style="display: flex; gap: 8px;">
+          <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('quickCaptureModal')">Cancel</button>
+          <button class="modal-btn-primary od-btn od-btn--primary" id="btnSubmitQuickCapture" onclick="submitQuickCapture()">Capture</button>
+        </div>
       </div>
     </div>
   </div>

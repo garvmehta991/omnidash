@@ -44,6 +44,8 @@ def is_notify_enabled(category: Optional[str] = None) -> bool:
         return False
     if category == "attendance" and not settings.NOTIFY_ATTENDANCE:
         return False
+    if category == "digest" and not settings.NOTIFY_DIGEST:
+        return False
     return True
 
 

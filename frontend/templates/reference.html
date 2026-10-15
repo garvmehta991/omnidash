@@ -35,6 +35,7 @@
       <a href="#level-matrix" class="ref-jump-btn">[ level-matrix ]</a>
       <a href="#pwa-install" class="ref-jump-btn">[ pwa-offline ]</a>
       <a href="#calendar-sync" class="ref-jump-btn">[ calendar-feed ]</a>
+      <a href="#quick-capture-docs" class="ref-jump-btn">[ quick-capture ]</a>
     </nav>
 
     <!-- ======================================================================
@@ -457,6 +458,38 @@
         <div class="guide-item">
           <span class="guide-item-k">Optional Access Token</span>
           <span class="guide-item-v">If <code>OMNIDASH_CALENDAR_TOKEN</code> is set in your environment, append <code>?token=YOUR_TOKEN</code> to authenticate phone subscriptions securely over Tailscale.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         11. Phone Quick-Capture & Weekly Digest
+         ====================================================================== -->
+    <section class="ref-section" id="quick-capture-docs">
+      <div class="ref-section-header">
+        <h2 class="ref-section-title">Phone Quick-Capture &amp; Sunday Digest</h2>
+        <span class="ref-section-tag">iOS Shortcuts • Android • ntfy Digest</span>
+      </div>
+      <div class="ref-section-desc">
+        One-line capture endpoint for your phone home-screen shortcut, plus Sunday evening progress digests.
+      </div>
+
+      <div class="pwa-guide-list">
+        <div class="guide-item">
+          <span class="guide-item-k">Endpoint &amp; Methods</span>
+          <span class="guide-item-v"><code>POST /api/quick-capture</code> (also accepts <code>GET</code> for instant iOS Shortcut URLs). Send <code>{"text": "..."}</code> or query param <code>?text=...</code></span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Supported Syntax</span>
+          <span class="guide-item-v">
+            • <code>dl: Calculus HW due tomorrow 5pm</code> → creates academic deadline<br>
+            • <code>att: CST-107 attended</code> → logs course attendance<br>
+            • <code>note: Buy graph paper for lab</code> → saves to SQLite and Vault <code>Quick Notes.md</code>
+          </span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Sunday Weekly Digest</span>
+          <span class="guide-item-v">Automatic Sunday ntfy summary delivering weekly XP, active streak, focus hours, solved problems, upcoming deadlines/contests, and attendance status. Trigger manual preview anytime via <code>POST /api/digest/send?force=true</code>.</span>
         </div>
       </div>
     </section>

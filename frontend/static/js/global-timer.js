@@ -1095,6 +1095,23 @@
         }
       });
 
+      // 2b. Quick Capture: Ctrl+Q / Meta+Q
+      window.keyRegistry.register({
+        keys: ['ctrl+q', 'meta+q'],
+        category: 'Global Navigation',
+        description: 'Quick Capture (Deadline, Note, Attendance)',
+        displayKey: 'Ctrl+Q',
+        priority: 30,
+        handler: () => {
+          if (typeof window.openModal === 'function') {
+            window.openModal('quickCaptureModal');
+            const qcInput = document.getElementById('quickCaptureInput');
+            if (qcInput) setTimeout(() => qcInput.focus(), 60);
+          }
+          return true;
+        }
+      });
+
       // 3. Focus Timer controls: Alt+P, Alt+S, Alt+R
       window.keyRegistry.register({
         combo: 'alt+p',

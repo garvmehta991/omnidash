@@ -103,6 +103,15 @@ from .attendance import (
     check_attendance_and_notify,
     update_course_baseline,
 )
+from .digest import (
+    compile_weekly_digest,
+    format_digest_message,
+    send_weekly_digest,
+)
+from .capture import (
+    parse_and_capture,
+    append_vault_quick_note,
+)
 from .notify import (
     send_notification,
     is_notify_enabled,
@@ -199,5 +208,10 @@ __all__ = [
     "delete_attendance",
     "check_attendance_and_notify",
     "update_course_baseline",
+    "compile_weekly_digest",
+    "format_digest_message",
+    "send_weekly_digest",
+    "parse_and_capture",
+    "append_vault_quick_note",
 ]
 

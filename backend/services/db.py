@@ -88,6 +88,23 @@ def run_migrations(conn: sqlite3.Connection):
         conn.commit()
         logger.info("Migrated SQLite schema to version 2 (attendance tracking)")
 
+    if current_version < 3:
+        # Migration 3: quick_notes table for phone quick-capture
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS quick_notes (
+                id TEXT PRIMARY KEY,
+                content TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                timestamp INTEGER NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_quick_notes_ts ON quick_notes(timestamp DESC);
+        """)
+        cursor.execute("PRAGMA user_version = 3;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 3 (quick notes)")
+
 
 def db_checkpoint() -> bool:
     """Runs WAL checkpoint to truncate WAL log file."""
@@ -620,6 +637,47 @@ def db_update_course_baseline(course_code: str, base_attended: int, base_missed:
             "UPDATE courses SET base_attended = ?, base_missed = ? WHERE code = ?",
             (int(base_attended), int(base_missed), course_code),
         )
+        return cursor.rowcount > 0
+
+
+# ==============================================================================
+# Quick Notes DB API (Mission E3)
+# ==============================================================================
+def db_add_quick_note(content: str) -> Dict[str, Any]:
+    """Saves a quick note into SQLite quick_notes."""
+    now_dt = datetime.now()
+    now_ts = int(time.time())
+    note_id = f"note-{now_ts}-{int(time.time() * 1000) % 1000}"
+    created_at = now_dt.strftime("%Y-%m-%d %H:%M:%S")
+    with db_conn() as conn:
+        conn.execute(
+            "INSERT INTO quick_notes (id, content, created_at, timestamp) VALUES (?, ?, ?, ?)",
+            (note_id, content.strip(), created_at, now_ts),
+        )
+    return {
+        "id": note_id,
+        "content": content.strip(),
+        "created_at": created_at,
+        "timestamp": now_ts,
+    }
+
+
+def db_get_quick_notes(limit: int = 50) -> List[Dict[str, Any]]:
+    """Retrieves recent quick notes ordered by timestamp descending."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT id, content, created_at, timestamp FROM quick_notes ORDER BY timestamp DESC LIMIT ?",
+            (limit,),
+        )
+        return [dict(row) for row in cursor.fetchall()]
+
+
+def db_delete_quick_note(note_id: str) -> bool:
+    """Deletes a quick note by id."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM quick_notes WHERE id = ?", (note_id,))
         return cursor.rowcount > 0
 
 

@@ -132,6 +132,11 @@ def create_app():
         from api.v1.routes.calendar import get_calendar_feed
         return get_calendar_feed()
 
+    @app.route("/quick-capture", methods=["GET", "POST"])
+    def quick_capture_root():
+        from api.v1.routes.capture import api_quick_capture
+        return api_quick_capture()
+
     @app.route("/sw.js")
     def service_worker():
         response = app.send_static_file("sw.js")
