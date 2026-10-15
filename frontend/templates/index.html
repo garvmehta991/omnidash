@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Dashboard • Timetable & Contests</title>
+  {% include "partials/head_meta.html" %}
+</head>
+<body data-section="dashboard">
+
+  <!-- Universal Global Top Navigation Bar -->
+  {% include "partials/nav.html" %}
+
+
+  <!-- Single-line Status Bar Docked Under Nav -->
+  <header class="kiosk-header">
+    <div class="header-left">
+      <div class="header-clock-section">
+        <div class="date-display">
+          <span class="date-day" id="dateDay">Loading</span>
+          <span class="date-full" id="dateFull">-- --- ----</span>
+          <strong class="digital-clock" id="digitalClock">--:--:--</strong>
+        </div>
+        <span class="header-status-sep">│</span>
+        <span class="dashboard-greeting" id="dashboardGreeting" title="Focus Directive">Calibrating system telemetry...</span>
+      </div>
+
+      <!-- Live Class Status Indicator -->
+      <div class="live-indicator-badge" id="liveStatusPill">
+        <span class="live-pulse-dot"></span>
+        <span class="status-text">Checking schedule...</span>
+      </div>
+    </div>
+
+    <!-- CP Gamification & Streak Readout (Top-Right beside Date/Time & below Uptime/0/4) -->
+    <div class="header-right">
+      <div class="cp-gamification-bar" id="cpGamerBar">
+        <div class="gamer-left">
+          {% if cf_stats.handle %}
+            <a href="/profile" class="cf-user-badge cf-user-badge-link" title="Codeforces Profile">
+              <span class="cf-rank-pill rank-{{ cf_stats.rank|lower }}">{{ cf_stats.rank }}</span>
+              <span class="cf-handle-name">{{ cf_stats.handle }}</span>
+              <span class="cf-rating-val">({{ cf_stats.rating }})</span>
+            </a>
+            <span class="cp-gamer-sep">·</span>
+            <span class="gamer-streak-pill">
+              <svg class="streak-flame-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <path d="M8.5 1.5C8.5 1.5 12.5 5 12.5 9C12.5 11.7614 10.2614 14 7.5 14C4.73858 14 2.5 11.7614 2.5 9C2.5 6.8 4 4.8 5.2 3.8C5.2 5.2 6.2 6 6.8 6.2C6.3 4.4 7.2 2.5 8.5 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M7.5 14C6.12 14 5 12.88 5 11.5C5 10.2 6 9.1 7.3 8.2C7.8 9.2 8.8 9.7 9.2 10.5C9.6 11.3 9.1 14 7.5 14Z" fill="currentColor" fill-opacity="0.28"/>
+              </svg>
+              <span class="streak-num" id="cfStreakVal">{{ cf_stats.streak_days }}d streak</span>
+            </span>
+            <span class="cp-gamer-sep">·</span>
+            <span class="gamer-daily-pill">
+              <span id="cfDailyVal">{{ cf_stats.solved_today }}/{{ cf_stats.target_today }} today</span>
+            </span>
+            <span class="cp-gamer-sep">·</span>
+            <div class="gamer-level-group" title="XP Progress & Coding Analytics">
+              <span class="level-badge">LVL {{ cf_stats.level }}</span>
+              <div class="xp-bar-track">
+                {% set xp_pct = ((cf_stats.xp_current % 100) / 100 * 100)|int %}
+                <div class="xp-bar-fill" style="width: {{ xp_pct if xp_pct <= 100 else 100 }}%;"></div>
+              </div>
+            </div>
+          {% else %}
+            <div class="cf-unconnected-group">
+              <span class="cf-connect-msg">Codeforces:</span>
+              <div class="cf-input-wrapper">
+                <input type="text" id="cfHandleInput" placeholder="Enter CF handle" class="cf-quick-input">
+                <button class="cf-save-btn od-btn" onclick="saveCfHandle()">Track</button>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+        {% if cf_stats.handle %}
+          <div class="gamer-right">
+            <button class="cf-sync-btn cf-sync-icon-btn od-btn od-btn--ghost" id="cfSyncBtn" onclick="syncCfStats()" title="Sync Stats" aria-label="Sync Codeforces Stats">
+              <svg class="sync-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+              </svg>
+            </button>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- ======================================================================
+       INTERN SEASON WAR ROOM & DAILY COMMITMENTS (BENTO INSTRUMENT PANEL)
+       ====================================================================== -->
+  <section class="intern-war-room-panel" id="internWarRoom" data-target-date="{{ intern_target.date }}">
+    <div class="war-room-inner war-room-2col">
+
+      <!-- Countdown Instrument: Large Tabular Digit Readout, Inline Ritual Trigger & Daily Quote -->
+      <div class="war-room-countdown-col od-panel" id="warRoomCountdownCard">
+        <div class="od-panel__header countdown-panel-header">
+          <button type="button" class="countdown-ritual-trigger" id="ritualToggleBtn" onclick="toggleDailyRitualTray()" title="Ritual (r)" aria-label="Toggle Daily Ritual Checklist">
+            <span class="commitments-streak-label" id="commitmentsStreakDays">{{ ritual_status.streak|default(1) }}d streak</span>
+          </button>
+        </div>
+
+        <div class="countdown-display-block">
+          <div class="countdown-digits-wrap">
+            <div class="digit-box">
+              <span class="digit-num od-readout--hero" id="warRoomDays">---</span>
+              <span class="digit-label od-stat__label">DAYS</span>
+            </div>
+            <span class="digit-colon">:</span>
+            <div class="digit-box">
+              <span class="digit-num od-readout--hero" id="warRoomHours">--</span>
+              <span class="digit-label od-stat__label">HOURS</span>
+            </div>
+            <span class="digit-colon">:</span>
+            <div class="digit-box">
+              <span class="digit-num od-readout--hero" id="warRoomMins">--</span>
+              <span class="digit-label od-stat__label">MINS</span>
+            </div>
+            <span class="digit-colon">:</span>
+            <div class="digit-box">
+              <span class="digit-num od-readout--hero" id="warRoomSecs">--</span>
+              <span class="digit-label od-stat__label">SECS</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Inspiring Engineering / Quant Quote -->
+        <div class="countdown-quote-block" id="countdownQuoteBlock">
+          <span class="quote-text" id="dailyQuoteText">"Simplicity is prerequisite for reliability."</span>
+          <span class="quote-author" id="dailyQuoteAuthor">— Edsger W. Dijkstra</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- Mobile Section Switcher Tabs (Visible on mobile) -->
+  <nav class="mobile-section-nav" id="mobileNav" role="tablist" aria-label="Section Selector">
+    <button class="nav-tab active" data-target="section-timetable" id="tabTimetable" role="tab" aria-selected="true" aria-current="page">
+      <span>Timetable</span>
+    </button>
+    <button class="nav-tab" data-target="section-deadlines" id="tabDeadlines" role="tab" aria-selected="false">
+      <span>Events</span> <span class="badge-count" id="deadlinesCountBadge">{{ (deadlines | rejectattr('completed') | list | length) if deadlines else 0 }}</span>
+    </button>
+    <button class="nav-tab" data-target="section-contests" id="tabContests" role="tab" aria-selected="false">
+      <span>Contests</span> <span class="badge-count" id="contestsCountBadge">{{ contests|length if contests else 0 }}</span>
+    </button>
+  </nav>
+
+  <!-- Main Dashboard Grid -->
+  <main class="dashboard-container">
+
+    <!-- 1. Timetable Section -->
+    <section class="panel-card od-panel" id="section-timetable">
+      <div class="od-panel__header">
+        <span class="od-panel__title">Academic Timetable: Mon - Fri</span>
+      </div>
+
+      <!-- Mobile Day Selector Pills (hidden on desktop) -->
+      <div class="mobile-day-selector" id="mobileDaySelector">
+        <button class="day-pill active" data-day="Today">Today</button>
+        <button class="day-pill" data-day="Monday">Mon</button>
+        <button class="day-pill" data-day="Tuesday">Tue</button>
+        <button class="day-pill" data-day="Wednesday">Wed</button>
+        <button class="day-pill" data-day="Thursday">Thu</button>
+        <button class="day-pill" data-day="Friday">Fri</button>
+        <button class="day-pill" data-day="Grid">Grid</button>
+      </div>
+
+      <!-- Mobile Vertical Day Feed -->
+      <div class="timetable-day-feed" id="mobileDayFeed"></div>
+
+      <!-- Full Table Grid (Desktop default & Mobile 'Grid' mode) -->
+      <div class="timetable-scroll-wrap" id="tableGridWrap">
+        <table class="timetable-table">
+          <thead>
+            <tr>
+              <th class="time-col-header">Time</th>
+              {% for day in days %}
+                <th data-day="{{ day }}" class="day-header">
+                  <span class="day-title">{{ day[:3] }}</span>
+                  <span class="day-title-full">{{ day }}</span>
+                  <span class="current-day-dot"></span>
+                </th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in grid %}
+              <tr>
+                <td class="time-slot-label" data-slot="{{ item.slot.slot_id }}">
+                  <span class="time-range">{{ item.slot.time }}</span>
+                </td>
+
+                {% if item.slot.is_lunch %}
+                  {% for day in days %}
+                    <td class="tt-cell cell-lunch od-cell" data-day="{{ day }}" data-slot="{{ item.slot.slot_id }}" data-cell-type="LUNCH">
+                      <div class="lunch-content">LUNCH</div>
+                    </td>
+                  {% endfor %}
+                {% else %}
+                  {% for day in days %}
+                    {% set cell = item.cells[day] %}
+                    {% set course_info = courses.get(cell.course, {}) %}
+                    {% set course_url = course_info.get("url", "") %}
+
+                    <!-- Requirement 5: .od-cell with .od-cell--lecture/tutorial/practical for color rail instead of L/T/P chip -->
+                    <td class="od-cell od-cell--{{ cell.badge_color }} tt-cell cell-{{ cell.badge_color }}{% if course_url %} has-link{% endif %}" 
+                        data-day="{{ day }}" 
+                        data-slot="{{ item.slot.slot_id }}" 
+                        data-cell-type="{{ cell.type }}"
+                        data-course="{{ cell.course }}"
+                        {% if course_url %}onclick="handleCourseClick('{{ cell.course }}')"{% endif %}>
+                      {% if cell.type == "EMPTY" %}
+                        <div class="empty-dash"></div>
+                      {% else %}
+                        <div class="od-cell__code cell-course">{{ cell.course }}</div>
+                        {% if cell.room %}
+                          <div class="od-cell__room cell-room">{{ cell.room }}</div>
+                        {% endif %}
+                      {% endif %}
+                    </td>
+                  {% endfor %}
+                {% endif %}
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Timetable Bottom Bar with Legend & Course Links Button -->
+      <div class="timetable-bottom-bar">
+        <div class="timetable-legend">
+          <div class="legend-item"><span class="tag-indicator tag-lecture"></span>Lecture (L)</div>
+          <div class="legend-item"><span class="tag-indicator tag-tutorial"></span>Tutorial (T)</div>
+          <div class="legend-item"><span class="tag-indicator tag-practical"></span>Practical (P)</div>
+          <div class="legend-item"><span class="tag-indicator tag-lunch"></span>Lunch</div>
+        </div>
+        <button class="timetable-links-btn od-btn" onclick="openModal('courseLinksModal')" title="Manage Course Links">Course Links</button>
+      </div>
+    </section>
+
+    <!-- 2. Right Side: Multi-tab Panel (Contests & Deadlines) -->
+    <div class="dashboard-side-column">
+
+      <!-- Academic Events & Submissions Card -->
+      <section class="panel-card side-widget od-panel" id="section-deadlines">
+        <div class="panel-header">
+          <div class="od-panel__header">
+            <span class="od-panel__title panel-title">Events</span>
+          </div>
+          <!-- Requirement 1: Primary action button on this view styled with .od-btn--primary -->
+          <button class="add-action-btn od-btn od-btn--primary" onclick="openModal('addDeadlineModal')">+ Add</button>
+        </div>
+
+        <div class="deadlines-list-container" id="deadlinesContainer">
+          {% set active_deadlines = [] %}
+          {% set completed_deadlines = [] %}
+          {% if deadlines and deadlines|length > 0 %}
+            {% for dl in deadlines %}
+              {% if dl.completed %}
+                {% set _ = completed_deadlines.append(dl) %}
+              {% else %}
+                {% set _ = active_deadlines.append(dl) %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+
+          <!-- Active Deadlines Group -->
+          <div class="active-deadlines-group" id="activeDeadlinesGroup">
+            {% if active_deadlines|length > 0 %}
+              {% for dl in active_deadlines %}
+                <!-- Requirement 6: Event rows use .od-panel--quiet -->
+                <div class="deadline-item od-panel--quiet" data-id="{{ dl.id }}">
+                  <label class="custom-check-label" title="Mark as Completed">
+                    <input type="checkbox" class="deadline-checkbox" 
+                           onchange="toggleDeadline('{{ dl.id }}')">
+                    <span class="custom-check-box"><svg class="custom-check-svg" viewBox="0 0 16 16" fill="none"><path class="custom-check-path" d="M3.5 8L6.2 10.8L12.5 4.5"/></svg></span>
+                  </label>
+                  <div class="deadline-info">
+                    <div class="deadline-title-line">
+                      {% if dl.course %}
+                        <span class="deadline-course-tag od-tag">{{ dl.course }}</span>
+                      {% endif %}
+                      <span class="deadline-title">{{ dl.title }}</span>
+                    </div>
+                    <span class="deadline-due" data-due="{{ dl.due_date }}">{{ dl.due_date | format_due }}</span>
+                  </div>
+                  <span class="event-countdown" data-due="{{ dl.due_date }}"></span>
+                  <button class="delete-dl-btn od-btn od-btn--ghost" onclick="deleteDeadline('{{ dl.id }}')" title="Delete" aria-label="Delete deadline">✕</button>
+                </div>
+              {% endfor %}
+            {% elif completed_deadlines|length == 0 %}
+              <div class="no-items-card">
+                <p>No events</p>
+              </div>
+            {% else %}
+              <div class="all-caught-up-card">
+                <span>All active events completed!</span>
+              </div>
+            {% endif %}
+          </div>
+
+          <!-- Completed Deadlines Collapsible Drawer -->
+          {% if completed_deadlines|length > 0 %}
+            <details class="completed-deadlines-accordion" id="completedDeadlinesDrawer">
+              <summary class="completed-deadlines-trigger">
+                <span>Completed ({{ completed_deadlines|length }})</span>
+                <span class="completed-retention-pill" title="Events stay in completed list for 120 days">120d window</span>
+              </summary>
+              <div class="completed-deadlines-list">
+                {% for dl in completed_deadlines %}
+                  <div class="deadline-item is-done od-panel--quiet" data-id="{{ dl.id }}">
+                    <label class="custom-check-label" title="Mark as Incomplete">
+                      <input type="checkbox" class="deadline-checkbox" checked 
+                             onchange="toggleDeadline('{{ dl.id }}')">
+                      <span class="custom-check-box"><svg class="custom-check-svg" viewBox="0 0 16 16" fill="none"><path class="custom-check-path" d="M3.5 8L6.2 10.8L12.5 4.5"/></svg></span>
+                    </label>
+                    <div class="deadline-info">
+                      <div class="deadline-title-line">
+                        {% if dl.course %}
+                          <span class="deadline-course-tag od-tag">{{ dl.course }}</span>
+                        {% endif %}
+                        <span class="deadline-title">{{ dl.title }}</span>
+                      </div>
+                      <span class="deadline-due" data-due="{{ dl.due_date }}">{{ dl.due_date | format_due }}</span>
+                    </div>
+                    <button class="delete-dl-btn od-btn od-btn--ghost" onclick="deleteDeadline('{{ dl.id }}')" title="Delete" aria-label="Delete deadline">✕</button>
+                  </div>
+                {% endfor %}
+              </div>
+            </details>
+          {% endif %}
+        </div>
+      </section>
+
+      <!-- Contests Card (Ongoing & Upcoming) -->
+      <section class="panel-card side-widget od-panel" id="section-contests">
+        <div class="panel-header contests-header-wrap">
+          <div class="contests-title-row">
+            <div class="od-panel__header">
+              <span class="od-panel__title panel-title">Contests</span>
+            </div>
+            <div class="contest-platform-counts" id="platformCountsBadges" title="Active &amp; upcoming contests count by platform">
+              <span class="cnt-badge badge-cf od-tag" title="Codeforces Contests">CF <strong id="cntNumCF">{{ platform_counts.codeforces }}</strong></span>
+              <span class="cnt-badge badge-cc od-tag" title="CodeChef Contests">CC <strong id="cntNumCC">{{ platform_counts.codechef }}</strong></span>
+              <span class="cnt-badge badge-ac od-tag" title="AtCoder Contests">AC <strong id="cntNumAC">{{ platform_counts.atcoder }}</strong></span>
+            </div>
+          </div>
+
+          <div class="platform-filters" id="platformFilters">
+            <button class="filter-btn od-tab od-tab--active active" data-platform="all">All</button>
+            <button class="filter-btn od-tab" data-platform="codeforces">CF</button>
+            <button class="filter-btn od-tab" data-platform="codechef">CC</button>
+            <button class="filter-btn od-tab" data-platform="atcoder">AC</button>
+          </div>
+        </div>
+
+        <div class="contests-scroll-container" id="contestsListContainer">
+          {% if contests and contests|length > 0 %}
+            {% for c in contests %}
+              {% set p_class = "platform-" ~ c.platform_id %}
+              {% set tag_class = "tag-cf" %}
+              {% if c.platform_id == "codechef" %}{% set tag_class = "tag-cc" %}{% endif %}
+              {% if c.platform_id == "atcoder" %}{% set tag_class = "tag-atcoder" %}{% endif %}
+
+              <a class="contest-item {{ p_class }} {% if c.is_ongoing %}is-ongoing{% endif %} od-panel--quiet" 
+                 href="{{ c.url if c.url else '#' }}" 
+                 target="_blank" 
+                 rel="noopener noreferrer"
+                 data-platform="{{ c.platform_id }}"
+                 data-start-epoch="{{ c.start_epoch }}"
+                 data-duration-seconds="{{ c.duration_seconds }}">
+                <div class="contest-row-top">
+                  <span class="contest-platform-tag {{ tag_class }} od-tag">{{ c.platform }}</span>
+                  <span class="contest-duration">{{ c.duration_str }}</span>
+                </div>
+                <div class="contest-name">{{ c.name }}</div>
+                <div class="contest-row-bottom">
+                  <span class="contest-time">{{ c.start_time_ist }}</span>
+                  <span class="contest-countdown {% if c.is_ongoing %}is-running{% endif %}">{% if c.is_ongoing %}LIVE{% else %}Calculating...{% endif %}</span>
+                </div>
+              </a>
+            {% endfor %}
+          {% else %}
+            <div class="no-contests-card">
+              <p>No active or upcoming contests</p>
+            </div>
+          {% endif %}
+        </div>
+
+        <div class="contests-footer-meta">
+          <span id="contestsLastUpdated">{{ cache_info.last_updated_ist }}</span>
+          <button class="refresh-action-btn od-btn" id="refreshBtn" onclick="triggerContestRefresh()">Sync Now</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <!-- =========================================================================
+       MODALS: Course Links Manager & Add Event
+       ========================================================================= -->
+
+  <!-- Modal: Course Links -->
+  <div class="modal-overlay" id="courseLinksModal">
+    <div class="modal-dialog od-panel">
+      <div class="modal-header">
+        <h3>Manage Course Links</h3>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('courseLinksModal')" aria-label="Close Course Links Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-hint">Paste Google Classroom, notes, or portal links for each course. Clicking a class will open the link.</p>
+        <div class="course-links-form" id="courseLinksForm">
+          {% for code, cinfo in courses.items() %}
+            <div class="course-link-row">
+              <div class="course-link-info">
+                <strong>{{ code }}</strong>
+                <span class="course-fullname">{{ cinfo.name }}</span>
+              </div>
+              <input type="url" 
+                     class="course-url-input" 
+                     placeholder="https://..." 
+                     data-code="{{ code }}" 
+                     value="{{ cinfo.url or '' }}">
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('courseLinksModal')">Cancel</button>
+        <button class="modal-btn-primary od-btn od-btn--primary" onclick="saveCourseLinks()">Save Links</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add Academic Event -->
+  <div class="modal-overlay" id="addDeadlineModal">
+    <div class="modal-dialog od-panel">
+      <div class="modal-header">
+        <h3>Add Event</h3>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('addDeadlineModal')" aria-label="Close Add Event Modal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="dlTitleInput">Event Title</label>
+          <input type="text" id="dlTitleInput" class="modal-text-input" placeholder="e.g. CST-107 Quiz, Presentation" required>
+        </div>
+        <div class="form-group">
+          <label for="dlCourseSelect">Subject / Course</label>
+          <select id="dlCourseSelect" class="modal-select-input">
+            <option value="">General / None</option>
+            {% for code in courses.keys() %}
+              <option value="{{ code }}">{{ code }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="dlDueDateInput">Date & Time (IST)</label>
+          <input type="datetime-local" id="dlDueDateInput" class="modal-text-input">
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('addDeadlineModal')">Cancel</button>
+        <button class="modal-btn-primary od-btn od-btn--primary" onclick="submitNewDeadline()">Add Event</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pass embedded schedule & courses data into JS -->
+  <script id="timetableData" type="application/json">
+    {{ grid | tojson }}
+  </script>
+  <script id="coursesData" type="application/json">
+    {{ courses | tojson }}
+  </script>
+
+  <script src="/static/js/app.js?v=2.7"></script>
+  <script src="/static/js/global-timer.js?v=2.7"></script>
+</body>
+</html>

@@ -1,0 +1,814 @@
+[
+  {
+    "id": "ai_literacy_gap",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "AI Literacy Gap",
+    "code": "The AI literacy gap describes the dangerous disconnect between an individual's confidence in deploying generative AI tools and their foundational understanding of how these probabilistic systems operate, hallucinations emerge, and bias propagates."
+  },
+  {
+    "id": "accountability_diffusion_in_ai",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Accountability diffusion in AI",
+    "code": "Accountability diffusion in AI occurs when autonomous algorithmic decision systems obscure moral and legal responsibility, creating a void where designers, operators, and executives each claim that algorithmic outputs were beyond their direct control."
+  },
+  {
+    "id": "action_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Action Bias",
+    "code": "Action bias is our impulse to intervene and take decisive action in high-pressure or ambiguous scenarios, even when sitting still or doing nothing would yield far superior expected value. In soccer, goalkeepers almost always dive despite center penalties being common."
+  },
+  {
+    "id": "affect_heuristic",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Affect Heuristic",
+    "code": "The affect heuristic describes how rapid, subconscious emotional responses—such as gut feelings of goodness or badness—dictate subsequent evaluations of risk and reward. When we like a technology, we instinctively view its risks as low and its benefits as vast."
+  },
+  {
+    "id": "ambiguity_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Ambiguity Effect",
+    "code": "The ambiguity effect causes decision-makers to avoid options where the probability of a favorable outcome is unknown or ambiguous, in favor of options where probabilities are explicit, even if the expected payoff in the ambiguous scenario is substantially higher."
+  },
+  {
+    "id": "anchoring_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Anchoring Bias",
+    "code": "Anchoring bias describes our tendency to rely heavily on the very first piece of information offered when making decisions. Even when the initial figure is completely arbitrary, subsequent estimates anchor near it and fail to adjust sufficiently toward realistic values."
+  },
+  {
+    "id": "attentional_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Attentional Bias",
+    "code": "Attentional Bias explores why do we focus more on some things than others? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "authority_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Authority Bias",
+    "code": "Authority bias is our inclination to attribute greater accuracy to the opinions of perceived authority figures, irrespective of actual evidentiary support. Blind deference to hierarchical credentials can suppress valid dissent and lead to catastrophic institutional oversights."
+  },
+  {
+    "id": "automation_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Automation Bias",
+    "code": "Automation bias is the human propensity to favor recommendations from automated decision systems and accept their outputs uncritically, ignoring conflicting evidence or common-sense discrepancies that would otherwise be obvious."
+  },
+  {
+    "id": "availability_heuristic",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Availability Heuristic",
+    "code": "The availability heuristic leads us to assess the probability or frequency of an event based on how readily recent or vivid examples come to mind. Sensational news stories and traumatic memories distort our perception of risk far beyond objective actuarial reality."
+  },
+  {
+    "id": "bandwagon_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bandwagon Effect",
+    "code": "The bandwagon effect is the psychological phenomenon where the rate of uptake of an idea, trend, or belief increases the more that it has already been adopted by others. People naturally conform to group consensus to secure social belonging and reduce cognitive exertion."
+  },
+  {
+    "id": "barnum_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Barnum Effect",
+    "code": "The Barnum effect, or Forer effect, occurs when individuals believe that generic, universally applicable personality descriptions are uniquely tailored to them personally. It forms the psychological bedrock of astrology, fortune-telling, and viral personality quizzes."
+  },
+  {
+    "id": "base_rate_fallacy",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Base Rate Fallacy",
+    "code": "The base rate fallacy is our cognitive tendency to judge the likelihood of an outcome by focusing on specific case evidence while ignoring the prior statistical prevalence of that condition across the general population."
+  },
+  {
+    "id": "belief_perseverance",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Belief Perseverance (The Backfire Effect)",
+    "code": "Belief perseverance refers to the resilience of our beliefs even after the empirical foundations upon which they were built have been completely discredited. People construct self-reinforcing rationalizations to protect their worldview from psychological collapse."
+  },
+  {
+    "id": "benjamin_franklin_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Benjamin Franklin effect",
+    "code": "The Benjamin Franklin effect states that doing a favor for someone makes us like them more, because our brain resolves the cognitive dissonance by concluding that we must consider the recipient worthwhile and deserving of our generous assistance."
+  },
+  {
+    "id": "bikeshedding",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bikeshedding",
+    "code": "Bikeshedding, or Parkinson's law of triviality, states that committees will spend disproportionate time debating trivial, easily grasped details—like the color of a bicycle shed—while rubber-stamping multimillion-dollar nuclear reactor blueprints without discussion."
+  },
+  {
+    "id": "bottom_dollar_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bottom-Dollar Effect",
+    "code": "The bottom-dollar effect describes the heightened negative emotion and reduced purchase satisfaction experienced when spending the very last dollars of a budget, as depleting a financial reserve triggers acute psychological pain."
+  },
+  {
+    "id": "bounded_rationality",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bounded Rationality",
+    "code": "Bounded rationality acknowledges that human decision-makers are constrained by cognitive processing limits, imperfect information, and finite time, forcing us to satisfice—choosing satisfactory outcomes rather than optimizing exhaustively."
+  },
+  {
+    "id": "bundling_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bundling Bias",
+    "code": "Bundling bias describes how packaging multiple products or services together obscures the individual prices, dampening the pain of paying and leading consumers to overconsume features they would never purchase independently."
+  },
+  {
+    "id": "bye_now_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Bye-Now Effect",
+    "code": "The bye-now effect is a subtle phonetic priming phenomenon where reading or hearing words associated with departure, such as 'bye,' subconsciously primes individuals to execute purchasing actions like 'buy' without conscious awareness."
+  },
+  {
+    "id": "cashless_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Cashless Effect",
+    "code": "The cashless effect demonstrates that paying with abstract digital instruments, credit cards, or mobile wallets significantly diminishes the psychological pain of paying compared to physically handing over tangible paper cash."
+  },
+  {
+    "id": "category_size_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Category Size Bias",
+    "code": "Category Size Bias explores why do we think we’re more likely to win at the big casino versus the small one? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "choice_overload_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Choice Overload",
+    "code": "Choice Overload explores why do we have a harder time choosing when we have more options? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "cognitive_dissonance",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Cognitive Dissonance",
+    "code": "Cognitive dissonance is the distressing mental tension experienced when holding two contradictory beliefs, values, or behaviors simultaneously. To relieve this internal discomfort, humans unconsciously alter their attitudes or invent justifications to restore consistency."
+  },
+  {
+    "id": "commitment_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Commitment Bias",
+    "code": "Commitment Bias explores why do people support their past ideas, even when presented with evidence that they're wrong? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "confirmation_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Confirmation Bias",
+    "code": "Confirmation bias is the tendency to seek out, interpret, favor, and recall information in a manner that validates our preexisting beliefs. Meanwhile, contradictory evidence is systematically overlooked or subjected to hypercritical scrutiny, entrenching polarized opinions over time."
+  },
+  {
+    "id": "decision_fatigue",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Decision Fatigue",
+    "code": "Decision Fatigue explores why do we make worse decisions at the end of the day? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "declinism",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Declinism",
+    "code": "Declinism explores why do we think the past is better than the future? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "decoy_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Decoy Effect",
+    "code": "The decoy effect occurs when introducing a third, asymmetrically dominated option drastically shifts consumer preference between two original choices. Retailers use decoys to make the higher-margin product appear dramatically superior in comparative value."
+  },
+  {
+    "id": "delegation_creep",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Delegation Creep",
+    "code": "Delegation Creep explores why do we keep handing more decisions to ai? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "disposition_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Disposition Effect",
+    "code": "The disposition effect in financial markets describes the tendency of investors to sell winning assets prematurely to lock in modest gains, while clinging to losing investments for too long in hopes of breaking even. This pattern leads to persistent portfolio underperformance."
+  },
+  {
+    "id": "distinction_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Distinction Bias",
+    "code": "Distinction bias is the tendency to overemphasize minor differences between two options when evaluating them side-by-side, differences that become completely imperceptible once an option is experienced in isolation."
+  },
+  {
+    "id": "dunning_kruger_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Dunning–Kruger Effect",
+    "code": "The Dunning-Kruger effect illustrates that individuals with low competence in a specific domain suffer from dual burdens: they arrive at erroneous conclusions and lack the metacognitive ability to recognize their own deficiency and incompetence."
+  },
+  {
+    "id": "einstellung_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Einstellung Effect",
+    "code": "Einstellung Effect explores why do our past experiences prevent us from reaching the best possible outcome? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "empathy_gap",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Empathy Gap",
+    "code": "The empathy gap is our inability to anticipate how we or others will act when experiencing a different visceral or emotional state. When calm, we drastically underestimate how powerfully intense hunger, fatigue, anger, or fear will distort our future judgment."
+  },
+  {
+    "id": "endowment_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Endowment Effect",
+    "code": "The endowment effect demonstrates that people ascribe significantly more value to things merely because they own them. Once an item enters our possession, parting with it feels like a painful sacrifice, inflating our subjective selling price far above what we would pay to acquire it."
+  },
+  {
+    "id": "extrinsic_incentive_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Extrinsic Incentive Bias",
+    "code": "Extrinsic Incentive Bias explores why do we think others are in it for the money, but we’re in it for the experience? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "false_consensus_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "False Consensus Effect",
+    "code": "False Consensus Effect explores why do we overestimate agreement? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "framing_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Framing Effect",
+    "code": "The framing effect demonstrates that our choices are influenced far more by how information is presented than by the objective facts themselves. People consistently avoid risks when options are framed in terms of potential gains, but pursue risky options when choices are framed as avoiding losses."
+  },
+  {
+    "id": "functional_fixedness",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Functional Fixedness",
+    "code": "Functional Fixedness explores why do we have trouble thinking outside the box? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "fundamental_attribution_error",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Fundamental Attribution Error",
+    "code": "The fundamental attribution error is our tendency to explain others' behavior through internal personality traits while excusing our own shortcomings through external situational pressures. We judge ourselves by our intentions, but others solely by their observable actions."
+  },
+  {
+    "id": "gamblers_fallacy",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Gambler's Fallacy",
+    "code": "The gambler's fallacy is the mistaken belief that independent random events are self-correcting over short runs. Believing that a coin that landed on heads five times in a row is somehow due to land on tails ignores the fundamental independence of statistical trials."
+  },
+  {
+    "id": "google_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Google Effect",
+    "code": "The Google effect, or digital amnesia, describes our tendency to forget information that we know can be easily accessed online. Instead of storing the actual facts, our memory adapts by remembering where and how to find the information when needed."
+  },
+  {
+    "id": "halo_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Halo Effect",
+    "code": "The halo effect is a cognitive bias wherein our overall positive impression of a person in one dimension positively influences our evaluations of that person's unrelated attributes. A charismatic speaker is instinctively presumed to be trustworthy and technically competent."
+  },
+  {
+    "id": "hard_easy_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Hard-easy effect",
+    "code": "Hard-easy effect explores why is our confidence disproportionate to the difficulty of a task? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "heuristics",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Heuristics",
+    "code": "Heuristics explores why do we take mental shortcuts? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "hindsight_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Hindsight Bias",
+    "code": "Hindsight bias is the common tendency for people to perceive past events as having been predictable all along, often summarized as 'I knew it all along.' It distorts our ability to evaluate past risks objectively and undermines genuine learning."
+  },
+  {
+    "id": "hot_hand_fallacy",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Hot Hand Fallacy",
+    "code": "The hot-hand fallacy is the conviction that a person who has experienced success with a random event has a greater chance of further success in additional attempts, mistaking short statistical runs for momentum."
+  },
+  {
+    "id": "hyperbolic_discounting",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Hyperbolic Discounting",
+    "code": "Hyperbolic discounting reveals that people strongly prefer smaller immediate rewards over larger delayed rewards, with discount rates falling steeply as delays stretch into the future. This cognitive wiring explains chronic procrastination and undersaving for retirement."
+  },
+  {
+    "id": "ikea_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "IKEA Effect",
+    "code": "The IKEA effect describes the cognitive bias in which consumers place a disproportionately high value on products they helped create or assemble. Investing personal labor transforms an ordinary artifact into a cherished possession endowed with pride and sentiment."
+  },
+  {
+    "id": "identifiable_victim_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Identifiable Victim Effect",
+    "code": "The identifiable victim effect shows that people are far more willing to donate resources to help a single, specific, identifiable individual in distress than to aid a much larger, abstract group facing the exact same plight."
+  },
+  {
+    "id": "illusion_of_control",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Illusion of Control",
+    "code": "The illusion of control is the tendency for people to believe they can influence or control outcomes that are governed strictly by chance. Blowing on dice or pressing crosswalk buttons repeatedly provides a comforting yet illusory sense of mastery over random systems."
+  },
+  {
+    "id": "illusion_of_transparency",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Illusion of Transparency",
+    "code": "Illusion of Transparency explores why do we feel that others can read our mind? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "illusion_of_validity",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Illusion of Validity",
+    "code": "Illusion of Validity explores why are we overconfident in our predictions? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "illusory_correlation",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Illusory Correlation",
+    "code": "Illusory Correlation explores why do we think some things are related when they aren’t? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "illusory_truth_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Illusory Truth Effect",
+    "code": "Illusory Truth Effect explores why do we believe misinformation more easily when it’s repeated many times? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "impact_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Impact Bias",
+    "code": "Impact bias is the tendency to overestimate the intensity and duration of our future emotional reactions to positive or negative life events. We fail to anticipate the power of our psychological immune system to restore hedonic equilibrium."
+  },
+  {
+    "id": "in_group_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "In-group Bias",
+    "code": "In-group bias is the pervasive human tendency to favor, trust, and allocate more resources to members of one's own group compared to outsiders. Even arbitrary, minimal group assignments trigger automatic ingroup solidarity and subtle outgroup skepticism."
+  },
+  {
+    "id": "incentivization",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Incentivization",
+    "code": "Incentivization explores why do we work harder when we are promised a reward? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "just_world_hypothesis",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Just-world Hypothesis",
+    "code": "The just-world hypothesis is the comforting cognitive bias that the world is inherently fair, where noble actions are rewarded and evil actions are punished. In practice, it frequently leads to victim-blaming to preserve the illusion of cosmic justice."
+  },
+  {
+    "id": "lag_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Lag Effect",
+    "code": "Lag Effect explores why does spacing out the repetition of information make one more likely to remember it? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "law_of_the_instrument",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Law of the Instrument",
+    "code": "The law of the instrument, popularly expressed as 'if all you have is a hammer, everything looks like a nail,' is an over-reliance on a familiar tool. Professionals frequently apply their preferred methodology to complex problems where entirely different paradigms are required."
+  },
+  {
+    "id": "less_is_better_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Less-is-Better Effect",
+    "code": "The less-is-better effect occurs when a smaller, aesthetically complete gift—like an expensive scarf—is preferred over a more expensive but incomplete alternative—like an entry-level designer coat—when evaluated independently."
+  },
+  {
+    "id": "leveling_and_sharpening",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Leveling and Sharpening",
+    "code": "Leveling and Sharpening explores why do we exaggerate some details of a story, but minimize others? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "levels_of_processing_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Levels of Processing",
+    "code": "Levels of Processing explores why do we remember information that we attach significance to better than information we repeat? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "look_elsewhere_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Look-elsewhere Effect",
+    "code": "Look-elsewhere Effect explores why do scientists keep looking for a statistically significant result after failing to find one initially? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "loss_aversion",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Loss Aversion",
+    "code": "Loss aversion reveals that the psychological pain of losing something is approximately twice as intense as the pleasure of gaining an equivalent amount. Because losses loom larger than gains, individuals frequently make suboptimal choices simply to protect existing assets or privileges."
+  },
+  {
+    "id": "mental_accounting",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Mental Accounting",
+    "code": "Mental accounting describes the cognitive tendency to assign subjective value and arbitrary labels to money based on its source or intended use. Treating a tax refund as frivolous 'fun money' while rigorously budgeting regular earnings violates economic fungibility."
+  },
+  {
+    "id": "mere_exposure_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Mere Exposure Effect",
+    "code": "The mere exposure effect is a psychological phenomenon whereby people develop a genuine preference for things merely because they are familiar with them. Repetitive exposure to a melody, brand, or face breeds subconscious comfort and elevated positive affect."
+  },
+  {
+    "id": "messenger_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Messenger Effect",
+    "code": "Messenger Effect explores why do we find some people more credible than others? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "motivating_uncertainty_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Motivating Uncertainty Effect",
+    "code": "Motivating Uncertainty Effect explores why are we more motivated by rewards of unknown sizes? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "naive_allocation",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Naive Allocation",
+    "code": "Naive Allocation explores why do we prefer to spread limited resources across our options? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "naive_realism",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Naive Realism",
+    "code": "Naive realism is the pervasive human conviction that we see the world objectively as it truly is, and that anyone who disagrees with our interpretation must be uninformed, irrational, or driven by biased motives."
+  },
+  {
+    "id": "negativity_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Negativity Bias",
+    "code": "Negativity bias dictates that negative events, emotions, and feedback exert a vastly greater impact on psychological state and memory than neutral or positive ones. From an evolutionary perspective, attending closely to threats offered critical survival advantages over enjoying pleasant rewards."
+  },
+  {
+    "id": "noble_edge_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Noble Edge Effect",
+    "code": "Noble Edge Effect explores why do we tend to favor brands that show care for societal issues? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "normalcy_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Normalcy Bias",
+    "code": "Normalcy bias causes people to underestimate the likelihood and severity of an impending disaster, assuming that things will continue functioning as they always have. This leads to dangerous delays in crisis preparation and evacuation."
+  },
+  {
+    "id": "nostalgia_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Nostalgia Effect",
+    "code": "Nostalgia Effect explores how do our sentimental feelings for the past influence our actions in the present? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "observer_expectancy_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Observer Expectancy Effect",
+    "code": "Observer Expectancy Effect explores why do we change our behavior when we’re being watched? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "omission_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Omission Bias",
+    "code": "Omission bias is the tendency to judge harmful actions as morally worse than equally harmful inactions or omissions. People often prefer allowing a bad outcome to happen naturally rather than causing a minor harm through active intervention."
+  },
+  {
+    "id": "optimism_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Optimism Bias",
+    "code": "The optimism bias causes individuals to believe that they are significantly less likely to experience negative events—such as illness, divorce, or financial distress—than their demographic peers. While it fosters resilience, it frequently discourages prudent precautionary behaviors."
+  },
+  {
+    "id": "ostrich_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Ostrich Effect",
+    "code": "The ostrich effect is an avoidance behavior where people deliberately ignore negative or threatening financial or health information. When portfolios plunge or symptoms appear, individuals actively avoid checking accounts to stave off immediate psychological anxiety."
+  },
+  {
+    "id": "outcome_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Outcome bias",
+    "code": "Outcome bias occurs when a decision is evaluated based solely on its eventual result rather than the quality of the process used to make it under uncertainty. A reckless gambler who wins a bet is celebrated as a genius, while a disciplined risk manager is blamed for bad luck."
+  },
+  {
+    "id": "overjustification_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Overjustification Effect",
+    "code": "Overjustification Effect explores why do we lose interest in an activity after we are rewarded for it? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "parasocial_trust_in_ai",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Parasocial Trust in AI",
+    "code": "Parasocial Trust in AI explores why do human-like ai chats make us overshare and obey? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "peak_end_rule",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Peak-end Rule",
+    "code": "The peak-end rule dictates that humans judge past experiences almost entirely based on how they felt at the emotional peak and at the very end, rather than the average or total duration of the experience. Medical procedures with gentle endings are remembered as far less painful."
+  },
+  {
+    "id": "pessimism_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Pessimism bias",
+    "code": "Pessimism bias explores why do we think we’re destined to fail? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "planning_fallacy",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Planning Fallacy",
+    "code": "The planning fallacy is our persistent tendency to underestimate the time, costs, and risks associated with future actions, while overestimating their benefits. Even experienced teams routinely assume optimal conditions will prevail without factoring in predictable frictions."
+  },
+  {
+    "id": "pluralistic_ignorance",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Pluralistic Ignorance",
+    "code": "Pluralistic Ignorance explores why do we think our beliefs are different from the majority? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "present_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Present Bias",
+    "code": "Present Bias explores why does timing shape how much value we assign to rewards? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "primacy_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Primacy Effect",
+    "code": "Primacy Effect explores why do we only remember the first things on our grocery list? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "priming",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Priming",
+    "code": "Priming explores why do some ideas prompt other ideas later on without our conscious awareness? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "projection_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Projection Bias",
+    "code": "Projection bias is the unconscious assumption that our current tastes, preferences, and emotional states will remain identical throughout the distant future. Buying groceries on an empty stomach leads to severe overpurchasing due to this failure of affective forecasting."
+  },
+  {
+    "id": "reactive_devaluation",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Reactive devaluation",
+    "code": "Reactive devaluation explores why is negotiation so difficult? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "recency_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Recency Effect",
+    "code": "Recency Effect explores why do we better remember items at the end of a list? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "regret_aversion",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Regret Aversion",
+    "code": "Regret aversion leads people to make conservative choices or avoid decisions altogether out of fear that a future outcome might make them feel intense remorse. This anticipatory fear often keeps individuals trapped in unfulfilling jobs or stagnant relationships."
+  },
+  {
+    "id": "representativeness_heuristic",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Representativeness Heuristic",
+    "code": "The representativeness heuristic causes people to evaluate the probability of an event by assessing how closely it resembles a typical prototype. When descriptions match mental stereotypes, individuals routinely disregard base-rate statistics and sample sizes."
+  },
+  {
+    "id": "response_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Response Bias",
+    "code": "Response Bias explores why do we give false survey responses? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "restraint_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Restraint Bias",
+    "code": "Restraint bias is the tendency for people to overestimate their ability to control impulsive behavior and resist temptation. Feeling overly confident in self-control leads individuals to expose themselves to environments laden with triggers."
+  },
+  {
+    "id": "rosy_retrospection",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Rosy Retrospection",
+    "code": "Rosy Retrospection explores why do we think the good old days were so good? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "salience_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Salience Bias",
+    "code": "Salience bias refers to our tendency to focus on items, traits, or events that are visually prominent, novel, or emotionally striking, while neglecting less conspicuous elements that are objectively more relevant to long-term outcomes."
+  },
+  {
+    "id": "self_serving_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Self-serving Bias",
+    "code": "The self-serving bias is our habitual tendency to attribute personal successes to internal factors like talent and effort, while blaming external factors like bad luck or unfair rules for our failures. It preserves self-esteem at the expense of genuine self-awareness."
+  },
+  {
+    "id": "serial_position_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Serial Position Effect",
+    "code": "Serial Position Effect explores why do we better remember items at the beginning or end of a list? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "sexual_overperception_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Sexual Overperception Bias",
+    "code": "Sexual Overperception Bias explores why do men think that women are always flirting with them? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "social_norms",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Social Norms",
+    "code": "Social Norms explores why do we follow the behavior of others? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "source_confusion",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Source Confusion",
+    "code": "Source Confusion explores why do we forget where our memories come from? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "spacing_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Spacing Effect",
+    "code": "Spacing Effect explores why do we retain information better when we learn it over a long time period? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "spotlight_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Spotlight Effect",
+    "code": "The spotlight effect is our tendency to overestimate how much other people notice our appearance, flaws, or awkward moments. In reality, most observers are preoccupied with their own concerns and notice far less than we imagine."
+  },
+  {
+    "id": "status_quo_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Status Quo Bias",
+    "code": "Status quo bias is an emotional preference for the current state of affairs, where any change from the baseline is perceived as a potential loss. This bias accounts for the tremendous power of default settings across software, policy, and financial investments."
+  },
+  {
+    "id": "suggestibility",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Suggestibility",
+    "code": "Suggestibility explores why are we swayed by those around us? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "survivorship_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Survivorship Bias",
+    "code": "Survivorship bias occurs when we evaluate success by examining only the individuals or projects that passed an arduous selection filter, while completely ignoring all the failures. This skewed view leads us to misjudge the true odds of success and overvalue idiosyncratic traits."
+  },
+  {
+    "id": "take_the_best_heuristic",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Take-the-best Heuristic",
+    "code": "Take-the-best Heuristic explores why do we focus on one characteristic to compare when choosing between alternatives? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "telescoping_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Telescoping Effect",
+    "code": "Telescoping Effect explores why do some things “seem like they just happened yesterday?”? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "the_illusion_of_explanatory_depth",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "The Illusion of Explanatory Depth",
+    "code": "The Illusion of Explanatory Depth explores why do we think we understand the world more than we actually do? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "the_pygmalion_effect",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "The Pygmalion effect",
+    "code": "The Pygmalion effect explores why do we perform better when someone has high expectations of us? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "the_sunk_cost_fallacy",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "The Sunk Cost Fallacy",
+    "code": "The Sunk Cost Fallacy explores why are we likely to continue with an investment even if it would be rational to give it up? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  },
+  {
+    "id": "zero_risk_bias",
+    "category": "biases",
+    "categoryLabel": "Cognitive Biases",
+    "title": "Zero Risk Bias",
+    "code": "Zero Risk Bias explores why do we seek certainty in risky situations? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+  }
+]

@@ -1,0 +1,873 @@
+/* --------------------------------------------------------------------------
+   Profile & Coding Analytics Page Styles
+   Instrument panel design system: square avatar frame, large number stats,
+   inline difficulty columns, 2-column topic list, continuous 7-day strip,
+   and terminal-log style GitHub repositories.
+   -------------------------------------------------------------------------- */
+.analytics-container {
+  max-width: 1920px;
+  margin: 0 auto;
+  padding: 0 var(--space-4) var(--space-7) var(--space-4);
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.profile-hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px var(--space-4);
+  min-height: 44px;
+  background: var(--surface);
+  border: none;
+  border-bottom: 1px solid #3b82f6;
+  border-bottom: 1px solid var(--section-profile);
+  border-radius: 0;
+  box-shadow: none;
+  gap: var(--space-4);
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: var(--space-4);
+  overflow-x: auto;
+  white-space: nowrap;
+}
+
+.hero-left {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Small square box-drawn frame with initials in mono (zero circle / pill) */
+.avatar-frame {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-hi);
+  border-radius: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.avatar-initials {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+
+.avatar-pencil-btn {
+  position: absolute;
+  bottom: -1px;
+  right: -1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  cursor: pointer;
+}
+
+.avatar-pencil-btn:hover {
+  color: var(--text);
+  border-color: var(--line-hi);
+}
+
+.hero-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.hero-fullname {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.cf-rank-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--text-dim);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  background: var(--surface-2);
+}
+
+.cf-sync-icon-btn {
+  padding: 2px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-dim);
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cf-sync-icon-btn:hover {
+  color: var(--text);
+}
+
+.sync-icon.spinning, .sync-svg-icon.spinning {
+  animation: spin 0.8s linear infinite;
+  display: inline-block;
+  transform-origin: center center;
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.handle-tag {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  color: var(--text-dim);
+}
+
+/* Right-aligned Single-Row Telemetry & Progression Strip */
+.hero-right-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hero-stat-pill {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.hero-stat-val {
+  font-family: var(--font-mono);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.hero-stat-val--streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--amber);
+}
+
+.hero-stat-sub {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.hero-strip-sep {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  user-select: none;
+}
+
+/* Compact Single-Row Level & Mini-XP Progression */
+.level-progression-panel {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.level-pill-badge {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  border: 1px solid var(--line);
+  padding: 1px 6px;
+  background: var(--surface-2);
+  border-radius: 0;
+}
+
+.level-mini-track {
+  width: 60px;
+  height: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.level-mini-fill {
+  height: 100%;
+  background: var(--section-profile);
+  transition: width 0.3s ease;
+}
+
+.level-mini-xp {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.hero-ref-link {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  line-height: 1.2;
+}
+
+.hero-ref-link:hover {
+  color: var(--text);
+  border-color: var(--section-profile);
+}
+
+/* 2-Column Analytics Grid */
+.profile-grid-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.profile-col-left,
+.profile-col-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card-header-simple {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--line);
+}
+
+.card-title-sm {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+.card-title-with-glyph {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.card-meta-hint,
+.card-meta-link {
+  font-size: var(--text-label);
+  color: var(--text-dim);
+  text-decoration: none;
+  font-family: var(--font-mono);
+}
+
+.card-meta-link:hover {
+  color: var(--text);
+}
+
+/* Codeforces Histogram & Merged Topic Mastery */
+.cf-tags-card {
+  border-top: 1px solid var(--line);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  background: transparent;
+}
+
+.cf-histogram-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.hist-row {
+  display: grid;
+  grid-template-columns: 44px 1fr 32px;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 3px 0;
+}
+
+.hist-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-bar-track {
+  height: 4px;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  overflow: hidden;
+}
+
+.hist-bar-fill {
+  height: 100%;
+  background: var(--blue);
+  border-radius: 0;
+}
+
+.hist-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Algorithmic Topic Mastery: Inline wrapped typographic cloud with size varying by count */
+.topic-weighted-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-3);
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.topic-cloud-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  line-height: 1.4;
+  cursor: default;
+  transition: color var(--transition-fast);
+}
+
+.topic-cloud-count {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+/* Tier Huge: Dominant masteries (>= 40, e.g. Math 53) */
+.topic-tier-huge .topic-cloud-name {
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--text);
+}
+.topic-tier-huge .topic-cloud-count {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent-action);
+}
+
+/* Tier Large: Major masteries (>= 24, e.g. Greedy 28, Implementation 24) */
+.topic-tier-large .topic-cloud-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+}
+.topic-tier-large .topic-cloud-count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+}
+
+/* Tier Med: Regular masteries (>= 14, e.g. Brute Force 20, Constructive 16) */
+.topic-tier-med .topic-cloud-name {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+.topic-tier-med .topic-cloud-count {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-dim);
+}
+
+/* Tier Base: Developing masteries (>= 8, e.g. Sortings 12, Number Theory 10) */
+.topic-tier-base .topic-cloud-name {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.topic-tier-base .topic-cloud-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+/* Tier Small: Emerging masteries (< 8, e.g. Strings 5) */
+.topic-tier-small .topic-cloud-name {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--text-dim);
+}
+.topic-tier-small .topic-cloud-count {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.topic-cloud-item:hover .topic-cloud-name {
+  color: var(--text);
+}
+.topic-cloud-item:hover .topic-cloud-count {
+  color: var(--accent-action);
+}
+
+/* Weekly Consistency 7-day strip: single row separated by thin vertical dividers only, no per-cell border */
+.activity-heatmap-card {
+  background: transparent;
+  border: none;
+  border-top: 1px solid var(--line);
+  padding: var(--space-3) 0 0 0;
+}
+
+.weekly-grid-7col {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border: none;
+  background: transparent;
+  gap: 0;
+  padding: var(--space-1) 0;
+}
+
+.weekly-grid-7col .week-day-box {
+  padding: 6px 4px;
+  border: none;
+  border-right: 1px solid var(--line);
+  border-radius: 0;
+  text-align: center;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.weekly-grid-7col .week-day-box:last-child {
+  border-right: none;
+}
+
+.weekly-grid-7col .week-day-box.is-today {
+  background: transparent;
+}
+
+.week-day-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--text-dim);
+  text-transform: uppercase;
+}
+
+.week-day-count {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.week-day-count.count-met {
+  color: var(--ok);
+}
+
+.week-day-count.count-partial {
+  color: var(--amber);
+}
+
+.week-day-count.count-zero {
+  color: var(--text-faint);
+}
+
+.week-day-date {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.weekly-sync-placeholder {
+  padding: var(--space-4);
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+}
+
+/* Requirement 1 & 2: LeetCode Telemetry Card */
+.lc-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lc-overview-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.lc-stat-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lc-stat-hero .od-readout--hero {
+  font-family: var(--font-mono);
+  font-size: var(--text-tier2); /* 22px Tier 2: does NOT compete with Tier 1 CF rating 904 */
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.lc-meta-stats {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+}
+
+/* Compact inline three-column difficulty stat block: dividers not three separate boxed containers */
+.lc-diff-cols {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border: none;
+  border-top: 1px solid var(--line);
+  background: transparent;
+  margin-top: var(--space-3);
+  padding-top: var(--space-2);
+  gap: 0;
+}
+
+.lc-diff-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  gap: 2px;
+}
+
+.lc-diff-col:last-child {
+  border-right: none;
+}
+
+.lc-diff-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.diff-easy   { color: var(--ok); font-weight: 600; }
+.diff-medium { color: var(--amber); font-weight: 600; }
+/* Hard difficulty: alarming saturated severe red */
+.diff-hard   { color: var(--red-alarm); font-weight: 700; }
+
+.lc-diff-val {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+/* Alarming severity: 0 solved on Hard stat screams urgent deficit */
+.lc-diff-val.is-zero,
+.lc-diff-val.is-hard-zero {
+  color: var(--red-alarm);
+  font-weight: 800;
+}
+
+.lc-diff-total {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-faint);
+}
+
+/* GitHub Telemetry */
+.gh-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.gh-overview-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-2);
+}
+
+.gh-metric-box {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 0;
+  padding: var(--space-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.gh-m-num {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: var(--text-base);
+  color: var(--text);
+}
+
+.gh-m-lbl {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+}
+
+/* Requirement 5: Terminal-log style repo list */
+.gh-repos-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+}
+
+.gh-repo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+  transition: background var(--transition-fast);
+}
+
+.gh-repo-item:last-child {
+  border-bottom: none;
+}
+
+.gh-repo-item:hover {
+  background: var(--surface-2);
+}
+
+.gh-repo-header-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-mono);
+}
+
+.gh-repo-name {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.gh-repo-sep {
+  color: var(--line-hi);
+  font-size: 10px;
+}
+
+.gh-repo-lang {
+  font-size: var(--text-label);
+  color: var(--text-dim);
+}
+
+.gh-repo-stars {
+  font-size: var(--text-label);
+  color: var(--amber);
+  margin-left: auto;
+}
+
+.gh-repo-desc {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Verified Coding Profiles Hub */
+.platforms-hub-section {
+  padding: var(--space-4);
+}
+
+.platform-chips-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--space-2);
+}
+
+.platform-chip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 0;
+  background: var(--surface);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--transition-fast), background var(--transition-fast);
+}
+
+.platform-chip:hover {
+  border-color: var(--line-hi);
+  background: var(--surface-2);
+}
+
+.chip-glyph {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  font-weight: 700;
+  color: var(--text);
+  flex-shrink: 0;
+}
+
+.chip-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.chip-name {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text);
+}
+
+.chip-handle {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+}
+
+.chip-stat-tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+
+/* Profile Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--overlay-bg);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: var(--space-4);
+  box-sizing: border-box;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 520px;
+  box-sizing: border-box;
+  background: var(--surface);
+  border: 1px solid var(--line-hi);
+  border-radius: 0;
+}
+
+.modal-scrollable {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+#handleModalBackdrop {
+  display: none;
+}
+
+.modal-section-title {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+}
+
+.modal-section-title--spaced {
+  margin-top: var(--space-2);
+}
+
+.modal-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.modal-label {
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+/* Telemetry Details */
+.lc-rank-strong {
+  color: var(--text);
+}
+
+.gh-m-num--lang {
+  color: var(--blue);
+}
+
+.level-mini-fill {
+  height: 100%;
+  background: var(--blue);
+  width: 0%;
+  transition: width var(--transition-base);
+}
+
+.hist-bar-fill {
+  height: 100%;
+  background: var(--line-hi);
+  width: 4%;
+  transition: width var(--transition-fast);
+}
+

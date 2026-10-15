@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Coder Profile & CP Analytics | @{{ handle }}</title>
+  {% include "partials/head_meta.html" %}
+</head>
+<body class="analytics-page-body" data-section="profile">
+
+  <!-- Universal Global Top Navigation Bar -->
+  {% include "partials/nav.html" %}
+
+
+  <!-- Primary Profile Hero Bar Docked Below Nav Panel (Single-Row Instrument Strip) -->
+  <section class="profile-hero-card">
+    <div class="hero-left">
+      <div class="avatar-frame">
+        <span class="avatar-initials">
+          {% set names = (profile.display_name or 'Garv Mehta').split() %}
+          {{ names[0][0] if names|length > 0 else 'G' }}{{ names[1][0] if names|length > 1 else 'M' }}
+        </span>
+        <!-- Pencil Edit Button on Avatar -->
+        <button class="avatar-pencil-btn od-btn od-btn--ghost" onclick="openProfileModal()" title="Edit Profile &amp; Handles" aria-label="Edit Profile">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="hero-identity">
+        <h1 class="hero-fullname">{{ profile.display_name or 'Garv Mehta' }}</h1>
+        <span class="cf-rank-pill rank-{{ (cf_stats.rank or 'newbie')|lower }}">
+          {{ cf_stats.rank or 'Newbie' }}
+        </span>
+        <!-- Circular Sync Icon Button -->
+        <button class="cf-sync-icon-btn od-btn od-btn--ghost" id="profileSyncBtn" onclick="triggerProfileSync()" title="Fetch fresh stats from Codeforces" aria-label="Sync Codeforces Stats">
+          <svg class="sync-icon" id="syncSpinIcon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+          </svg>
+        </button>
+        <span class="handle-tag">@{{ handle }}</span>
+      </div>
+    </div>
+
+    <!-- Right-aligned Single-Row Telemetry & Progression Strip -->
+    <div class="hero-right-strip">
+      <div class="hero-stat-pill" title="Codeforces Rating (Peak: {{ cf_stats.max_rating or 904 }})">
+        <span class="hero-stat-val">{{ cf_stats.rating or 904 }}</span>
+        <span class="hero-stat-sub">CF Rating</span>
+      </div>
+
+      <span class="hero-strip-sep">·</span>
+
+      <div class="hero-stat-pill" title="Problems Solved (Unique AC)">
+        <span class="hero-stat-val">{{ cf_stats.total_solved or 102 }}</span>
+        <span class="hero-stat-sub">Solved</span>
+      </div>
+
+      <span class="hero-strip-sep">·</span>
+
+      <div class="hero-stat-pill" title="Current Daily Streak ({{ cf_stats.solved_today or 0 }}/{{ cf_stats.target_today or 3 }} today)">
+        <span class="hero-stat-val hero-stat-val--streak">
+          <svg class="streak-flame-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <path d="M8.5 1.5C8.5 1.5 12.5 5 12.5 9C12.5 11.7614 10.2614 14 7.5 14C4.73858 14 2.5 11.7614 2.5 9C2.5 6.8 4 4.8 5.2 3.8C5.2 5.2 6.2 6 6.8 6.2C6.3 4.4 7.2 2.5 8.5 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7.5 14C6.12 14 5 12.88 5 11.5C5 10.2 6 9.1 7.3 8.2C7.8 9.2 8.8 9.7 9.2 10.5C9.6 11.3 9.1 14 7.5 14Z" fill="currentColor" fill-opacity="0.28"/>
+          </svg>{{ cf_stats.streak_days or 0 }}d
+        </span>
+        <span class="hero-stat-sub">Streak</span>
+      </div>
+
+      <span class="hero-strip-sep">·</span>
+
+      <!-- Compact Level & Mini-XP Progression -->
+      {% set lvl = cf_stats.level or 16 %}
+      {% set cur_xp = cf_stats.xp_current or 3454 %}
+      {% set target_xp = cf_stats.xp_target or 12800 %}
+      {% set xp_pct = [((cur_xp / target_xp) * 100)|int, 100]|min %}
+      <div class="level-progression-panel" title="Level {{ lvl }}: {{ cur_xp }}/{{ target_xp }} XP ({{ target_xp - cur_xp }} XP to Level {{ lvl + 1 }})">
+        <span class="level-pill-badge">LVL {{ lvl }}</span>
+        <div class="level-mini-track">
+          <div class="level-mini-fill" data-fill="{{ xp_pct }}"></div>
+        </div>
+        <span class="level-mini-xp">{{ cur_xp }}/{{ target_xp }} XP</span>
+        <a href="/reference#level-matrix" class="hero-ref-link" title="Coder Level Ladder &amp; XP Specifications" aria-label="Level Reference">?</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="analytics-container">
+
+    <!-- 2-Column Activity Layout -->
+    <div class="profile-grid-2col">
+      
+      <!-- Left Column: Codeforces Telemetry & Consistency (Primary) -->
+      <div class="profile-col-left">
+
+        <!-- CF Rating Distribution Histogram (800-1400) & Algorithmic Topic Mastery merged -->
+        <section class="cf-rating-card od-panel">
+          <div class="cf-histogram-wrap">
+            {% set r_dist = cf_stats.rating_distribution or [
+              {'rating': 800, 'count': 52},
+              {'rating': 900, 'count': 10},
+              {'rating': 1000, 'count': 11},
+              {'rating': 1100, 'count': 4},
+              {'rating': 1200, 'count': 6},
+              {'rating': 1300, 'count': 3},
+              {'rating': 1400, 'count': 1}
+            ] %}
+            {% set ns = namespace(max_c=1) %}
+            {% for item in r_dist %}
+              {% if item.count > ns.max_c %}{% set ns.max_c = item.count %}{% endif %}
+            {% endfor %}
+            {% set max_count = ns.max_c %}
+            {% for item in r_dist %}
+              <div class="hist-row">
+                <span class="hist-label">{{ item.rating }}</span>
+                <div class="hist-bar-track">
+                  {% set pct = [((item.count / max_count) * 100)|int, 4]|max %}
+                  <div class="hist-bar-fill" data-fill="{{ pct }}"></div>
+                </div>
+                <span class="hist-val">{{ item.count }}</span>
+              </div>
+            {% endfor %}
+          </div>
+
+          <!-- Topic Weighted Cloud: Self-labeling topic names merged with internal divider rule -->
+          <div class="cf-tags-card">
+            <div class="topic-weighted-cloud">
+              {% set t_dist = cf_stats.tag_distribution or [
+                {'tag': 'math', 'count': 53},
+                {'tag': 'greedy', 'count': 28},
+                {'tag': 'implementation', 'count': 24},
+                {'tag': 'brute force', 'count': 20},
+                {'tag': 'constructive algorithms', 'count': 16},
+                {'tag': 'sortings', 'count': 12},
+                {'tag': 'number theory', 'count': 10},
+                {'tag': 'strings', 'count': 5}
+              ] %}
+              {% for t in t_dist %}
+                {% set c = t.count %}
+                {% set tier_cls = "topic-tier-huge" if c >= 40 else ("topic-tier-large" if c >= 24 else ("topic-tier-med" if c >= 14 else ("topic-tier-base" if c >= 8 else "topic-tier-small"))) %}
+                <span class="topic-cloud-item {{ tier_cls }}" title="{{ t.tag|title }}: {{ t.count }} solves">
+                  <span class="topic-cloud-name">{{ t.tag|title }}</span>
+                  <span class="topic-cloud-count">{{ t.count }}</span>
+                </span>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+        <!-- Requirement 4: Weekly Consistency 7-day grid as single continuous strip -->
+        <section class="activity-heatmap-card od-panel">
+          <div class="od-panel__header">
+            <span class="od-panel__title">Weekly Consistency (Last 7 Days)</span>
+          </div>
+
+          <div class="weekly-grid-7col">
+            {% if cf_stats.weekly_activity and cf_stats.weekly_activity|length > 0 %}
+              {% for day in cf_stats.weekly_activity %}
+                {% set status_class = "count-met" if day.count >= 3 else ("count-partial" if day.count > 0 else "count-zero") %}
+                <div class="week-day-box {% if day.is_today %}is-today{% endif %}">
+                  <span class="week-day-name">{{ day.day_name[:3] }}</span>
+                  <span class="week-day-count {{ status_class }}">{{ day.count }} AC</span>
+                  <span class="week-day-date">{{ day.short_date }}</span>
+                </div>
+              {% endfor %}
+            {% else %}
+              <div class="weekly-sync-placeholder">
+                <span>Sync Codeforces to view 7-day consistency tracker</span>
+              </div>
+            {% endif %}
+          </div>
+        </section>
+
+      </div>
+
+      <!-- Right Column: Secondary Profiles (LeetCode & GitHub) -->
+      <div class="profile-col-right">
+
+        <!-- LeetCode Telemetry Card: Plain large number stat + compact inline 3-column stat block -->
+        <section class="leetcode-telemetry-card od-panel od-panel--quiet">
+          <div class="od-panel__header">
+            <span class="od-panel__title">LeetCode Problem Solving</span>
+          </div>
+
+          <div class="lc-card-body">
+            <div class="lc-overview-header">
+              <div class="lc-stat-hero">
+                <span class="od-readout--hero">{{ leetcode_stats.total_solved or 0 }}</span>
+                <span class="od-stat__label">Total Solved / {{ leetcode_stats.total_questions or 4059 }}</span>
+              </div>
+              <div class="lc-meta-stats od-meta">
+                <span>Rank <strong class="lc-rank-strong">~{{ "{:,}".format(leetcode_stats.ranking) if leetcode_stats.ranking else '5,000,000+' }}</strong></span>
+                <a href="https://leetcode.com/u/{{ profile.handles.leetcode or handle }}/" target="_blank" rel="noopener noreferrer" class="card-meta-link">
+                  @{{ profile.handles.leetcode or handle }}
+                </a>
+              </div>
+            </div>
+
+            <!-- Compact inline three-column difficulty stat block -->
+            <div class="lc-diff-cols">
+              <div class="lc-diff-col">
+                <span class="lc-diff-name diff-easy">Easy</span>
+                <span class="lc-diff-val">{{ leetcode_stats.easy_solved or 0 }}</span>
+                <span class="lc-diff-total">/ {{ leetcode_stats.easy_total or 966 }}</span>
+              </div>
+              <div class="lc-diff-col">
+                <span class="lc-diff-name diff-medium">Med</span>
+                <span class="lc-diff-val">{{ leetcode_stats.medium_solved or 0 }}</span>
+                <span class="lc-diff-total">/ {{ leetcode_stats.medium_total or 2117 }}</span>
+              </div>
+              <div class="lc-diff-col">
+                <span class="lc-diff-name diff-hard">Hard</span>
+                <span class="lc-diff-val {% if not leetcode_stats.hard_solved or leetcode_stats.hard_solved == 0 %}is-zero is-hard-zero{% endif %}">{{ leetcode_stats.hard_solved or 0 }}</span>
+                <span class="lc-diff-total">/ {{ leetcode_stats.hard_total or 976 }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- GitHub Telemetry Card (Repos & Stack) -->
+        <section class="github-telemetry-card od-panel od-panel--quiet">
+          <div class="gh-card-body">
+            <div class="gh-overview-row">
+              <div class="gh-metric-box">
+                <span class="gh-m-num">{{ github_stats.public_repos or 4 }}</span>
+                <span class="gh-m-lbl">Public Repos</span>
+              </div>
+              <div class="gh-metric-box">
+                <span class="gh-m-num">{{ github_stats.followers or 3 }}</span>
+                <span class="gh-m-lbl">Followers</span>
+              </div>
+              <div class="gh-metric-box">
+                <span class="gh-m-num gh-m-num--lang">{{ (github_stats.top_languages or ['C++', 'Python'])|join(', ') }}</span>
+                <span class="gh-m-lbl">Core Stack</span>
+              </div>
+            </div>
+
+            <!-- Requirement 5: Terminal-log style repo rows with middle dot and plain mono language label -->
+            <div class="gh-repos-list">
+              {% for repo in (github_stats.recent_repos or [
+                {'name': 'Concurso', 'description': 'My Competitive Programming Journey', 'stars': 1, 'language': 'C++', 'url': 'https://github.com/garvmehta991/Concurso'},
+                {'name': 'TMI25', 'description': 'Python Utilities & Projects', 'stars': 0, 'language': 'Python', 'url': 'https://github.com/garvmehta991/TMI25'}
+              ]) %}
+                <a href="{{ repo.url }}" target="_blank" rel="noopener noreferrer" class="gh-repo-item">
+                  <div class="gh-repo-header-line">
+                    <span class="gh-repo-name">{{ repo.name }}</span>
+                    {% if repo.language %}
+                      <span class="gh-repo-sep">•</span>
+                      <span class="gh-repo-lang">{{ repo.language }}</span>
+                    {% endif %}
+                    {% if repo.stars is defined and repo.stars > 0 %}
+                      <span class="gh-repo-stars">★ {{ repo.stars }}</span>
+                    {% endif %}
+                  </div>
+                  <span class="gh-repo-desc">{{ repo.description or 'Public repository' }}</span>
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+        </section>
+
+      </div>
+
+    </div>
+
+    <!-- Multi-Platform Hub -->
+    <section class="platforms-hub-section od-panel od-panel--quiet">
+      <div class="od-panel__header">
+        <span class="od-panel__title">Verified Coding Profiles</span>
+      </div>
+
+      <div class="platform-chips-grid">
+        <!-- 1. Codeforces -->
+        <a href="https://codeforces.com/profile/{{ profile.handles.codeforces or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">CF</span>
+          <div class="chip-body">
+            <span class="chip-name">Codeforces</span>
+            <span class="chip-handle">@{{ profile.handles.codeforces or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">{{ cf_stats.total_solved or 102 }} AC</span>
+        </a>
+
+        <!-- 2. LeetCode -->
+        <a href="https://leetcode.com/u/{{ profile.handles.leetcode or handle }}/" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">LC</span>
+          <div class="chip-body">
+            <span class="chip-name">LeetCode</span>
+            <span class="chip-handle">@{{ profile.handles.leetcode or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">{% if leetcode_stats.total_solved %}{{ leetcode_stats.total_solved }} AC{% else %}Practice{% endif %}</span>
+        </a>
+
+        <!-- 3. CodeChef -->
+        <a href="https://www.codechef.com/users/{{ profile.handles.codechef or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">CC</span>
+          <div class="chip-body">
+            <span class="chip-name">CodeChef</span>
+            <span class="chip-handle">@{{ profile.handles.codechef or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">Rated</span>
+        </a>
+
+        <!-- 4. AtCoder -->
+        <a href="https://atcoder.jp/users/{{ profile.handles.atcoder or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">AC</span>
+          <div class="chip-body">
+            <span class="chip-name">AtCoder</span>
+            <span class="chip-handle">@{{ profile.handles.atcoder or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">Contests</span>
+        </a>
+
+        <!-- 5. HackerRank -->
+        <a href="https://www.hackerrank.com/{{ profile.handles.hackerrank or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">HR</span>
+          <div class="chip-body">
+            <span class="chip-name">HackerRank</span>
+            <span class="chip-handle">@{{ profile.handles.hackerrank or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">Solves</span>
+        </a>
+
+        <!-- 6. HackerEarth -->
+        <a href="https://www.hackerearth.com/@{{ profile.handles.hackerearth or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">HE</span>
+          <div class="chip-body">
+            <span class="chip-name">HackerEarth</span>
+            <span class="chip-handle">@{{ profile.handles.hackerearth or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">Circuits</span>
+        </a>
+
+        <!-- 7. GitHub -->
+        <a href="https://github.com/{{ profile.handles.github or handle }}" target="_blank" rel="noopener noreferrer" class="platform-chip">
+          <span class="chip-glyph">GH</span>
+          <div class="chip-body">
+            <span class="chip-name">GitHub</span>
+            <span class="chip-handle">@{{ profile.handles.github or handle }}</span>
+          </div>
+          <span class="chip-stat-tag">{{ github_stats.public_repos or 4 }} Repos</span>
+        </a>
+      </div>
+    </section>
+
+  </div>
+
+  <!-- Profile & Handles Edit Modal Backdrop -->
+  <div class="modal-backdrop modal-overlay" id="handleModalBackdrop" onclick="closeProfileModal(event)">
+    <div class="modal-card modal-dialog od-panel" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 class="modal-title">Edit Profile & Coding Handles</h3>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeProfileModal()" aria-label="Close Profile Modal">✕</button>
+      </div>
+      <div class="modal-body modal-scrollable">
+        <div class="modal-section-title">Personal Info</div>
+        <div class="modal-row-2col">
+          <div class="modal-field">
+            <label for="modalDisplayName" class="modal-label">Display Name</label>
+            <input type="text" id="modalDisplayName" value="{{ profile.display_name or 'Garv Mehta' }}" class="modal-input modal-text-input" placeholder="e.g. Garv Mehta">
+          </div>
+          <div class="modal-field">
+            <label for="modalBatch" class="modal-label">Batch / College</label>
+            <input type="text" id="modalBatch" value="{{ profile.batch or "IIT Roorkee '27" }}" class="modal-input modal-text-input" placeholder="e.g. IIT Roorkee '27">
+          </div>
+        </div>
+
+        <div class="modal-field">
+          <label for="modalTargetRole" class="modal-label">Target Role / Discipline</label>
+          <input type="text" id="modalTargetRole" value="{{ profile.target_role or 'Core Systems / Quant Dev' }}" class="modal-input modal-text-input" placeholder="e.g. Core Systems / Quant Dev">
+        </div>
+
+        <div class="modal-section-title modal-section-title--spaced">Platform Usernames</div>
+        <div class="modal-row-2col">
+          <div class="modal-field">
+            <label for="modalCfHandle" class="modal-label">Codeforces Handle</label>
+            <input type="text" id="modalCfHandle" value="{{ profile.handles.codeforces or handle }}" class="modal-input modal-text-input" placeholder="Codeforces handle">
+          </div>
+          <div class="modal-field">
+            <label for="modalLcHandle" class="modal-label">LeetCode Username</label>
+            <input type="text" id="modalLcHandle" value="{{ profile.handles.leetcode or handle }}" class="modal-input modal-text-input" placeholder="LeetCode username">
+          </div>
+        </div>
+
+        <div class="modal-row-2col">
+          <div class="modal-field">
+            <label for="modalGhHandle" class="modal-label">GitHub Username</label>
+            <input type="text" id="modalGhHandle" value="{{ profile.handles.github or handle }}" class="modal-input modal-text-input" placeholder="GitHub username">
+          </div>
+          <div class="modal-field">
+            <label for="modalCcHandle" class="modal-label">CodeChef Username</label>
+            <input type="text" id="modalCcHandle" value="{{ profile.handles.codechef or handle }}" class="modal-input modal-text-input" placeholder="CodeChef username">
+          </div>
+        </div>
+
+        <div class="modal-row-2col">
+          <div class="modal-field">
+            <label for="modalAcHandle" class="modal-label">AtCoder Username</label>
+            <input type="text" id="modalAcHandle" value="{{ profile.handles.atcoder or handle }}" class="modal-input modal-text-input" placeholder="AtCoder username">
+          </div>
+          <div class="modal-field">
+            <label for="modalHrHandle" class="modal-label">HackerRank Username</label>
+            <input type="text" id="modalHrHandle" value="{{ profile.handles.hackerrank or handle }}" class="modal-input modal-text-input" placeholder="HackerRank username">
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-cancel-btn od-btn od-btn--ghost" onclick="closeProfileModal()">Cancel</button>
+        <button class="modal-confirm-btn od-btn od-btn--primary" id="modalSaveBtn" onclick="submitProfileChange()">Save & Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.level-mini-fill, .hist-bar-fill').forEach(el => {
+        if (el.dataset.fill) el.style.width = el.dataset.fill + '%';
+      });
+    });
+
+    function openProfileModal() {
+      document.getElementById('handleModalBackdrop').style.display = 'flex';
+      document.getElementById('modalDisplayName').focus();
+    }
+
+    function closeProfileModal(e) {
+      if (e && e.target !== e.currentTarget && !e.target.classList.contains('modal-close-btn') && !e.target.classList.contains('modal-cancel-btn')) return;
+      document.getElementById('handleModalBackdrop').style.display = 'none';
+    }
+
+    function submitProfileChange() {
+      const saveBtn = document.getElementById('modalSaveBtn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Saving...';
+
+      const payload = {
+        display_name: document.getElementById('modalDisplayName').value.trim(),
+        batch: document.getElementById('modalBatch').value.trim(),
+        target_role: document.getElementById('modalTargetRole').value.trim(),
+        cf_handle: document.getElementById('modalCfHandle').value.trim(),
+        handles: {
+          codeforces: document.getElementById('modalCfHandle').value.trim(),
+          leetcode: document.getElementById('modalLcHandle').value.trim(),
+          github: document.getElementById('modalGhHandle').value.trim(),
+          codechef: document.getElementById('modalCcHandle').value.trim(),
+          atcoder: document.getElementById('modalAcHandle').value.trim(),
+          hackerrank: document.getElementById('modalHrHandle').value.trim()
+        }
+      };
+
+      fetch('/api/profile', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'ok' || data.status === 'success') {
+          window.location.reload();
+        } else {
+          alert('Error: ' + (data.message || 'Failed to update profile'));
+          saveBtn.disabled = false;
+          saveBtn.textContent = 'Save & Sync';
+        }
+      })
+      .catch(err => {
+        alert('Network error: ' + err);
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Save & Sync';
+      });
+    }
+
+    function triggerProfileSync() {
+      const btn = document.getElementById('profileSyncBtn');
+      const icon = document.getElementById('syncSpinIcon');
+      
+      if (btn) btn.disabled = true;
+      if (icon) icon.classList.add('spinning');
+
+      fetch('/api/refresh-cf', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+          setTimeout(() => {
+            window.location.reload();
+          }, 800);
+        })
+        .catch(err => {
+          console.error('Sync failed:', err);
+          if (btn) btn.disabled = false;
+          if (icon) icon.classList.remove('spinning');
+        });
+    }
+  </script>
+  <script src="/static/js/global-timer.js?v=2.7"></script>
+</body>
+</html>

@@ -1,0 +1,303 @@
+[
+  {
+    "id": "flock_n_roll",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Flock'n Roll (Vicsek & Boids Flocking)",
+    "code": "The Vicsek and Reynolds Boids models demonstrate how coherent collective motion emerges in flocks of birds or schools of fish without centralized leadership. By following three simple local behavioral rules—alignment, cohesion, and separation—individuals spontaneously self-organize into dynamic polar flocks with long-range orientational order."
+  },
+  {
+    "id": "lotka_martini",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Lotka Martini (Lotka-Volterra Predator-Prey)",
+    "code": "The Lotka-Volterra equations describe non-linear oscillations in paired biological populations of predators and prey. As prey reproduce, predator numbers expand due to abundant nourishment, until predation depletes the prey base, causing predator collapse and restarting the eternal closed phase-space cycle."
+  },
+  {
+    "id": "kuramotocycle",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Ride my Kuramotocycle! (Kuramoto Synchronization)",
+    "code": "The Kuramoto model explains how a population of weakly coupled limit-cycle oscillators, each with an intrinsic natural frequency, can spontaneously lock into collective phase synchronization once the global coupling strength surpasses a sharp critical threshold, mirroring fireflies flashing in unison."
+  },
+  {
+    "id": "critically_inflammatory",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Critically Inflammatory (Self-Organized Criticality)",
+    "code": "Forest fire models on lattice grids demonstrate self-organized criticality, where slow continuous tree growth and sporadic lightning strikes drive the ecosystem into a scale-free critical state. Fire sizes follow a power-law distribution, meaning small sparks can trigger catastrophic blazes without exceptional triggers."
+  },
+  {
+    "id": "epidemonic",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Epidemonic (Kermack-McKendrick SIR Dynamics)",
+    "code": "The SIR epidemiological compartmental model divides a population into Susceptible, Infectious, and Recovered states. The trajectory of an epidemic hinges on the basic reproduction number R0; if R0 exceeds one, the disease spreads exponentially until herd immunity exhausts the pool of susceptibles."
+  },
+  {
+    "id": "critical_hexsirsize",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Critical HexSIRSize (Percolation on Networks)",
+    "code": "Mapping epidemic transmission onto hexagonal contact networks reveals that infectious spread is isomorphic to bond percolation. When transmission probability crosses a percolation threshold, localized transmission clusters coalesce into a giant connected component spanning the entire population."
+  },
+  {
+    "id": "schelling_segregation",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "T. Schelling plays Go (Schelling Segregation Model)",
+    "code": "Thomas Schelling's agent-based segregation model reveals that severe macroscopic residential segregation can emerge even when every individual prefers an integrated neighborhood. Mild individual intolerance—preferring that a modest fraction of neighbors resemble oneself—inexorably precipitates stark societal polarization."
+  },
+  {
+    "id": "thrilling_milling",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Thrilling Milling Schelling Herings (Active Matter Vortices)",
+    "code": "When self-propelled particles interact in confined circular geometries, polar flocking transforms into rotational milling vortices. Thousands of individuals align along tangential velocity vectors, creating stable macroscopic angular momentum that fish schools employ to confuse predators."
+  },
+  {
+    "id": "ising_model",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "I sing well-tempered (Ising Model Ferromagnetism)",
+    "code": "The 2D Ising model is the cornerstone of statistical mechanics, modeling spontaneous magnetization through interacting atomic spins on a grid. At high temperatures, thermal fluctuations dominate, but as temperature cools past the Onsager critical point, spontaneous symmetry breaking creates macroscopic ferromagnetic order."
+  },
+  {
+    "id": "swarmalators",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Swårmalätørs (Mobile Phase Oscillators)",
+    "code": "Swarmalators combine the spatial movement of swarming organisms with the internal phase dynamics of coupled Kuramoto oscillators. Because spatial proximity modulates phase coupling and phase difference dictates spatial attraction, swarmalators generate rich states like active phase waves and splintered clusters."
+  },
+  {
+    "id": "double_trouble",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Double Trouble (Double Pendulum Chaos)",
+    "code": "A double pendulum is a deceptively simple mechanical system comprising two attached arms that exhibits deterministic chaos. Tiny perturbations in initial angles diverge exponentially at positive Lyapunov exponents, rendering long-term analytical prediction impossible despite exact Newton dynamics."
+  },
+  {
+    "id": "hokus_fractus",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Hokus Fractus! (Mandelbrot & Julia Fractals)",
+    "code": "Fractal geometry explores shapes that exhibit self-similarity across infinite scales of magnification. Generated by iterating simple quadratic polynomial mappings in the complex plane, the Mandelbrot set marks the boundary between bounded and escaping orbits, encoding infinite intricate geometric beauty."
+  },
+  {
+    "id": "chirikov_standard_map",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Kick it like Chirikov (Chirikov Standard Map)",
+    "code": "The Chirikov standard map models area-preserving chaotic dynamics in Hamiltonian systems like particle accelerators and planetary orbits. As the non-linear perturbation parameter increases, KAM stability islands dissolve, producing widespread stochastic seas where trajectories diffuse irregularly across phase space."
+  },
+  {
+    "id": "particularly_stuck",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Particularly Stuck (Diffusion-Limited Aggregation)",
+    "code": "Diffusion-limited aggregation (DLA) simulates the growth of dendritic clusters as diffusing Brownian particles collide and adhere irreversibly to a central seed. The resulting branched structures exhibit a universal fractal dimension around 1.71, accurately capturing mineral dendrites, electrodeposition, and dielectric breakdown."
+  },
+  {
+    "id": "mexican_hat_pattern",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Keith Haring's Mexican Hat (Amari Neural Fields)",
+    "code": "Amari neural field models use a Mexican hat connectivity kernel—local short-range excitation balanced by surrounding long-range inhibition—to explain cortical pattern formation. This architectural balance allows continuous cortical sheets to spontaneously generate stable localized bumps and stripe patterns."
+  },
+  {
+    "id": "belousov_zhabotinsky",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Cycledelic (Belousov-Zhabotinsky Spiral Waves)",
+    "code": "The Belousov-Zhabotinsky reaction is a classic example of non-equilibrium chemical oscillations and excitable media. Driven by autocatalytic oxidation and reduction of malonic acid with a metal catalyst, the chemical reagent spontaneously self-organizes into striking concentric target rings and rotating spiral waves."
+  },
+  {
+    "id": "kohonen_maps",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Yo, Kohonen! (Self-Organizing Feature Maps)",
+    "code": "Kohonen Self-Organizing Maps (SOM) are unsupervised neural networks that project high-dimensional data onto low-dimensional geometric lattices. Through competitive learning and neighborhood adaptation, neurons preserve the topological relationships of the input space, emulating sensory mapping in the cerebral cortex."
+  },
+  {
+    "id": "facebooked_flu_shots",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Facebooked Flu Shots (Acquaintance Immunization)",
+    "code": "Due to the friendship paradox—where random acquaintances tend to possess more friends than the person selecting them—immunizing random acquaintances of randomly chosen individuals preferentially targets high-degree network hubs, suppressing epidemics far more effectively than indiscriminate random vaccination."
+  },
+  {
+    "id": "echo_chambers",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Echo Chambers (Deffuant Bounded Confidence)",
+    "code": "The Deffuant bounded confidence model simulates social opinion dynamics by dictating that two agents only compromise if their opinions differ by less than a confidence threshold epsilon. When tolerance is narrow, initial uniform distributions fragment into polarized echo chambers unable to bridge ideological divides."
+  },
+  {
+    "id": "kelp_cascades",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Kelp!!! (Trophic Cascades & Apex Predators)",
+    "code": "Trophic cascades demonstrate how top-down predation regulates entire biomes. When sea otters are removed from coastal waters, herbivorous sea urchins proliferate uncontrollably and clearcut kelp forests into barren urchin deserts, proving that apex predators are essential keystone stabilizers."
+  },
+  {
+    "id": "wright_fisher_drift",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Surfing a Gene Pool (Wright-Fisher Genetic Drift)",
+    "code": "The Wright-Fisher model captures how neutral genetic mutations drift stochastically through finite populations across generations. Without natural selection, random binomial sampling variance eventually forces every neutral allele toward either extinction or universal fixation."
+  },
+  {
+    "id": "small_world_networks",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Knitworks (Watts-Strogatz Small-World Networks)",
+    "code": "Watts and Strogatz showed that rewiring a tiny fraction of edges in a regular lattice drastically compresses the average path length while maintaining high local clustering. This small-world architecture explains the six degrees of separation phenomenon across social networks and the human connectome."
+  },
+  {
+    "id": "scale_free_networks",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Jujujajáki networks (Barabási-Albert Scale-Free)",
+    "code": "The Barabási-Albert model explains how preferential attachment—new incoming nodes preferentially linking to already well-connected vertices—yields a power-law degree distribution. These scale-free networks are remarkably robust against random failures yet critically vulnerable to targeted attacks on major hubs."
+  },
+  {
+    "id": "slime_mold_networks",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "The Blob (Physarum Polycephalum Optimization)",
+    "code": "The single-celled plasmodium Physarum polycephalum optimizes biological transport networks through feedback-driven tube dilation: tubes carrying heavy protoplasmic flow widen while stagnant ones wither away. This simple adaptive feedback allows mindless slime molds to replicate efficient railway layouts."
+  },
+  {
+    "id": "turing_patterns",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Hopfed Turingles (Turing Reaction-Diffusion)",
+    "code": "Alan Turing proposed that chemical morphogenesis—the emergence of animal stripes, spots, and digits—arises from the interplay of a slowly diffusing self-activating morphogen and a rapidly diffusing inhibitor. This diffusion-driven instability turns uniform tissue into intricate spatial patterns."
+  },
+  {
+    "id": "brownian_motion",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Albert & Carl Friedrich (Brownian Motion & Diffusion)",
+    "code": "Albert Einstein and Marian Smoluchowski explained Brownian motion by demonstrating that the erratic microscopic jittering of pollen grains suspended in liquid results from billions of thermal collisions with solvent molecules, establishing the physical reality of atoms and mean squared displacement scaling with time."
+  },
+  {
+    "id": "lorenz_attractor",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Stranger Things (Lorenz Strange Attractor)",
+    "code": "Edward Lorenz's simplified atmospheric convection equations revealed the butterfly effect: two nearly identical initial states rapidly diverge along distinct non-periodic trajectories. Trajectories remain confined within a fractional-dimensional strange attractor, symbolizing deterministic chaos in weather."
+  },
+  {
+    "id": "cicada_primes",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Prime Time (Periodical Cicadas & Prime Cycles)",
+    "code": "Periodical cicadas emerge underground only every 13 or 17 years. By adopting prime-numbered life cycle periods, cicadas minimize the mathematical frequency with which their emergence synchronizes with cyclic predators having shorter 2, 3, 4, or 6-year developmental cycles, maximizing species survival."
+  },
+  {
+    "id": "ecological_succession",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Weeds & Trees (Ecological Succession & Disturbance)",
+    "code": "Ecological succession models show how ecosystems recover from disturbances through shifting competitive advantages. Fast-growing pioneer weeds colonize bare ground quickly, followed by shade-tolerant hardwoods that dominate until fires or storms reset the community patch mosaic."
+  },
+  {
+    "id": "levy_flights",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Anomalous Itinerary (Lévy Flights & Foraging)",
+    "code": "Lévy flights are non-Gaussian random walks where step lengths follow heavy-tailed power-law distributions. Combining frequent local search steps with occasional long-distance ballistic jumps, Lévy foraging maximizes search efficiency when organisms hunt for sparse, unpredictably distributed resources."
+  },
+  {
+    "id": "active_matter_actin",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Dr. Fibryll & Mr. Glyde (Actin Cytoskeleton Motility)",
+    "code": "Active matter systems consist of self-driven units that consume internal energy to generate mechanical motion out of thermodynamic equilibrium. In biological cells, actin filaments propelled by myosin molecular motors spontaneously form flowing vortices and contractile rings that govern cell motility."
+  },
+  {
+    "id": "collective_herding",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "I herd you! (Collective Animal Decisions)",
+    "code": "Animal herds navigate complex terrains by pooling distributed sensory observations through quorum sensing. When a confident informed minority initiates motion in a specific direction, local neighbor alignment spreads the decision through the herd like a sensory wave without centralized communication."
+  },
+  {
+    "id": "geometric_percolation",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Scott's World (Continuum Geometric Percolation)",
+    "code": "In continuum percolation theory, discs or communication ranges are placed randomly across continuous space. As disc density crosses a critical percolation threshold, isolated spatial clusters abruptly connect into an unbounded giant percolating network, modeling ad-hoc wireless connectivity."
+  },
+  {
+    "id": "xy_model",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "If you ask your XY (Kosterlitz-Thouless Transition)",
+    "code": "The 2D XY model describes planar classical spins capable of pointing in any direction on a circle. Although continuous symmetry prevents long-range order in two dimensions, the system undergoes a topological phase transition where bound vortex-antivortex pairs unbind at high temperatures."
+  },
+  {
+    "id": "keller_segel_chemotaxis",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Maggots in the Wiggle Room (Keller-Segel Chemotaxis)",
+    "code": "The Keller-Segel model couples organism movement to chemical concentration gradients. Microorganisms release attractant chemicals that diffuse through space, creating positive feedback: dense clusters produce stronger chemical signals, triggering finite-time spatial blow-up and intense aggregation."
+  },
+  {
+    "id": "neutral_biodiversity",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "A Patchwork Darwinge (Hubbell's Neutral Theory)",
+    "code": "Stephen Hubbell's unified neutral theory of biodiversity assumes that all individuals in a trophic level are ecologically equivalent regardless of species. Under this assumption, realistic species-abundance distributions and species-area relationships arise purely from stochastic births, deaths, and speciation."
+  },
+  {
+    "id": "dark_diversity",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Into the Dark (Dark Diversity & Species Pools)",
+    "code": "Dark diversity represents the set of species that are absent from a local ecosystem even though the local ecological conditions and regional species pool are fully suitable for their survival. Tracking dark diversity reveals dispersal limitations and human-mediated habitat fragmentation."
+  },
+  {
+    "id": "brazil_nut_effect",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Barista's Secret (Granular Convection & Segregation)",
+    "code": "When a mixed container of granular particles is shaken vertically, large particles like Brazil nuts paradoxically rise to the top. This size segregation is driven by convection rolls that carry all particles upward, while narrow downward boundary currents allow only small grains to slip past underneath."
+  },
+  {
+    "id": "spinodal_decomposition",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Clustershuck (Cahn-Hilliard Phase Separation)",
+    "code": "The Cahn-Hilliard equation models spinodal decomposition, where an unstable homogeneous mixture spontaneously separates into two distinct phases without nucleation barriers. Driven by negative diffusion, initial microscopic compositional fluctuations amplify into interconnected bicontinuous domain patterns."
+  },
+  {
+    "id": "quasispecies_error",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Repliselmut (Eigen Quasispecies Error Catastrophe)",
+    "code": "Manfred Eigen's quasispecies theory treats RNA viruses not as individual genomes, but as clouds of mutant lineages centered around a master sequence. If mutation rates exceed the error threshold, genetic information dissolves into random sequences, an error catastrophe leveraged in lethal viral mutagenesis."
+  },
+  {
+    "id": "mips_active_matter",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Janus Bunch (Motility-Induced Phase Separation)",
+    "code": "Motility-Induced Phase Separation (MIPS) occurs in active Brownian particles without attractive forces. Because self-propelled particles slow down in dense regions due to steric collisions, slow particles accumulate, triggering positive feedback that separates the suspension into dense clusters and dilute gas."
+  },
+  {
+    "id": "traffic_cellular_automata",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Berlin 8:00 a.m. (Nagel-Schreckenberg Traffic Automaton)",
+    "code": "The Nagel-Schreckenberg cellular automaton models highway traffic through four rules: acceleration, braking, stochastic slowing, and motion. Beyond critical vehicle density, minor random driver braking cascades backward into phantom traffic jams that persist for miles without physical bottlenecks."
+  },
+  {
+    "id": "eigen_hypercycle",
+    "category": "complexity",
+    "categoryLabel": "Complexity Science",
+    "title": "Eigenartig (Eigen Hypercycles & Molecular Evolution)",
+    "code": "Hypercycles are closed loops of catalytic macromolecular species where each replicator catalyzes the replication of the next. By coupling mutual survival, hypercycles enable self-replicating molecular systems to overcome the error catastrophe and accumulate genetic complexity during the prebiotic origin of life."
+  }
+]

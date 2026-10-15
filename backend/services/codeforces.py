@@ -1,0 +1,546 @@
+"""
+Competitive Programming & Developer Profiles Service
+Handles Codeforces profile stats, daily problem streaks, rating history,
+LeetCode GraphQL metrics, GitHub public contributions, and background polling.
+"""
+
+import os
+from backend.core.config import settings, USER_VAULT_DIR, DATA_DIR, PROJECT_ROOT
+import json
+import time
+import math
+import logging
+import threading
+import requests
+from datetime import datetime, timezone, timedelta
+from typing import Dict, List, Any, Optional
+
+logger = logging.getLogger("omnidash.cp")
+
+
+IST = timezone(timedelta(hours=5, minutes=30))
+
+cf_lock = threading.Lock()
+_cf_worker_started = False
+
+
+def load_cf_cache() -> Dict[str, Any]:
+    """Loads Codeforces profile cache from disk."""
+    default_cf = {
+        "handle": "",
+        "rating": 0,
+        "max_rating": 0,
+        "rank": "Unrated",
+        "solved_today": 0,
+        "target_today": 3,
+        "streak_days": 0,
+        "total_solved": 102,
+        "level": 16,
+        "xp_current": 3454,
+        "xp_target": 12800,
+        "profile_web_stats": {
+            "all_time": 102,
+            "last_year": 102,
+            "last_month": 1,
+            "max_streak": 5,
+        },
+        "baseline_api_solved": 87,
+        "api_solved_count": 87,
+        "last_updated_ist": "Never",
+        "last_updated_epoch": 0,
+        "today_date": "",
+        "recent_solves": [],
+        "weekly_activity": [],
+        "rating_history": [],
+        "contests_count": 0,
+        "rating_distribution": [
+            {"rating": 800, "count": 52},
+            {"rating": 900, "count": 10},
+            {"rating": 1000, "count": 11},
+            {"rating": 1100, "count": 4},
+            {"rating": 1200, "count": 6},
+            {"rating": 1300, "count": 3},
+            {"rating": 1400, "count": 1}
+        ],
+        "tag_distribution": [
+            {"tag": "math", "count": 53},
+            {"tag": "greedy", "count": 28},
+            {"tag": "implementation", "count": 24},
+            {"tag": "brute force", "count": 20},
+            {"tag": "constructive algorithms", "count": 16},
+            {"tag": "sortings", "count": 12},
+            {"tag": "number theory", "count": 10},
+            {"tag": "strings", "count": 5}
+        ],
+        "hardest_solved": 1400,
+        "error": None,
+    }
+    if os.path.exists(settings.CF_CACHE_FILE):
+        try:
+            with open(settings.CF_CACHE_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+                default_cf.update(saved)
+        except Exception as e:
+            logger.warning("Could not read cf_cache.json: %s", e)
+    return default_cf
+
+
+def save_cf_cache(data: Dict[str, Any]):
+    """Persists Codeforces cache to disk."""
+    try:
+        tmp_file = f"{settings.CF_CACHE_FILE}.tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp_file, settings.CF_CACHE_FILE)
+    except Exception as e:
+        logger.error("Failed to save cf_cache.json: %s", e)
+
+
+cf_cache: Dict[str, Any] = load_cf_cache()
+
+
+def get_cf_stats() -> Dict[str, Any]:
+    """Returns thread-safe snapshot of Codeforces statistics."""
+    with cf_lock:
+        return dict(cf_cache)
+
+
+def fetch_cf_user_stats(handle: str, force_profile_scrape: bool = False):
+    """Fetches Codeforces profile stats, solves today, daily streaks, and gamification level."""
+    global cf_cache
+    if not handle:
+        with cf_lock:
+            cf_cache["handle"] = ""
+            cf_cache["error"] = "No handle configured"
+        return
+
+    logger.info("Fetching Codeforces user stats for: %s", handle)
+    try:
+        # 1. User profile
+        url_info = f"https://codeforces.com/api/user.info?handles={handle}"
+        r_info = requests.get(url_info, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        r_info.raise_for_status()
+        d_info = r_info.json()
+        if d_info.get("status") != "OK" or not d_info.get("result"):
+            raise ValueError("Handle not found on Codeforces")
+        user = d_info["result"][0]
+        rating = user.get("rating", 0)
+        max_rating = user.get("maxRating", 0)
+        rank = user.get("rank", "Unrated").title()
+
+        # 2. Submissions & Solved Streak (Query full submission history from official API)
+        url_status = f"https://codeforces.com/api/user.status?handle={handle}&from=1&count=10000"
+        r_status = requests.get(url_status, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+        r_status.raise_for_status()
+        d_status = r_status.json()
+
+        solved_problem_ids = set()
+        solved_days = set()
+        daily_solve_counts = {}
+        today_solved_count = 0
+        recent_solves = []
+        rating_counts = {}
+        tag_counts = {}
+
+        today_ist_str = datetime.now(IST).strftime("%Y-%m-%d")
+
+        for sub in d_status.get("result", []):
+            verdict = sub.get("verdict")
+            if verdict in ["OK", "PRELIMINARY_PASSED"]:
+                prob = sub.get("problem", {})
+                c_id = prob.get("contestId") or prob.get("problemsetName") or "misc"
+                p_idx = prob.get("index") or prob.get("name") or str(sub.get("id"))
+                prob_id = f"{c_id}_{p_idx}"
+                prob_name = prob.get("name", prob_id)
+
+                creation_time = sub.get("creationTimeSeconds", 0)
+                sub_dt_ist = datetime.fromtimestamp(creation_time, tz=IST)
+                sub_date_str = sub_dt_ist.strftime("%Y-%m-%d")
+
+                solved_days.add(sub_date_str)
+                daily_solve_counts[sub_date_str] = daily_solve_counts.get(sub_date_str, 0) + 1
+
+                if prob_id not in solved_problem_ids:
+                    solved_problem_ids.add(prob_id)
+                    r_val = prob.get("rating")
+                    if r_val:
+                        rating_counts[r_val] = rating_counts.get(r_val, 0) + 1
+                    for tag in prob.get("tags", []):
+                        tag_counts[tag] = tag_counts.get(tag, 0) + 1
+
+                    if sub_date_str == today_ist_str:
+                        today_solved_count += 1
+                    if len(recent_solves) < 10:
+                        if str(c_id).isdigit():
+                            prob_url = f"https://codeforces.com/contest/{c_id}/problem/{p_idx}"
+                        else:
+                            prob_url = f"https://codeforces.com/problemset/problem/{c_id}/{p_idx}"
+                        recent_solves.append({
+                            "id": prob_id,
+                            "name": prob_name,
+                            "rating": prob.get("rating"),
+                            "tags": prob.get("tags", [])[:3],
+                            "time": sub_dt_ist.strftime("%d %b, %I:%M %p"),
+                            "contestId": c_id,
+                            "index": p_idx,
+                            "url": prob_url
+                        })
+
+        # Calculate streak (consecutive days with at least 1 AC)
+        streak = 0
+        check_date = datetime.now(IST).date()
+        if today_ist_str not in solved_days:
+            check_date -= timedelta(days=1)
+
+        while True:
+            date_str = check_date.strftime("%Y-%m-%d")
+            if date_str in solved_days:
+                streak += 1
+                check_date -= timedelta(days=1)
+            else:
+                break
+
+        # 7-Day Consistency Activity Heatmap
+        today_date = datetime.now(IST).date()
+        weekly_activity = []
+        for i in range(6, -1, -1):
+            d = today_date - timedelta(days=i)
+            d_str = d.strftime("%Y-%m-%d")
+            count = daily_solve_counts.get(d_str, 0)
+            weekly_activity.append({
+                "date": d_str,
+                "day_name": d.strftime("%a"),
+                "short_date": d.strftime("%d %b"),
+                "count": count,
+                "target_met": count >= 3,
+                "is_today": (i == 0)
+            })
+
+        rating_distribution = [
+            {"rating": r, "count": c}
+            for r, c in sorted(rating_counts.items())
+        ]
+        hardest_solved = max(rating_counts.keys()) if rating_counts else 0
+        tag_distribution = [
+            {"tag": t, "count": c}
+            for t, c in sorted(tag_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+        ]
+
+        # 3. Contest History & Rating Trajectory
+        rating_history = []
+        contests_count = 0
+        try:
+            url_rating = f"https://codeforces.com/api/user.rating?handle={handle}"
+            r_rating = requests.get(url_rating, headers={"User-Agent": "Mozilla/5.0"}, timeout=10)
+            if r_rating.status_code == 200:
+                d_rating = r_rating.json()
+                if d_rating.get("status") == "OK":
+                    contests = d_rating.get("result", [])
+                    contests_count = len(contests)
+                    for c in reversed(contests[-6:]):
+                        diff = c.get("newRating", 0) - c.get("oldRating", 0)
+                        rating_history.append({
+                            "contest_id": c.get("contestId"),
+                            "contest_name": c.get("contestName"),
+                            "rank": c.get("rank"),
+                            "old_rating": c.get("oldRating"),
+                            "new_rating": c.get("newRating"),
+                            "diff": diff,
+                            "diff_str": f"+{diff}" if diff > 0 else str(diff)
+                        })
+        except Exception as e_rating:
+            logger.warning("Could not fetch CF rating history: %s", e_rating)
+
+        total_solved = len(solved_problem_ids)
+        api_solved = total_solved
+
+        cached_profile_stats = cf_cache.get("profile_web_stats", {})
+        cached_all_time = cached_profile_stats.get("all_time")
+        now_epoch = int(time.time())
+
+        if cached_all_time is not None:
+            baseline = cf_cache.get("baseline_api_solved", api_solved)
+            delta = max(0, api_solved - baseline)
+            total_solved = cached_all_time + delta
+        else:
+            total_solved = api_solved
+
+        level = 1 + int(math.sqrt(total_solved) * 1.5)
+        xp_target = (level ** 2) * 50
+        xp_current = total_solved * 25 + rating
+
+        now_ist_str = datetime.now(IST).strftime("%d %b, %I:%M %p IST")
+
+        with cf_lock:
+            cf_cache.update({
+                "handle": handle,
+                "rating": rating,
+                "max_rating": max_rating,
+                "rank": rank,
+                "solved_today": today_solved_count,
+                "target_today": 3,
+                "streak_days": streak,
+                "total_solved": total_solved,
+                "api_solved_count": api_solved,
+                "profile_web_stats": cached_profile_stats,
+                "level": level,
+                "xp_current": xp_current,
+                "xp_target": xp_target,
+                "last_updated_ist": now_ist_str,
+                "last_updated_epoch": now_epoch,
+                "today_date": today_ist_str,
+                "recent_solves": recent_solves,
+                "weekly_activity": weekly_activity,
+                "rating_history": rating_history,
+                "contests_count": contests_count,
+                "rating_distribution": rating_distribution,
+                "tag_distribution": tag_distribution,
+                "hardest_solved": hardest_solved,
+                "error": None,
+            })
+            save_cf_cache(cf_cache)
+        logger.info("CF stats updated for %s: %d rating, %d streak, %d solved today, %d total solved", handle, rating, streak, today_solved_count, total_solved)
+    except Exception as e:
+        logger.warning("Error fetching CF user stats: %s", e)
+        with cf_lock:
+            cf_cache["error"] = str(e)
+
+
+_lc_lock = threading.Lock()
+_lc_fetching = False
+_last_lc_fetch_time: Dict[str, float] = {}
+
+_gh_lock = threading.Lock()
+_gh_fetching = False
+_last_gh_fetch_time: Dict[str, float] = {}
+
+
+def load_leetcode_cache(username: Optional[str] = None) -> Dict[str, Any]:
+    """Loads LeetCode profile cache from disk with thread deduplication."""
+    default_lc = {
+        "username": username or "garv-iitr",
+        "ranking": 5000001,
+        "total_solved": 3 if (username or "") == "garv-iitr" else 0,
+        "total_questions": 4059,
+        "easy_solved": 2 if (username or "") == "garv-iitr" else 0,
+        "easy_total": 966,
+        "medium_solved": 1 if (username or "") == "garv-iitr" else 0,
+        "medium_total": 2117,
+        "hard_solved": 0,
+        "hard_total": 976,
+        "acceptance_rate": 0.0,
+        "last_updated": "Never"
+    }
+    should_fetch = False
+    if os.path.exists(settings.LEETCODE_CACHE_FILE):
+        try:
+            with open(settings.LEETCODE_CACHE_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+                if not username or saved.get("username") == username:
+                    default_lc.update(saved)
+                else:
+                    should_fetch = True
+        except Exception as e:
+            logger.warning("Could not read leetcode_cache.json: %s", e)
+    elif username:
+        should_fetch = True
+
+    if should_fetch and username:
+        with _lc_lock:
+            now = time.time()
+            if not _lc_fetching and (now - _last_lc_fetch_time.get(username, 0) > 300):
+                threading.Thread(target=fetch_leetcode_stats, args=(username,), daemon=True).start()
+
+    return default_lc
+
+
+def save_leetcode_cache(data: Dict[str, Any]):
+    """Persists LeetCode profile cache atomically."""
+    try:
+        tmp_file = f"{settings.LEETCODE_CACHE_FILE}.tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp_file, settings.LEETCODE_CACHE_FILE)
+    except Exception as e:
+        logger.error("Failed to save leetcode_cache.json: %s", e)
+
+
+def fetch_leetcode_stats(username: str) -> Dict[str, Any]:
+    """Queries LeetCode official GraphQL endpoint for user problem metrics."""
+    global _lc_fetching
+    if not username:
+        return load_leetcode_cache()
+
+    with _lc_lock:
+        if _lc_fetching:
+            return load_leetcode_cache(username)
+        _lc_fetching = True
+        _last_lc_fetch_time[username] = time.time()
+
+    try:
+        url = "https://leetcode.com/graphql"
+        query = """
+        query userProfile($username: String!) {
+          allQuestionsCount { difficulty count }
+          matchedUser(username: $username) {
+            username
+            profile { ranking reputation }
+            submitStatsGlobal {
+              acSubmissionNum { difficulty count submissions }
+            }
+          }
+        }
+        """
+        r = requests.post(url, json={"query": query, "variables": {"username": username}}, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+        if r.status_code == 200:
+            data = r.json()
+            matched = data.get("data", {}).get("matchedUser")
+            if matched:
+                totals = {item["difficulty"]: item["count"] for item in data.get("data", {}).get("allQuestionsCount", [])}
+                user_counts = {item["difficulty"]: item["count"] for item in matched.get("submitStatsGlobal", {}).get("acSubmissionNum", [])}
+                res = {
+                    "username": username,
+                    "ranking": matched.get("profile", {}).get("ranking", 0),
+                    "total_solved": user_counts.get("All", 0),
+                    "total_questions": totals.get("All", 4059),
+                    "easy_solved": user_counts.get("Easy", 0),
+                    "easy_total": totals.get("Easy", 966),
+                    "medium_solved": user_counts.get("Medium", 0),
+                    "medium_total": totals.get("Medium", 2117),
+                    "hard_solved": user_counts.get("Hard", 0),
+                    "hard_total": totals.get("Hard", 976),
+                    "acceptance_rate": 0.0,
+                    "last_updated": datetime.now(IST).strftime("%d %b, %I:%M %p IST")
+                }
+                save_leetcode_cache(res)
+                return res
+    except Exception as e:
+        logger.warning("Could not fetch LeetCode stats for %s: %s", username, e)
+    finally:
+        with _lc_lock:
+            _lc_fetching = False
+
+    return load_leetcode_cache(username)
+
+
+def load_github_cache(username: Optional[str] = None) -> Dict[str, Any]:
+    """Loads GitHub profile cache from disk with thread deduplication."""
+    default_gh = {
+        "username": username or "garvmehta991",
+        "public_repos": 4,
+        "followers": 3,
+        "top_languages": ["C++", "Python"],
+        "recent_repos": [
+            {"name": "Concurso", "description": "My Competitive Programming Journey", "stars": 1, "language": "C++", "url": "https://github.com/garvmehta991/Concurso"},
+            {"name": "TMI25", "description": "Python Utilities & Projects", "stars": 0, "language": "Python", "url": "https://github.com/garvmehta991/TMI25"},
+            {"name": "Arvia", "description": "System Project", "stars": 0, "language": None, "url": "https://github.com/garvmehta991/Arvia"},
+            {"name": "kk_lang", "description": "Custom Interpreted Language", "stars": 0, "language": None, "url": "https://github.com/garvmehta991/kk_lang"}
+        ],
+        "last_updated": "Never"
+    }
+    should_fetch = False
+    if os.path.exists(settings.GITHUB_CACHE_FILE):
+        try:
+            with open(settings.GITHUB_CACHE_FILE, "r", encoding="utf-8") as f:
+                saved = json.load(f)
+                if not username or saved.get("username") == username:
+                    default_gh.update(saved)
+                else:
+                    should_fetch = True
+        except Exception as e:
+            logger.warning("Could not read github_cache.json: %s", e)
+    elif username:
+        should_fetch = True
+
+    if should_fetch and username:
+        with _gh_lock:
+            now = time.time()
+            if not _gh_fetching and (now - _last_gh_fetch_time.get(username, 0) > 300):
+                threading.Thread(target=fetch_github_stats, args=(username,), daemon=True).start()
+
+    return default_gh
+
+
+def save_github_cache(data: Dict[str, Any]):
+    """Persists GitHub profile cache atomically."""
+    try:
+        tmp_file = f"{settings.GITHUB_CACHE_FILE}.tmp"
+        with open(tmp_file, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        os.replace(tmp_file, settings.GITHUB_CACHE_FILE)
+    except Exception as e:
+        logger.error("Failed to save github_cache.json: %s", e)
+
+
+def fetch_github_stats(username: str) -> Dict[str, Any]:
+    """Fetches public repositories and stars from GitHub REST API."""
+    global _gh_fetching
+    if not username:
+        return load_github_cache()
+
+    with _gh_lock:
+        if _gh_fetching:
+            return load_github_cache(username)
+        _gh_fetching = True
+        _last_gh_fetch_time[username] = time.time()
+
+    try:
+        headers = {"User-Agent": "Mozilla/5.0"}
+        r = requests.get(f"https://api.github.com/users/{username}", headers=headers, timeout=6)
+        if r.status_code == 200:
+            d = r.json()
+            repos_res = requests.get(f"https://api.github.com/users/{username}/repos?per_page=6&sort=updated", headers=headers, timeout=6)
+            repos = []
+            top_langs = {}
+            if repos_res.status_code == 200:
+                for rp in repos_res.json():
+                    lang = rp.get("language")
+                    if lang:
+                        top_langs[lang] = top_langs.get(lang, 0) + 1
+                    repos.append({
+                        "name": rp.get("name"),
+                        "description": rp.get("description"),
+                        "stars": rp.get("stargazers_count", 0),
+                        "language": lang,
+                        "url": rp.get("html_url")
+                    })
+            res = {
+                "username": username,
+                "public_repos": d.get("public_repos", 0),
+                "followers": d.get("followers", 0),
+                "top_languages": list(top_langs.keys())[:3] or ["C++", "Python"],
+                "recent_repos": repos[:4],
+                "last_updated": datetime.now(IST).strftime("%d %b, %I:%M %p IST")
+            }
+            save_github_cache(res)
+            return res
+    except Exception as e:
+        logger.warning("Could not fetch GitHub stats for %s: %s", username, e)
+    finally:
+        with _gh_lock:
+            _gh_fetching = False
+
+    return load_github_cache(username)
+
+
+def start_cf_watcher(get_handle_fn):
+    """Starts background polling daemon for Codeforces submissions."""
+    global _cf_worker_started
+    if _cf_worker_started:
+        return
+    _cf_worker_started = True
+
+    def _worker():
+        logger.info("Codeforces live submission background watcher started (interval: 45s)")
+        time.sleep(5)
+        while True:
+            try:
+                handle = get_handle_fn()
+                if handle:
+                    fetch_cf_user_stats(handle)
+            except Exception as e:
+                logger.debug("Background CF poll error: %s", e)
+            time.sleep(45)
+
+    thread = threading.Thread(target=_worker, daemon=True)
+    thread.start()

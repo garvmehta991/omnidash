@@ -1,0 +1,514 @@
+"""
+Automated verification suite for OmniDash low-maintenance practices:
+1. Single source of truth in app/core/config.py
+2. Version-pinned dependencies in requirements.txt
+3. All API endpoints return valid JSON (under both /api and /api/v1)
+4. SQLite database connectivity and schema integrity
+5. Extensible Typing DB (/api/v1/typing) lazy load + password-protected admin append
+6. Ritual badge plain-text '0/4' indicator and enlarged hit area
+7. Arena & Drive refactored Jinja partials
+8. Gzip compression and Gunicorn preload/max-requests settings
+"""
+
+import gzip
+import os
+import unittest
+
+from backend.factory import create_app
+from backend.core.config import settings
+from backend.services.db import get_db_connection, init_db
+
+
+class TestLowMaintenanceAndFeatures(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.app = create_app()
+        cls.client = cls.app.test_client()
+        cls.orig_typing = None
+        if os.path.exists(settings.TYPING_SNIPPETS_FILE):
+            with open(settings.TYPING_SNIPPETS_FILE, "r", encoding="utf-8") as f:
+                cls.orig_typing = f.read()
+        cls.stats_file = os.path.join(settings.TYPING_DIR, "stats.json")
+        cls.orig_typing_stats = None
+        if os.path.exists(cls.stats_file):
+            with open(cls.stats_file, "r", encoding="utf-8") as f:
+                cls.orig_typing_stats = f.read()
+
+    @classmethod
+    def tearDownClass(cls):
+        if cls.orig_typing is not None and os.path.exists(settings.TYPING_SNIPPETS_FILE):
+            with open(settings.TYPING_SNIPPETS_FILE, "w", encoding="utf-8") as f:
+                f.write(cls.orig_typing)
+        if cls.orig_typing_stats is not None:
+            with open(cls.stats_file, "w", encoding="utf-8") as f:
+                f.write(cls.orig_typing_stats)
+        elif os.path.exists(cls.stats_file):
+            os.remove(cls.stats_file)
+
+    def test_single_source_of_truth_config(self):
+        """Verify all paths, constants, and feature flags live in app/core/config.py."""
+        self.assertTrue(os.path.isdir(settings.BASE_DIR))
+        self.assertTrue(os.path.isdir(settings.DATA_DIR))
+        self.assertTrue(os.path.isdir(settings.TYPING_DIR))
+        self.assertIsInstance(settings.FEATURES, dict)
+        self.assertTrue(settings.FEATURES.get("typing_db"))
+        self.assertTrue(settings.FEATURES.get("drive_preview"))
+        self.assertTrue(settings.FEATURES.get("gzip_compression"))
+        self.assertTrue(len(settings.ALLOWED_NETWORKS) >= 3)
+
+    def test_version_pinned_requirements(self):
+        """Verify requirements.txt pins exact dependency versions with '=='."""
+        req_path = os.path.join(settings.BASE_DIR, "requirements.txt")
+        self.assertTrue(os.path.exists(req_path))
+        with open(req_path, "r", encoding="utf-8") as f:
+            lines = [
+                line.strip()
+                for line in f.readlines()
+                if line.strip() and not line.strip().startswith("#")
+            ]
+        self.assertGreaterEqual(len(lines), 4)
+        for line in lines:
+            self.assertIn("==", line, f"Dependency not version-pinned in requirements.txt: {line}")
+
+    def test_sqlite_database_open_and_query(self):
+        """Verify the SQLite database can be opened and queried across all core tables."""
+        init_db()
+        self.assertTrue(os.path.exists(settings.DB_FILE))
+        with get_db_connection() as conn:
+            cursor = conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'"
+            )
+            tables = {row["name"] for row in cursor.fetchall()}
+            for expected_table in ("timer_sessions", "deadlines", "courses", "system_config"):
+                self.assertIn(expected_table, tables)
+
+            # Execute read queries on each table
+            for tbl in ("timer_sessions", "deadlines", "courses", "system_config"):
+                row = conn.execute(f"SELECT COUNT(*) AS cnt FROM {tbl}").fetchone()
+                self.assertIsNotNone(row)
+                self.assertGreaterEqual(row["cnt"], 0)
+
+    def test_all_api_endpoints_return_valid_json(self):
+        """Verify that every JSON API endpoint responds with HTTP 200 and valid JSON."""
+        endpoints = [
+            "/api/status",
+            "/api/v1/status",
+            "/api/contests",
+            "/api/vitals",
+            "/api/courses",
+            "/api/cf-stats",
+            "/api/config",
+            "/api/profile",
+            "/api/timer/sessions",
+            "/api/puzzles",
+            "/api/puzzles/daily",
+            "/api/puzzles/random",
+            "/api/vault/tree",
+            "/api/vault/files",
+            "/api/typing",
+            "/api/v1/typing",
+        ]
+        for ep in endpoints:
+            resp = self.client.get(ep)
+            self.assertEqual(resp.status_code, 200, f"Endpoint {ep} returned {resp.status_code}")
+            self.assertIn("application/json", resp.headers.get("Content-Type", ""), f"{ep} is not JSON")
+            payload = resp.get_json()
+            self.assertIsNotNone(payload, f"Endpoint {ep} did not return valid JSON")
+
+    def test_typing_db_lazy_api_and_admin_append(self):
+        """Verify /api/v1/typing loads comprehensive snippets from data/typing/ and supports password-protected append."""
+        resp = self.client.get("/api/v1/typing")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data["status"], "ok")
+        self.assertGreaterEqual(data["total"], 150)
+        # Verify CP-algorithms
+        self.assertTrue(any(s["id"] == "dijkstra" for s in data["snippets"]))
+        self.assertTrue(any(s["id"] == "binpow" for s in data["snippets"]))
+        # Verify Decision Lab Biases
+        self.assertTrue(any(s["category"] == "biases" and s["id"] == "anchoring_bias" for s in data["snippets"]))
+        # Verify Complexity Explorables
+        self.assertTrue(any(s["category"] == "complexity" and s["id"] == "flock_n_roll" for s in data["snippets"]))
+
+        # Verify arena nav only says 'Typing' and no longer 'Code Typing'
+        resp_arena = self.client.get("/arena")
+        arena_html = resp_arena.data.decode()
+        self.assertIn("<span>Typing</span>", arena_html)
+        self.assertNotIn("<span>Code Typing</span>", arena_html)
+
+        # 1. Reject invalid admin password
+        bad_resp = self.client.post(
+            "/api/v1/typing",
+            json={
+                "password": "wrong-password",
+                "title": "Test Snippet",
+                "category": "graphs",
+                "code": "void test() {}",
+            },
+        )
+        self.assertEqual(bad_resp.status_code, 401)
+
+        # 2. Accept valid admin password and append snippet
+        good_resp = self.client.post(
+            "/api/v1/typing",
+            json={
+                "password": settings.ADMIN_PASSWORD,
+                "title": "Heavy-Light Decomposition",
+                "category": "trees",
+                "categoryLabel": "Trees",
+                "code": "int query_path(int u, int v) {\n    int res = 0;\n    for (; head[u] != head[v]; v = parent[head[v]]) {\n        if (depth[head[u]] > depth[head[v]]) swap(u, v);\n        res = max(res, seg_query(1, 0, n - 1, pos[head[v]], pos[v]));\n    }\n    if (depth[u] > depth[v]) swap(u, v);\n    return max(res, seg_query(1, 0, n - 1, pos[u], pos[v]));\n}",
+            },
+        )
+        self.assertEqual(good_resp.status_code, 200)
+        good_data = good_resp.get_json()
+        self.assertEqual(good_data["status"], "ok")
+        self.assertEqual(good_data["snippet"]["id"], "heavy_light_decomposition")
+
+        # 3. Verify typing stats persistence endpoint (/api/v1/typing/stats)
+        stats_post = self.client.post(
+            "/api/v1/typing/stats",
+            json={
+                "runs": 3,
+                "bestWpm": 88,
+                "totalWpmSum": 240,
+                "totalCorrectKeys": 600,
+                "totalKeysTyped": 610,
+                "snippetPbs": {"binpow": 88},
+                "completedIds": ["binpow", "extgcd", "dsu"],
+                "lastSnippetId": "dsu",
+            },
+        )
+        self.assertEqual(stats_post.status_code, 200)
+        stats_get = self.client.get("/api/v1/typing/stats").get_json()
+        self.assertEqual(stats_get["stats"]["runs"], 3)
+        self.assertIn("binpow", stats_get["stats"]["completedIds"])
+
+    def test_ritual_badge_plain_text_and_partials(self):
+        """Verify simplified '0/4' ritual badge and Arena/Drive Jinja partials."""
+        resp_home = self.client.get("/")
+        self.assertEqual(resp_home.status_code, 200)
+        html_home = resp_home.data.decode()
+        self.assertIn('id="navRitualCount">0/4</span>', html_home)
+        self.assertNotIn("od-nav__ritual-dot", html_home)
+        self.assertNotIn("ritual-trigger-arrow", html_home)
+
+        # Verify partials exist on disk and render inside Arena & Drive
+        arena_partial = os.path.join(settings.BASE_DIR, "frontend", "templates", "partials", "arena_nav.html")
+        drive_partial = os.path.join(settings.BASE_DIR, "frontend", "templates", "partials", "drive_toolbar.html")
+        self.assertTrue(os.path.exists(arena_partial))
+        self.assertTrue(os.path.exists(drive_partial))
+
+        resp_arena = self.client.get("/arena")
+        self.assertEqual(resp_arena.status_code, 200)
+        html_arena = resp_arena.data.decode()
+        self.assertIn("typeAddSnippetBtn", html_arena)
+        self.assertIn("typingAdminModal", html_arena)
+
+        resp_drive = self.client.get("/drive")
+        self.assertEqual(resp_drive.status_code, 200)
+        html_drive = resp_drive.data.decode()
+        self.assertIn("driveBreadcrumbs", html_drive)
+        self.assertIn("previewModal", html_drive)
+
+    def test_gzip_compression_and_gunicorn_config(self):
+        """Verify gzip compression on HTTP responses and Gunicorn preload/max_requests config."""
+        resp = self.client.get("/api/v1/typing", headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(resp.headers.get("Content-Encoding"), "gzip")
+        decompressed = gzip.decompress(resp.data).decode("utf-8")
+        self.assertIn('"snippets"', decompressed)
+
+        gunicorn_path = os.path.join(settings.BASE_DIR, "gunicorn.conf.py")
+        with open(gunicorn_path, "r", encoding="utf-8") as f:
+            g_conf = f.read()
+        self.assertIn("preload_app = True", g_conf)
+        self.assertIn("max_requests = 1000", g_conf)
+
+    def test_nav_theming_drive_columns_and_dashboard_header(self):
+        """Verify nav color coding, Drive list column sizing, and dashboard header quote/time layout."""
+        # 1. Nav color classes rendered in HTML
+        resp = self.client.get("/")
+        self.assertEqual(resp.status_code, 200)
+        html = resp.data.decode()
+        self.assertIn("od-nav__link--dash", html)
+        self.assertIn("od-nav__link--profile", html)
+        self.assertIn("od-nav__link--arena", html)
+        self.assertIn("od-nav__link--drive", html)
+        self.assertIn("od-nav__icon", html)
+        self.assertIn("od-nav__label", html)
+
+        # 2. Nav color CSS definitions in components.css (alias: 01b_components.css)
+        css_components_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "components.css")
+        if not os.path.exists(css_components_path):
+            css_components_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "01b_components.css")
+        with open(css_components_path, "r", encoding="utf-8") as f:
+            css_comp = f.read()
+        self.assertIn(".od-nav__link--dash.active", css_comp)
+        self.assertIn("border-bottom-color: var(--ok);", css_comp)
+        self.assertIn(".od-nav__link--profile.active", css_comp)
+        self.assertIn("#3b82f6", css_comp)
+        self.assertIn(".od-nav__link--arena.active", css_comp)
+        self.assertIn("#ef4444", css_comp)
+        self.assertIn(".od-nav__link--drive.active", css_comp)
+        self.assertIn("#eab308", css_comp)
+        self.assertIn(".od-nav__icon", css_comp)
+        self.assertIn(".od-nav__label", css_comp)
+        self.assertIn(".od-nav__link:hover .od-nav__label", css_comp)
+        self.assertIn(".od-nav__link.active .od-nav__label", css_comp)
+
+        # 3. Drive list CSS columns in vault.css (alias: 04_drive.css)
+        css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "vault.css")
+        if not os.path.exists(css_drive_path):
+            css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "04_drive.css")
+        with open(css_drive_path, "r", encoding="utf-8") as f:
+            css_drive = f.read()
+        self.assertIn("minmax(180px, 1fr) 100px 90px 160px 80px", css_drive)
+        self.assertNotIn("24px 1fr 100px", css_drive)
+
+        # 4. Dashboard header order: date-display appears before dashboardGreeting
+        date_pos = html.find('class="date-display"')
+        greeting_pos = html.find('id="dashboardGreeting"')
+        self.assertTrue(date_pos != -1 and greeting_pos != -1)
+        self.assertLess(date_pos, greeting_pos, "date-display must precede dashboardGreeting so date/time stays anchored fixed on left")
+
+    def test_color_schema_and_navigation_shortcuts(self):
+        """Verify Arena options are red, Drive upload is transparent with yellow text, and shortcuts are configured."""
+        # 1. Arena options are red (arena.css / 03_arena.css)
+        css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "arena.css")
+        if not os.path.exists(css_arena_path):
+            css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "03_arena.css")
+        with open(css_arena_path, "r", encoding="utf-8") as f:
+            css_arena = f.read()
+        self.assertIn(".arena-header", css_arena)
+        self.assertIn("border-bottom: 1px solid #ef4444;", css_arena)
+        self.assertIn(".timer-preset-btn.active", css_arena)
+        self.assertIn(".zm-duration-btn.active", css_arena)
+        self.assertIn(".zm-start-btn", css_arena)
+        self.assertIn("background: #ef4444 !important;", css_arena)
+
+        # 2. Drive/Vault upload button has no background color and text is in yellow (vault.css / 04_drive.css)
+        css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "vault.css")
+        if not os.path.exists(css_drive_path):
+            css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "04_drive.css")
+        with open(css_drive_path, "r", encoding="utf-8") as f:
+            css_drive = f.read()
+        self.assertIn(".drive-btn-primary", css_drive)
+        self.assertIn("background: transparent !important;", css_drive)
+        self.assertIn("color: #facc15 !important;", css_drive)
+
+        # 3. Shortcuts in global-timer.js
+        js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "global-timer.js")
+        if not os.path.exists(js_timer_path):
+            js_timer_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "global_timer.js")
+        with open(js_timer_path, "r", encoding="utf-8") as f:
+            js_timer = f.read()
+        self.assertIn("toggleHelpModal", js_timer)
+        self.assertIn("window.location.href = '/'", js_timer)
+        self.assertTrue("window.location.href = '/analytics'" in js_timer or "window.location.href = '/profile'" in js_timer)
+        self.assertIn("window.location.href = '/arena'", js_timer)
+        self.assertTrue("window.location.href = '/drive'" in js_timer or "window.location.href = '/vault'" in js_timer)
+
+        # 4. Shortcuts placed in help/reference page
+        resp_ref = self.client.get("/reference")
+        html_ref = resp_ref.data.decode()
+        self.assertIn("Navigate: Dashboard", html_ref)
+        self.assertIn("Navigate: Profile", html_ref)
+        self.assertIn("Navigate: Arena", html_ref)
+        self.assertIn("Navigate: Drive", html_ref)
+        self.assertIn("Toggle Help &amp; Shortcuts Window", html_ref)
+        self.assertIn("Coder Levels &amp; XP Progression Matrix", html_ref)
+
+        # 5. Website pages keep minimal aesthetic: no clutter/mention of help window on dashboard
+        resp_dash = self.client.get("/")
+        html_dash = resp_dash.data.decode()
+        self.assertNotIn("Press ? for help", html_dash)
+        self.assertNotIn("Shortcuts:", html_dash)
+
+    def test_docked_subnav_bars_across_all_four_pages(self):
+        """Verify each of the 4 core pages features a docked primary bar with its themed bottom border."""
+        # 1. Dashboard: .kiosk-header with green line
+        resp_dash = self.client.get("/")
+        self.assertEqual(resp_dash.status_code, 200)
+        html_dash = resp_dash.data.decode()
+        self.assertIn("kiosk-header", html_dash)
+        css_dash_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "dashboard.css")
+        if not os.path.exists(css_dash_path):
+            css_dash_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "02_dashboard.css")
+        with open(css_dash_path, "r", encoding="utf-8") as f:
+            css_dash = f.read()
+        self.assertIn(".kiosk-header", css_dash)
+        self.assertIn("border-bottom: 1px solid var(--ok);", css_dash)
+
+        # 2. Profile: .profile-hero-card with blue line
+        resp_profile = self.client.get("/profile")
+        self.assertEqual(resp_profile.status_code, 200)
+        html_profile = resp_profile.data.decode()
+        self.assertIn("profile-hero-card", html_profile)
+        self.assertIn("hero-right-strip", html_profile)
+        css_prof_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "profile.css")
+        if not os.path.exists(css_prof_path):
+            css_prof_path = css_dash_path
+        with open(css_prof_path, "r", encoding="utf-8") as f:
+            css_prof = f.read()
+        self.assertIn(".profile-hero-card", css_prof)
+        self.assertIn("border-bottom: 1px solid #3b82f6", css_prof)
+
+        # 3. Arena: .arena-header with red line
+        resp_arena = self.client.get("/arena")
+        self.assertEqual(resp_arena.status_code, 200)
+        html_arena = resp_arena.data.decode()
+        self.assertIn("arena-header", html_arena)
+        css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "arena.css")
+        if not os.path.exists(css_arena_path):
+            css_arena_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "03_arena.css")
+        with open(css_arena_path, "r", encoding="utf-8") as f:
+            css_arena = f.read()
+        self.assertIn(".arena-header", css_arena)
+        self.assertIn("border-bottom: 1px solid #ef4444;", css_arena)
+
+        # 4. Drive / Vault: .drive-header-bar with yellow line
+        resp_drive = self.client.get("/drive")
+        self.assertEqual(resp_drive.status_code, 200)
+        html_drive = resp_drive.data.decode()
+        self.assertIn("drive-header-bar", html_drive)
+        css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "vault.css")
+        if not os.path.exists(css_drive_path):
+            css_drive_path = os.path.join(settings.BASE_DIR, "frontend", "static", "css", "modules", "04_drive.css")
+        with open(css_drive_path, "r", encoding="utf-8") as f:
+            css_drive = f.read()
+        self.assertIn(".drive-header-bar", css_drive)
+        self.assertIn("border-bottom: 1px solid #eab308;", css_drive)
+
+    def test_ritual_api_and_persistent_streak(self):
+        """Verify Daily Ritual server-side persistence, API lifecycle, and streak calculation."""
+        # 1. GET /api/v1/ritual returns valid status and non-negative streak
+        resp = self.client.get("/api/v1/ritual")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data["status"], "success")
+        self.assertIn("date", data)
+        self.assertIn("commitments", data)
+        self.assertIn("streak", data)
+        self.assertIsInstance(data["streak"], int)
+        self.assertGreaterEqual(data["streak"], 0)
+        self.assertTrue(data["history"].get("2026-09-27"))
+
+        # 2. Test streak calculation with isolated test dates (2099-01-01 and 2099-01-02)
+        d1 = "2099-01-01"
+        d2 = "2099-01-02"
+        try:
+            p1 = self.client.post("/api/v1/ritual", json={
+                "date": d1,
+                "math": True,
+                "prob": True,
+                "cp": True,
+                "course": True
+            })
+            self.assertEqual(p1.status_code, 200)
+            self.assertEqual(p1.get_json()["streak"], 1)
+
+            p2 = self.client.post("/api/v1/ritual", json={
+                "date": d2,
+                "math": True,
+                "prob": True,
+                "cp": True,
+                "course": True
+            })
+            self.assertEqual(p2.status_code, 200)
+            post_data = p2.get_json()
+            self.assertTrue(post_data["completed"])
+            self.assertEqual(post_data["count"], 4)
+            # Streak should now be 2 days (d1 + d2)
+            self.assertEqual(post_data["streak"], 2)
+
+            # 3. Incomplete day resets completion
+            reset_resp = self.client.post("/api/v1/ritual", json={
+                "date": d2,
+                "math": False,
+                "prob": False,
+                "cp": False,
+                "course": False
+            })
+            self.assertEqual(reset_resp.status_code, 200)
+            reset_data = reset_resp.get_json()
+            self.assertFalse(reset_data["completed"])
+            self.assertEqual(reset_data["count"], 0)
+        finally:
+            # Clean up the isolated test dates from database and JSON backup
+            with get_db_connection() as conn:
+                conn.cursor().execute("DELETE FROM ritual_history WHERE date IN (?, ?)", (d1, d2))
+                conn.commit()
+            import json
+            jpath = os.path.join(settings.DATA_DIR, "ritual_history.json")
+            if os.path.exists(jpath):
+                try:
+                    with open(jpath, "r", encoding="utf-8") as f:
+                        jdata = json.load(f)
+                    jdata.pop(d1, None)
+                    jdata.pop(d2, None)
+                    with open(jpath, "w", encoding="utf-8") as f:
+                        json.dump(jdata, f, indent=2)
+                except Exception:
+                    pass
+
+    def test_completed_deadlines_120_day_retention(self):
+        """Verify that completed events stay in the completed list for 120 days and filter out after."""
+        from datetime import datetime, timedelta
+        from backend.services.db import db_load_deadlines, db_save_deadlines, db_toggle_deadline, is_deadline_within_retention
+        from backend.services.config import load_deadlines
+
+        now = datetime.now(settings.IST)
+
+        # 1. Retention helper logic verification
+        recent_iso = (now - timedelta(days=20)).isoformat()
+        old_iso = (now - timedelta(days=125)).isoformat()
+        self.assertTrue(is_deadline_within_retention(recent_iso, None, retention_days=120))
+        self.assertFalse(is_deadline_within_retention(old_iso, None, retention_days=120))
+
+        # 2. Add test events: active, recent completed, and expired completed (>120d)
+        orig_deadlines = db_load_deadlines(max_completed_age_days=None)
+        test_items = [
+            {"id": "dl-ret-active", "title": "Active Event", "course": "CSC-201", "due_date": (now + timedelta(days=3)).isoformat(), "completed": False, "completed_at": None},
+            {"id": "dl-ret-recent", "title": "Recent Event", "course": "CSC-201", "due_date": (now - timedelta(days=30)).isoformat(), "completed": True, "completed_at": (now - timedelta(days=30)).isoformat()},
+            {"id": "dl-ret-expired", "title": "Expired Event", "course": "CSC-201", "due_date": (now - timedelta(days=130)).isoformat(), "completed": True, "completed_at": (now - timedelta(days=130)).isoformat()},
+        ]
+        db_save_deadlines(test_items)
+
+        try:
+            # 3. Default load filters out expired (>120 days)
+            loaded_default = load_deadlines(max_completed_age_days=120)
+            loaded_ids = [d["id"] for d in loaded_default]
+            self.assertIn("dl-ret-active", loaded_ids)
+            self.assertIn("dl-ret-recent", loaded_ids)
+            self.assertNotIn("dl-ret-expired", loaded_ids)
+
+            # 4. API GET /api/deadlines respects 120-day default
+            api_resp = self.client.get("/api/deadlines")
+            self.assertEqual(api_resp.status_code, 200)
+            api_ids = [d["id"] for d in api_resp.get_json()]
+            self.assertIn("dl-ret-active", api_ids)
+            self.assertIn("dl-ret-recent", api_ids)
+            self.assertNotIn("dl-ret-expired", api_ids)
+
+            # 5. API GET /api/deadlines?all=true returns all including expired
+            api_all_resp = self.client.get("/api/deadlines?all=true")
+            self.assertEqual(api_all_resp.status_code, 200)
+            api_all_ids = [d["id"] for d in api_all_resp.get_json()]
+            self.assertIn("dl-ret-expired", api_all_ids)
+
+            # 6. Toggling an active event sets completed_at to now
+            toggled = db_toggle_deadline("dl-ret-active")
+            self.assertIsNotNone(toggled)
+            self.assertTrue(toggled["completed"])
+            self.assertIsNotNone(toggled["completed_at"])
+            # Toggling back clears completed_at
+            untoggled = db_toggle_deadline("dl-ret-active")
+            self.assertFalse(untoggled["completed"])
+            self.assertIsNone(untoggled["completed_at"])
+        finally:
+            # Restore original deadlines
+            db_save_deadlines(orig_deadlines)
+
+
+if __name__ == "__main__":
+    unittest.main()

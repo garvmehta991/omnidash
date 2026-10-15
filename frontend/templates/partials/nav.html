@@ -1,0 +1,73 @@
+<!-- Single-Row Instrument-Panel Header -->
+<header class="od-nav">
+  <div class="od-nav__left">
+    <a href="/" class="od-nav__brand" title="OmniDash" aria-label="OmniDash Dashboard Home">
+      <span class="od-nav__brand-box">OMNIDASH</span>
+    </a>
+    <nav class="od-nav__menu">
+      {% set path = request.path %}
+      {% set is_dash = (active_nav == 'dashboard') or (not active_nav and (path == '/' or path == '')) %}
+      {% set is_profile = (active_nav == 'profile') or (not active_nav and (path.startswith('/profile') or path.startswith('/analytics'))) %}
+      {% set is_arena = (active_nav == 'arena') or (not active_nav and (path.startswith('/arena') or path.startswith('/puzzles') or path.startswith('/quant'))) %}
+      {% set is_drive = (active_nav == 'drive') or (active_nav == 'vault') or (not active_nav and (path.startswith('/drive') or path.startswith('/storage') or path.startswith('/docs') or path.startswith('/vault'))) %}
+
+      <a href="/" class="od-nav__link od-nav__link--dash {% if is_dash %}active{% endif %}" {% if is_dash %}aria-current="page"{% endif %} title="Dashboard (Alt+1)">
+        <svg class="od-nav__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+          <rect x="14" y="14" width="7" height="7" rx="1"></rect>
+          <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+        </svg>
+        <span class="od-nav__label">dashboard</span>
+      </a>
+      <a href="/profile" class="od-nav__link od-nav__link--profile {% if is_profile %}active{% endif %}" {% if is_profile %}aria-current="page"{% endif %} title="Profile (Alt+2)">
+        <svg class="od-nav__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span class="od-nav__label">profile</span>
+      </a>
+      <a href="/arena" class="od-nav__link od-nav__link--arena {% if is_arena %}active{% endif %}" {% if is_arena %}aria-current="page"{% endif %} title="Arena (Alt+3)">
+        <svg class="od-nav__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"></polyline>
+          <line x1="13" y1="19" x2="19" y2="13"></line>
+          <line x1="16" y1="16" x2="20" y2="20"></line>
+          <line x1="19" y1="21" x2="21" y2="19"></line>
+          <polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"></polyline>
+          <line x1="5" y1="14" x2="9" y2="18"></line>
+          <line x1="7" y1="17" x2="4" y2="20"></line>
+          <line x1="3" y1="19" x2="5" y2="21"></line>
+        </svg>
+        <span class="od-nav__label">arena</span>
+      </a>
+      <a href="/drive" class="od-nav__link od-nav__link--drive {% if is_drive %}active{% endif %}" {% if is_drive %}aria-current="page"{% endif %} title="Vault (Alt+4)">
+        <svg class="od-nav__icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <span class="od-nav__label">vault</span>
+      </a>
+    </nav>
+  </div>
+  <div class="od-nav__stats">
+    <!-- Active Global Focus Timer (Top Bar Telemetry) -->
+    <div class="od-nav__timer" id="navGlobalTimer" style="display: none;" title="Focus Timer">
+      <span class="nav-timer-dot" id="navTimerDot"></span>
+      <a href="/arena" class="nav-timer-digits" id="navTimerDisplay" title="View Focus Timer in Arena">00:00</a>
+      <div class="nav-timer-controls">
+        <button type="button" class="nav-timer-btn" id="navTimerToggleBtn" title="Pause / Resume (Alt+P)" aria-label="Pause or Resume Timer">⏸</button>
+        <button type="button" class="nav-timer-btn nav-timer-stop-btn" id="navTimerStopBtn" title="End Session (Alt+S)" aria-label="End Timer Session">✕</button>
+      </div>
+    </div>
+    <span class="od-nav__stat-sep nav-timer-sep" id="navTimerSep" style="display: none;">·</span>
+
+    <button type="button" class="od-nav__ritual-btn" id="navRitualBtn" onclick="toggleDailyRitualTray()" title="Ritual (r)" aria-label="Toggle Daily Ritual Checklist">
+      <span class="nav-ritual-count" id="navRitualCount">{{ ritual_status.count|default(0) }}/4</span>
+    </button>
+    <span class="od-nav__stat-sep">·</span>
+    <span>up: <strong id="navVitalUptime">{{ vitals.uptime if vitals else '9h 45m' }}</strong></span>
+    <span id="reloadTimer" style="display:none">5:00</span>
+  </div>
+</header>
+
+<!-- Global Ritual Tray accessible from any page -->
+{% include "partials/ritual_tray.html" %}

@@ -1,0 +1,141 @@
+"""
+OmniDash Services Package
+Modular, decoupled, and thoroughly tested service layer for Kiosk Dashboard.
+"""
+
+from .vitals import get_system_vitals
+from .vault import (
+    ALLOWED_VAULT_EXTENSIONS,
+    get_safe_vault_path,
+    format_bytes,
+    build_vault_tree,
+    create_vault_folder,
+    save_vault_upload,
+    rename_vault_item,
+    delete_vault_item,
+    batch_delete_vault_items,
+    move_vault_items,
+)
+from .timer import (
+    load_timer_sessions,
+    save_timer_sessions,
+    add_timer_session,
+    delete_timer_session,
+    clear_all_timer_sessions,
+)
+from .puzzles import (
+    load_quant_puzzles,
+    save_quant_puzzles,
+    get_daily_puzzle,
+    get_random_puzzle,
+    get_puzzles_payload,
+)
+from .config import (
+
+
+    load_config,
+    save_config,
+    load_courses,
+    save_courses,
+    load_deadlines,
+    save_deadlines,
+    toggle_deadline,
+    delete_deadline,
+)
+from .codeforces import (
+
+
+    load_cf_cache,
+    save_cf_cache,
+    get_cf_stats,
+    fetch_cf_user_stats,
+    load_leetcode_cache,
+    fetch_leetcode_stats,
+    load_github_cache,
+    fetch_github_stats,
+    start_cf_watcher,
+    cf_lock,
+    cf_cache,
+)
+from .contests import (
+    format_duration,
+    refresh_contests,
+    get_contest_data,
+    start_contest_watcher,
+    contest_lock,
+    contest_cache,
+)
+from .typing import (
+    load_typing_snippets,
+    add_typing_snippet,
+    verify_typing_admin_password,
+    load_typing_stats,
+    save_typing_stats,
+)
+from .db import (
+    db_get_ritual_status,
+    db_save_ritual_status,
+    db_get_ritual_history,
+    db_calculate_ritual_streak,
+    is_deadline_within_retention,
+)
+
+__all__ = [
+    "is_deadline_within_retention",
+    "get_system_vitals",
+    "ALLOWED_VAULT_EXTENSIONS",
+    "get_safe_vault_path",
+    "format_bytes",
+    "build_vault_tree",
+    "create_vault_folder",
+    "save_vault_upload",
+    "rename_vault_item",
+    "delete_vault_item",
+    "batch_delete_vault_items",
+    "move_vault_items",
+    "load_timer_sessions",
+    "save_timer_sessions",
+    "add_timer_session",
+    "delete_timer_session",
+    "clear_all_timer_sessions",
+    "load_quant_puzzles",
+    "save_quant_puzzles",
+    "get_daily_puzzle",
+    "get_random_puzzle",
+    "get_puzzles_payload",
+    "load_config",
+    "save_config",
+    "load_courses",
+    "save_courses",
+    "load_deadlines",
+    "save_deadlines",
+    "toggle_deadline",
+    "delete_deadline",
+    "load_cf_cache",
+    "save_cf_cache",
+    "get_cf_stats",
+    "fetch_cf_user_stats",
+    "load_leetcode_cache",
+    "fetch_leetcode_stats",
+    "load_github_cache",
+    "fetch_github_stats",
+    "start_cf_watcher",
+    "cf_lock",
+    "cf_cache",
+    "format_duration",
+    "refresh_contests",
+    "get_contest_data",
+    "start_contest_watcher",
+    "contest_lock",
+    "contest_cache",
+    "load_typing_snippets",
+    "add_typing_snippet",
+    "verify_typing_admin_password",
+    "load_typing_stats",
+    "save_typing_stats",
+    "db_get_ritual_status",
+    "db_save_ritual_status",
+    "db_get_ritual_history",
+    "db_calculate_ritual_streak",
+]
+

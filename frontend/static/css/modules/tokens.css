@@ -1,0 +1,158 @@
+/* ==========================================================================
+   OMNIDASH — DESIGN SYSTEM TOKENS
+   Mission-control terminal instrument panel design system (Option A).
+   JetBrains Mono tabular numerics, warm near-black canvas, dense kiosk layout.
+   Sharp 3px corners, zero drop shadows, single interaction accent.
+   Color is semantic and never decorative. Single source of truth.
+   ========================================================================== */
+
+:root {
+  /* ---- Core Surface & Line Tokens ---- */
+  --bg:         #0a0c0a;   /* page background */
+  --surface:    #0a0c0a;   /* panel background — embedded seamlessly in bg */
+  --surface-2:  #111511;   /* subtle hover/dropdown surface */
+  --line:       #2b302b;   /* all borders/dividers */
+  --line-hi:    #3d443d;   /* emphasized borders, active panel */
+
+  /* ---- Typography Colors ---- */
+  --text:       #e2ded4;   /* primary text — warm off-white, never pure #fff */
+  --text-dim:   #9ca49b;   /* secondary/label text — 7.66:1 against #0a0c0a (WCAG AAA) */
+  --text-faint: #788077;   /* tertiary/caption text — 4.82:1 against #0a0c0a (WCAG AA >=4.5:1 body, >=3:1 large) */
+
+  /* ---- Semantic Signal Colors (Strict: status only, never decorative or chrome) ---- */
+  --amber:      #e69528;   /* warning / medium / in-progress — confident semantic signal */
+  --red:        #e64a38;   /* error / hard / delete — confident semantic signal */
+  --blue:       #5c8ba0;   /* info / links / active state — semantic only */
+  --ok:         #3fb950;   /* success / easy / done — clean verified state */
+
+  /* ---- Severe / Alarming Urgency Signals (<24h, zero solved hard, critical) ---- */
+  --red-alarm:   #ff3b30;  /* alarming saturated red: urgent <24h, hard 0 solved, overdue */
+  --amber-alarm: #ff9800;  /* alarming saturated amber-orange: deadline <24h, starts soon */
+
+  /* ---- Section Identity Tokens (Wayfinding Chrome Only) ----
+     Documented Rule: Section hues = chrome only; --ok/--amber/--red/--blue = status only. Never mix.
+     All four tuned in OKLCH for equal perceived lightness (L=0.72) and similar chroma (C=0.14) against canvas --bg (#0a0c0a).
+  */
+  --section-dashboard: oklch(0.72 0.14 145); /* #67bb6b - Wayfinding Green */
+  --section-profile:   oklch(0.72 0.14 250); /* #59aaf8 - Wayfinding Blue */
+  --section-arena:     oklch(0.72 0.14 25);  /* #f07f77 - Wayfinding Red */
+  --section-vault:     oklch(0.72 0.14 85);  /* #cd9c1f - Wayfinding Gold/Amber */
+  --section-mix:       color-mix(in srgb, var(--section-color, var(--section-dashboard)) 12%, transparent);
+
+  /* ---- Single Primary Action Accent Token (Muted Terminal Green) ---- */
+  --accent-action:       #2ea043; /* muted engineering green */
+  --accent-action-hover: #3fb950;
+  --accent-action-fg:    #0a0c0a; /* dark contrast text */
+
+  /* ---- Typefaces (JetBrains Mono tabular everywhere) ---- */
+  --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-sans:    'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-digital: 'Share Tech Mono', 'JetBrains Mono', monospace;
+
+  /* ---- Strict Typography Scale & Visual Weight Tiers (Comfortable 30cm Readability) ---- */
+  --text-tier1:   52px;    /* TIER 1 focal element: 48-64px, full brightness --text, tabular-nums */
+  --text-tier2:   24px;    /* TIER 2 bulk stats: 22-26px */
+  --text-tier3:   12px;    /* TIER 3 labels/metadata: 12-13px */
+
+  --text-2xs:     12px;
+  --text-label:   12px;    /* labels, metadata, captions */
+  --text-xs:      12px;
+  --text-sm:      13px;    /* secondary items, sub-meta */
+  --text-base:    14px;    /* default body, table rows, links */
+  --text-md:      16px;    /* panel titles, section headers */
+  --text-lg:      24px;    /* stats, key readouts (Tier 2) */
+  --text-xl:      52px;    /* hero display numbers (Tier 1) */
+  --text-2xl:     52px;
+  --text-display: 52px;
+
+  --tracking-label: 0.04em; /* labels: weight 500, letter-spacing 0.04em */
+
+  /* ---- Spacing Scale ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 28px;
+  --space-7: 40px;
+
+  /* ---- Sharp 3px Corners & Zero Drop Shadows ---- */
+  --radius:         3px;
+  --radius-tag:     3px;
+  --radius-control: 3px;
+  --radius-panel:   3px;
+  --elevate-panel:  none;
+  --elevate-live:   none;
+
+  --transition-fast: 80ms ease;
+  --transition-base: 120ms ease;
+
+  /* ---- Focus Ring Token ---- */
+  --focus-ring: var(--accent-action); /* Accessible focus ring color (#2ea043) */
+
+  /* ---- Flame / Streak Accent Token ---- */
+  --streak: #f97316; /* Energetic flame orange for streaks */
+
+  /* ---- Overlay Backdrop & Elevation Shadows ---- */
+  --overlay-bg: rgba(10, 12, 10, 0.88);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.72);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.7);
+
+  /* ---- Section Fallbacks & Layout Gaps ---- */
+  --section-color: var(--section-dashboard);
+  --page-section-gap: var(--space-4);
+}
+
+/* ---- Smooth Scrolling & Sleek 5px Terminal Scrollbars ---- */
+html {
+  scroll-behavior: smooth;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-hi);
+  border-radius: var(--radius, 3px);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) var(--bg);
+}
+
+/* ---- Tabular Numbers for Monospace Clocks & Metrics (Zero Jitter) ---- */
+.digital-clock,
+.timer-display,
+.countdown-digits-wrap,
+.od-readout--hero,
+.digit-num,
+.od-stat__value {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Accessibility: Reduced Motion Support ---- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

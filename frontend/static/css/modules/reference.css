@@ -1,0 +1,167 @@
+/* ==========================================================================
+   OmniDash — Reference & Documentation Module (06_reference.css)
+   ========================================================================== */
+
+.reference-page-body {
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+.reference-container {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6) var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.reference-header {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.reference-header-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.reference-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: var(--tracking-label);
+  color: var(--text);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.reference-meta {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+}
+
+/* Quick Jump Anchor Strip */
+.ref-jump-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 40px;
+  background: var(--bg);
+  z-index: 10;
+}
+
+.ref-jump-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-transform: uppercase;
+  margin-right: var(--space-1);
+}
+
+.ref-jump-btn {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  background: transparent;
+  text-decoration: none;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.ref-jump-btn:hover {
+  color: var(--accent-action);
+  border-color: var(--line);
+}
+
+/* Sections */
+.ref-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-4);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-5);
+  scroll-margin-top: 90px;
+}
+
+.ref-section:last-child {
+  border-bottom: none;
+}
+
+.ref-section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: var(--space-2);
+}
+
+.ref-section-title {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  letter-spacing: var(--tracking-label);
+  color: var(--text);
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.ref-section-tag {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+  text-transform: uppercase;
+}
+
+.ref-section-desc {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  line-height: 1.5;
+  margin-top: -4px;
+}
+
+.ref-back-link {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-decoration: none;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.ref-back-link:hover {
+  color: var(--text);
+  border-color: var(--line-hi);
+}
+
+/* Drive & Arena Reference corner link adjustments */
+.arena-ref-link,
+.drive-ref-link {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.arena-ref-link:hover,
+.drive-ref-link:hover {
+  color: var(--accent-action);
+  border-color: var(--line-hi);
+}

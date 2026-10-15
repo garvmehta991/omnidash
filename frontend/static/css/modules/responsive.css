@@ -1,0 +1,881 @@
+/* ==========================================================================
+   Mobile Responsive Breakpoints (Mobile <= 768px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  .kiosk-header {
+    padding: 8px 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .header-left, .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .digital-clock {
+    font-size: 1.6rem;
+  }
+
+  .mobile-section-nav {
+    display: flex;
+  }
+
+  .dashboard-container {
+    grid-template-columns: 1fr;
+    padding: 10px;
+    gap: 12px;
+  }
+
+  .panel-card.mobile-hidden, .side-widget.mobile-hidden, .od-panel.mobile-hidden {
+    display: none;
+  }
+
+  .mobile-day-selector {
+    display: flex;
+    width: 100%;
+    margin-top: 4px;
+    padding: 8px 12px 4px 12px;
+  }
+
+  .timetable-day-feed {
+    display: flex;
+  }
+
+  .timetable-scroll-wrap.mobile-table-hidden {
+    display: none;
+  }
+
+  .contests-scroll-container, .deadlines-list-container {
+    max-height: none;
+  }
+}
+
+/* ==========================================================================
+   Comprehensive Mobile & Tablet Responsiveness (Global <= 768px & <= 480px)
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* Global Navbar Mobile Optimizations */
+  .global-top-navbar {
+    padding: 0 10px;
+    height: 48px;
+    gap: 8px;
+  }
+
+  .global-nav-left {
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .global-brand-title {
+    display: none;
+  }
+
+  .global-nav-menu {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .global-nav-menu::-webkit-scrollbar {
+    display: none;
+  }
+
+  .global-nav-item {
+    padding: 5px 9px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
+  .global-nav-right .global-back-btn {
+    padding: 4px 8px;
+    font-size: 0.72rem;
+    white-space: nowrap;
+  }
+
+  /* Kiosk Dashboard Page Mobile Responsiveness */
+  .kiosk-body {
+    height: auto;
+    min-height: 100vh;
+    overflow-y: auto;
+  }
+
+  .kiosk-header {
+    padding: 8px 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .header-left, .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .header-clock-section {
+    gap: 8px;
+  }
+
+  .digital-clock {
+    font-size: 1.4rem;
+  }
+
+  .dashboard-container {
+    grid-template-columns: 1fr;
+    padding: 8px 10px;
+    gap: 12px;
+    height: auto;
+    overflow: visible;
+  }
+
+  /* --------------------------------------------------------------------------
+     Hero Readout Scaling (Single largest text element per page: timer / rating)
+     Clamps down below 768px to prevent overflow on mobile & kiosk-narrow displays
+     -------------------------------------------------------------------------- */
+  .od-readout--hero,
+  .od-tier1,
+  .timer-display,
+  .zm-equation-text,
+  .puzzle-index-label,
+  #vaultStatTotalFiles,
+  .cd-num {
+    font-size: clamp(2rem, 6vw, 2.8rem);
+    line-height: 1.1;
+  }
+
+  /* Countdown Monument Container & Digits */
+  .countdown-digits-wrap {
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-2);
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .digit-box {
+    min-width: 58px;
+    padding: var(--space-2) var(--space-1);
+    box-sizing: border-box;
+  }
+
+  .digit-colon {
+    font-size: var(--text-lg);
+  }
+
+  .digit-label {
+    font-size: 0.65rem;
+  }
+
+  .cd-digits-group {
+    justify-content: center;
+  }
+
+  /* War Room 2-Col Grid collapse to 1-Col */
+  .war-room-inner.war-room-2col,
+  .war-room-hero {
+    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-4);
+  }
+
+  .war-room-info {
+    max-width: 100%;
+  }
+
+  .intern-war-room-panel {
+    max-width: 100%;
+    margin: var(--space-3) 0 var(--space-4) 0;
+  }
+
+  /* CP Gamification Bar (inline inside kiosk-header) */
+  .cp-gamification-bar {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    padding: 0;
+  }
+
+  .gamer-left {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .gamer-right {
+    justify-content: flex-end;
+  }
+
+  /* Daily Ritual & Commitments */
+  .daily-quant-ritual-card,
+  .daily-ritual-card {
+    padding: 12px;
+  }
+
+  .ritual-items-grid,
+  .commitments-list {
+    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .commitment-item,
+  .ritual-item {
+    padding: var(--space-2) var(--space-3);
+  }
+
+  /* Shared Component System: od-panel */
+  .od-panel {
+    padding: var(--space-4);
+  }
+
+  .od-panel--quiet {
+    padding: var(--space-3);
+  }
+
+  /* Shared Component System: od-stat */
+  .od-stat__value {
+    font-size: var(--text-xl);
+  }
+
+  .od-stat__label {
+    font-size: 0.68rem;
+  }
+
+  /* Shared Component System: od-tabs */
+  .od-tabs {
+    display: flex;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    flex-wrap: nowrap;
+    max-width: 100%;
+  }
+
+  .od-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .od-tab {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Shared Component System: od-meta */
+  .od-meta {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .od-meta > span + span {
+    padding-left: var(--space-2);
+  }
+
+  /* Shared Component System: od-btn */
+  .od-btn {
+    min-height: 36px;
+    box-sizing: border-box;
+  }
+
+  /* Shared Component System: od-tag */
+  .od-tag {
+    max-width: 100%;
+  }
+
+  /* Weekly Consistency continuous strip */
+  .weekly-grid-7col .week-day-box {
+    padding: var(--space-2) 2px;
+    text-align: center;
+  }
+
+  .weekly-grid-7col .week-day-name {
+    font-size: var(--text-xs);
+  }
+
+  .weekly-grid-7col .week-day-date {
+    font-size: 0.65rem;
+  }
+
+  /* Profile / Analytics Mobile Responsiveness */
+  .profile-grid-2col {
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+  }
+
+  .hero-stats-row {
+    gap: var(--space-3) var(--space-5);
+  }
+
+  .modal-card.modal-dialog {
+    width: calc(100% - 24px);
+    padding: var(--space-4);
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+
+  .modal-row-2col {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+
+  /* Arena Mobile Responsiveness */
+  .arena-vol-widget .arena-vol-slider-wrap {
+    max-width: 90px;
+    opacity: 1;
+  }
+
+
+  /* Drive Page Mobile Responsiveness */
+  .drive-container {
+    padding: var(--space-4) var(--space-3) var(--space-6);
+  }
+}
+
+/* ==========================================================================
+   Narrow Mobile Viewports (<= 480px)
+   ========================================================================== */
+@media (max-width: 480px) {
+  /* Hero Readout Text Scaling for narrow mobile */
+  .od-readout--hero,
+  .cd-num {
+    font-size: clamp(1.2rem, 5vw, 1.55rem);
+    line-height: 1.1;
+  }
+
+  .countdown-digits-wrap {
+    gap: 4px;
+    padding: var(--space-2) 6px;
+  }
+
+  .digit-box {
+    min-width: 46px;
+    padding: 6px 4px;
+  }
+
+  .digit-colon {
+    font-size: var(--text-sm);
+  }
+
+  .digit-label {
+    font-size: 0.58rem;
+  }
+
+  .od-panel {
+    padding: var(--space-3);
+  }
+
+  .od-stat__value {
+    font-size: var(--text-lg);
+  }
+
+  .od-meta {
+    font-size: var(--text-2xs);
+    gap: var(--space-1) var(--space-2);
+  }
+
+  .od-meta > span + span {
+    padding-left: var(--space-1);
+  }
+
+  .weekly-grid-7col {
+    gap: 0;
+  }
+
+  .weekly-grid-7col .week-day-box {
+    padding: 4px 1px;
+  }
+
+  .weekly-grid-7col .week-day-name {
+    font-size: 0.68rem;
+  }
+
+  .weekly-grid-7col .week-day-date {
+    font-size: 0.6rem;
+  }
+
+  .platform-chips-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .kiosk-header {
+    padding: 6px 10px;
+  }
+
+  .digital-clock {
+    font-size: 1.25rem;
+  }
+}
+/* ==========================================================================
+   COMPREHENSIVE MOBILE & TABLET RESPONSIVE SUITE (OMNIDASH)
+   ========================================================================== */
+
+/* Universal Mobile Bottom Navigation Dock (Desktop Hidden) */
+@media (min-width: 769px) {
+  .global-mobile-dock {
+    display: none;
+  }
+}
+
+.list-mobile-meta {
+  display: none;
+}
+
+.list-name-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Base Body Protection */
+html, body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+@media (max-width: 768px) {
+  /* Safe Area & Bottom Dock Compensation */
+  body {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* Global Mobile Bottom Navigation Dock */
+  .global-mobile-dock {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 58px;
+    background: var(--surface-2);
+    border-top: 1px solid var(--line);
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    box-shadow: var(--shadow-dropdown);
+  }
+
+  .dock-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    color: var(--text-dim);
+    text-decoration: none;
+    padding: 6px 0;
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: color var(--transition-fast);
+    position: relative;
+  }
+
+  .dock-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform var(--transition-fast), color var(--transition-fast);
+  }
+
+  .dock-item:hover, .dock-item.active {
+    color: var(--text);
+  }
+
+  .dock-item.active .dock-icon {
+    transform: translateY(-2px);
+  }
+
+  .dock-item.active::after {
+    content: '';
+    position: absolute;
+    bottom: 3px;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--text);
+  }
+
+  /* Color-coded active states for mobile dock */
+  .dock-item--dashboard.active { color: var(--section-dashboard); }
+  .dock-item--dashboard.active .dock-icon { color: var(--section-dashboard); }
+  .dock-item--dashboard.active::after { background: var(--section-dashboard); }
+
+  .dock-item--profile.active { color: var(--section-profile); }
+  .dock-item--profile.active .dock-icon { color: var(--section-profile); }
+  .dock-item--profile.active::after { background: var(--section-profile); }
+
+  .dock-item--arena.active { color: var(--section-arena); }
+  .dock-item--arena.active .dock-icon { color: var(--section-arena); }
+  .dock-item--arena.active::after { background: var(--section-arena); }
+
+  .dock-item--drive.active { color: var(--section-vault); }
+  .dock-item--drive.active .dock-icon { color: var(--section-vault); }
+  .dock-item--drive.active::after { background: var(--section-vault); }
+
+
+  /* Global Top Navbar Streamlining */
+  .global-top-navbar {
+    padding: 0 14px;
+    height: 48px;
+    gap: 10px;
+  }
+
+  .global-brand-title {
+    display: inline-block;
+    font-size: 0.88rem;
+  }
+
+  .global-nav-menu {
+    display: none; /* Replaced by modern bottom dock on phones/tablets */
+  }
+
+  /* Modern Drive & Storage Mobile Responsive Styles */
+  /* Arena Mobile Responsive Enhancements */
+  /* Systems Architecture Mobile Responsive Enhancements */
+}
+
+/* ==========================================================================
+   Widescreen & 1080p Kiosk Display Scaling Suite (min-width: 1440px & 1680px)
+   Covers standard 1920x1080 displays naturally at 100% zoom with commanding presence
+   ========================================================================== */
+@media (min-width: 1440px) {
+  /* Sub-Nav Bars Across All 4 Pages (Uniform Sizing) */
+  .kiosk-header,
+  .profile-hero-card,
+  .arena-header,
+  .drive-header-bar {
+    padding: 10px 24px;
+    min-height: 48px;
+    gap: 20px;
+    box-sizing: border-box;
+  }
+
+  .kiosk-header .digital-clock {
+    font-size: 1.15rem;
+    letter-spacing: -0.02em;
+  }
+
+  .dashboard-greeting {
+    font-size: 0.82rem;
+  }
+
+  .date-day {
+    font-size: 0.98rem;
+  }
+
+  .date-full {
+    font-size: 0.82rem;
+  }
+
+  .live-indicator-badge {
+    padding: 6px 16px;
+    font-size: 0.84rem;
+  }
+
+  .server-vitals-ticker,
+  #vitalsTicker.od-meta {
+    font-size: 0.84rem;
+    gap: 12px;
+  }
+
+  /* CP Gamification Bar (inline inside kiosk-header) */
+  .cp-gamification-bar {
+    padding: 0;
+    font-size: 0.84rem;
+    gap: 10px;
+  }
+
+  .cf-user-badge {
+    padding: 2px 6px;
+    font-size: 0.84rem;
+  }
+
+  .gamer-streak-pill,
+  .gamer-daily-pill {
+    padding: 2px 6px;
+    font-size: 0.82rem;
+  }
+
+  .gamer-level-group {
+    padding: 2px 6px;
+    font-size: 0.82rem;
+    gap: 8px;
+  }
+
+  .xp-bar-track {
+    width: 64px;
+    height: 4px;
+  }
+
+  /* Intern War Room: Countdown Monument */
+  .intern-war-room-panel {
+    margin: 28px auto var(--page-section-gap) auto;
+  }
+
+  .war-room-inner.war-room-2col {
+    padding: 28px 32px;
+    gap: 40px;
+  }
+
+  .countdown-digits-large,
+  .countdown-digits-wrap {
+    gap: 14px;
+    padding: 20px 24px;
+  }
+
+  .digit-box-large,
+  .digit-box {
+    min-width: 116px;
+    padding: 20px 26px;
+  }
+
+  .digit-num-large,
+  .digit-num {
+    font-size: 3.2rem;
+  }
+
+  .digit-colon-large,
+  .digit-colon {
+    font-size: 2.2rem;
+    margin: 0 4px;
+  }
+
+  .digit-label-large,
+  .digit-label {
+    font-size: 0.7rem;
+    margin-top: 10px;
+  }
+
+  /* Intern War Room: Daily Quant Execution Ritual */
+  .commitments-title {
+    font-size: 1.05rem;
+  }
+
+  .commitments-counter-pill,
+  .commitments-counter-tag {
+    padding: 4px 10px;
+    font-size: 0.78rem;
+  }
+
+  .commitments-list,
+  .ritual-list {
+    gap: 10px;
+  }
+
+  .commitment-item {
+    padding: 12px 16px;
+    gap: 14px;
+    min-height: 48px;
+  }
+
+  .commitment-main {
+    font-size: 0.94rem;
+  }
+
+  .custom-check-box {
+    width: 18px;
+    height: 18px;
+  }
+
+  .commit-deep-link,
+  .commit-deep-link-btn {
+    padding: 5px 12px;
+    font-size: 0.82rem;
+  }
+
+  /* Dashboard Bento Grid */
+  .dashboard-container {
+    padding: 0 32px 64px 32px;
+    gap: 20px;
+  }
+
+  .panel-header {
+    padding: 18px 28px;
+  }
+
+  .panel-title {
+    font-size: 1.1rem;
+  }
+
+  .panel-sub {
+    font-size: 0.8rem;
+  }
+
+  /* Timetable Grid */
+  .timetable-table th {
+    padding: 12px 10px;
+    font-size: 0.92rem;
+  }
+
+  .time-slot-label {
+    padding: 10px 6px;
+  }
+
+  .time-range {
+    font-size: 0.88rem;
+  }
+
+  .tt-cell {
+    height: 64px;
+    padding: 8px 11px;
+  }
+
+  .cell-top {
+    margin-bottom: 4px;
+  }
+
+  .cell-course {
+    font-size: 1.02rem;
+  }
+
+  .cell-tag {
+    font-size: 0.7rem;
+    padding: 2px 7px;
+  }
+
+  .cell-room {
+    font-size: 0.72rem;
+    padding: 2px 6px;
+  }
+
+  .lunch-content {
+    font-size: 0.8rem;
+  }
+
+  /* Events & Contests */
+  .deadlines-list-container,
+  .deadlines-list {
+    max-height: 210px;
+  }
+
+  .deadline-item {
+    padding: 8px 12px;
+    gap: 10px;
+  }
+
+  .deadline-title {
+    font-size: 0.9rem;
+  }
+
+  .contests-scroll-container,
+  .contests-list-scroll {
+    flex: 1 1 0;
+    min-height: 180px;
+    max-height: 320px;
+  }
+
+  .contest-item {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+
+  .contest-title {
+    font-size: 0.9rem;
+  }
+}
+
+@media (min-width: 1680px) {
+  /* Ultra-sharp scaling for full 1080p desktop monitors (1920x1080) */
+  .kiosk-header,
+  .profile-hero-card,
+  .arena-header,
+  .drive-header-bar {
+    padding: 10px 32px;
+    min-height: 48px;
+    box-sizing: border-box;
+  }
+
+  .kiosk-header .digital-clock {
+    font-size: 1.25rem;
+  }
+
+  .war-room-inner.war-room-2col {
+    padding: 32px 36px;
+    gap: 48px;
+  }
+
+  .countdown-digits-large,
+  .countdown-digits-wrap {
+    gap: 16px;
+    padding: 24px 32px;
+  }
+
+  .digit-box-large,
+  .digit-box {
+    min-width: 128px;
+    padding: 22px 28px;
+  }
+
+  .digit-num-large,
+  .digit-num {
+    font-size: 3.6rem;
+  }
+
+  .digit-colon-large,
+  .digit-colon {
+    font-size: 2.5rem;
+  }
+
+  .digit-label-large,
+  .digit-label {
+    font-size: 0.74rem;
+  }
+
+  .commitment-item,
+  .ritual-item {
+    padding: 13px 18px;
+    min-height: 52px;
+  }
+
+  .commitment-main {
+    font-size: 0.98rem;
+  }
+
+  .tt-cell {
+    height: 68px;
+    padding: 9px 12px;
+  }
+
+  .cell-course {
+    font-size: 1.08rem;
+  }
+
+  .cell-tag {
+    font-size: 0.72rem;
+  }
+
+  .cell-room {
+    font-size: 0.76rem;
+  }
+
+  .timetable-table th {
+    padding: 14px 12px;
+    font-size: 0.96rem;
+  }
+
+  .time-range {
+    font-size: 0.92rem;
+  }
+
+  .deadlines-list-container,
+  .deadlines-list {
+    max-height: 225px;
+  }
+
+  .contests-scroll-container,
+  .contests-list-scroll {
+    flex: 1 1 0;
+    min-height: 190px;
+    max-height: 340px;
+  }
+}
+

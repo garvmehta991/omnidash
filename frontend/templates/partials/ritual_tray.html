@@ -1,0 +1,68 @@
+<!-- Compact Terminal HUD Tray: Ritual (Anchored Top-Right) -->
+<aside class="daily-ritual-tray" id="dailyRitualTray" role="dialog" aria-modal="false" aria-label="Daily Quant Execution Ritual">
+  <div class="ritual-tray-header">
+    <div class="ritual-tray-title-wrap">
+      <span class="ritual-tray-heading">Ritual</span>
+      <div class="ritual-tray-sub">
+        <span id="ritualTrayCounter">{{ '4/4 Locked' if ritual_status.completed else ((ritual_status.count|default(0))|string ~ '/4 Done') }}</span>
+        <span class="ritual-tray-sep">·</span>
+        <span id="ritualTrayStreak">{{ ritual_status.streak|default(1) }}d streak</span>
+      </div>
+    </div>
+    <button type="button" class="ritual-tray-close-btn" onclick="closeDailyRitualTray()" aria-label="Close Checklist (Esc)">✕</button>
+  </div>
+
+  <div class="ritual-tray-progress-wrap">
+    <div class="ritual-progress-track">
+      <div class="ritual-progress-fill" id="ritualProgressFill" style="width: 0%;"></div>
+    </div>
+  </div>
+
+  <div class="ritual-tray-body">
+    <div class="commitments-list" id="commitmentsList">
+      <!-- Mental Math -->
+      <label class="commitment-item ritual-item" id="commitItemMath">
+        <input type="checkbox" id="checkMath" class="commitment-checkbox" onchange="handleCommitmentChange('math')">
+        <span class="custom-check-box"></span>
+        <div class="commitment-text-wrap">
+          <span class="commitment-main">Mental Math</span>
+          <a href="/arena#zetamac" class="commit-deep-link od-btn od-btn--ghost" title="Launch Zetamac Arithmetic Arena">Drill</a>
+        </div>
+      </label>
+
+      <!-- Probability Puzzle -->
+      <label class="commitment-item ritual-item" id="commitItemProb">
+        <input type="checkbox" id="checkProb" class="commitment-checkbox" onchange="handleCommitmentChange('prob')">
+        <span class="custom-check-box"></span>
+        <div class="commitment-text-wrap">
+          <span class="commitment-main">Probability Puzzle</span>
+          <a href="/arena#puzzles" class="commit-deep-link od-btn od-btn--ghost" title="Solve Quant Probability Puzzles">Solve</a>
+        </div>
+      </label>
+
+      <!-- Typing -->
+      <label class="commitment-item ritual-item" id="commitItemCp">
+        <input type="checkbox" id="checkCp" class="commitment-checkbox" onchange="handleCommitmentChange('cp')">
+        <span class="custom-check-box"></span>
+        <div class="commitment-text-wrap">
+          <span class="commitment-main">Typing</span>
+          <a href="/arena#typing" class="commit-deep-link od-btn od-btn--ghost">Type</a>
+        </div>
+      </label>
+
+      <!-- Coursework -->
+      <label class="commitment-item ritual-item" id="commitItemCourse">
+        <input type="checkbox" id="checkCourse" class="commitment-checkbox" onchange="handleCommitmentChange('course')">
+            <span class="custom-check-box"></span>
+        <div class="commitment-text-wrap">
+          <span class="commitment-main">Coursework</span>
+          <button type="button" class="commit-deep-link-btn od-btn od-btn--ghost" onclick="event.stopPropagation(); if(typeof openCourseLinks==='function') openCourseLinks(); else if(typeof openModal==='function') openModal('courseLinksModal'); else window.location.href='/?links=1';">Links</button>
+        </div>
+      </label>
+    </div>
+
+    <div class="ritual-completion-banner od-tag od-tag--live" id="ritualCompletionBanner" style="display: none;">
+      <span>ALL 4 SPRINTS LOCKED • QUANT ALPHA ACTIVE</span>
+    </div>
+  </div>
+</aside>

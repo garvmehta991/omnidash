@@ -1,0 +1,78 @@
+# ==============================================================================
+# Git Ignore Configuration for OmniDash
+# ==============================================================================
+
+# Python Virtual Environments
+venv/
+.venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+
+# Byte-compiled / optimized files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Environment Variables & Secrets
+.env
+.env.local
+.env.*.local
+
+# Application Logs & Diagnostics
+*.log
+app_server.log
+test_out*.txt
+
+# Temporary & Editor Scratch Files
+scratch/
+.agents/
+.commandcode/
+
+# Runtime / Mutable State (Seed fixtures in data/seed/ are tracked)
+data/runtime/
+data/omnidash.db*
+data/*.db-shm
+data/*.db-wal
+data/*.db.tmp
+data/*_cache.json
+data/contests_cache.json
+data/config.json
+data/courses.json
+data/deadlines.json
+data/ritual_history.json
+data/timer_sessions.json
+data/typing/stats.json
+*.tmp
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Personal Vault (keep core syllabus and roadmap markdown files; ignore personal class work notes)
+user_vault/Class Work/**
+!user_vault/HFT_SYSTEMS_PROJECTS_ROADMAP.md
+!user_vault/OS_CPP_CORE_CONCEPTS_SYLLABUS.md
+!user_vault/SYSTEMS_TRACK_OVERVIEW.md
+!user_vault/.gitkeep
+
+# Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# IDE & Editor Files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.sublime-project
+*.sublime-workspace

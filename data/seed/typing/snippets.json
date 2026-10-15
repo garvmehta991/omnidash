@@ -1,0 +1,317 @@
+[
+  {
+    "id": "binpow",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Binary Exponentiation (binpow)",
+    "code": "long long binpow(long long a, long long b, long long m) {\n  a %= m;\n  long long res = 1;\n  while (b > 0) {\n    if (b & 1) res = (res * a) % m;\n    a = (a * a) % m;\n    b >>= 1;\n  }\n  return res;\n}"
+  },
+  {
+    "id": "extgcd",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Extended Euclidean Algorithm",
+    "code": "long long extgcd(long long a, long long b, long long &x, long long &y) {\n  if (b == 0) {\n    x = 1;\n    y = 0;\n    return a;\n  }\n  long long x1, y1;\n  long long d = extgcd(b, a % b, x1, y1);\n  x = y1;\n  y = x1 - y1 * (a / b);\n  return d;\n}"
+  },
+  {
+    "id": "linear_sieve",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Linear Sieve (Smallest Prime Factor)",
+    "code": "vector<int> pr;\nint lp[N + 1];\nvoid linear_sieve() {\n  for (int i = 2; i <= N; ++i) {\n    if (lp[i] == 0) { lp[i] = i; pr.push_back(i); }\n    for (int p : pr) {\n      if (p > lp[i] || i * p > N) break;\n      lp[i * p] = p;\n    }\n  }\n}"
+  },
+  {
+    "id": "miller_rabin",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Miller-Rabin Deterministic Primality Test",
+    "code": "using u64 = unsigned long long;\nusing u128 = __uint128_t;\nu64 power(u64 base, u64 exp, u64 mod) {\n  u64 res = 1;\n  base %= mod;\n  while (exp > 0) {\n    if (exp % 2 == 1) res = (u128)res * base % mod;\n    base = (u128)base * base % mod;\n    exp /= 2;\n  }\n  return res;\n}\nbool miller_rabin(u64 n) {\n  if (n < 2) return false;\n  int s = 0;\n  u64 d = n - 1;\n  while ((d & 1) == 0) { d >>= 1; s++; }\n  for (u64 a : {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37}) {\n    if (n <= a) break;\n    u64 x = power(a, d, n);\n    if (x == 1 || x == n - 1) continue;\n    bool composite = true;\n    for (int r = 1; r < s; r++) {\n      x = (u128)x * x % n;\n      if (x == n - 1) { composite = false; break; }\n    }\n    if (composite) return false;\n  }\n  return true;\n}"
+  },
+  {
+    "id": "euler_phi",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Euler's Totient Function (Phi)",
+    "code": "int phi(int n) {\n  int result = n;\n  for (int i = 2; i * i <= n; i++) {\n    if (n % i == 0) {\n      while (n % i == 0) n /= i;\n      result -= result / i;\n    }\n  }\n  if (n > 1) result -= result / n;\n  return result;\n}"
+  },
+  {
+    "id": "mod_inverse",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Modular Inverse via Extended GCD",
+    "code": "long long mod_inverse(long long a, long long m) {\n  long long x, y;\n  long long g = extgcd(a, m, x, y);\n  if (g != 1) return -1;\n  return (x % m + m) % m;\n}"
+  },
+  {
+    "id": "linear_diophantine",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Linear Diophantine Equation",
+    "code": "bool find_any_solution(long long a, long long b, long long c, long long &x0, long long &y0, long long &g) {\n  g = extgcd(abs(a), abs(b), x0, y0);\n  if (c % g != 0) return false;\n  x0 *= c / g;\n  y0 *= c / g;\n  if (a < 0) x0 = -x0;\n  if (b < 0) y0 = -y0;\n  return true;\n}"
+  },
+  {
+    "id": "crt",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Chinese Remainder Theorem",
+    "code": "struct Congruence { long long a, m; };\nlong long crt(const vector<Congruence>& congruences) {\n  long long M = 1;\n  for (const auto& c : congruences) M *= c.m;\n  long long solution = 0;\n  for (const auto& c : congruences) {\n    long long Mi = M / c.m;\n    long long inv = mod_inverse(Mi, c.m);\n    solution = (solution + c.a * Mi % M * inv) % M;\n  }\n  return (solution + M) % M;\n}"
+  },
+  {
+    "id": "discrete_log",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Discrete Logarithm (Baby-Step Giant-Step)",
+    "code": "int baby_step_giant_step(int a, int b, int m) {\n  a %= m; b %= m;\n  int k = 1, add = 0, g;\n  while ((g = std::gcd(a, m)) > 1) {\n    if (b == k) return add;\n    if (b % g != 0) return -1;\n    b /= g; m /= g; add++;\n    k = (1LL * k * (a / g)) % m;\n  }\n  int n = sqrt(m) + 1;\n  int an = 1;\n  for (int i = 0; i < n; ++i) an = (1LL * an * a) % m;\n  unordered_map<int, int> vals;\n  for (int q = 0, cur = b; q <= n; ++q) {\n    vals[cur] = q;\n    cur = (1LL * cur * a) % m;\n  }\n  for (int p = 1, cur = k; p <= n; ++p) {\n    cur = (1LL * cur * an) % m;\n    if (vals.count(cur)) return n * p - vals[cur] + add;\n  }\n  return -1;\n}"
+  },
+  {
+    "id": "matrix_pow",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Matrix Multiplication & Fast Exponentiation",
+    "code": "using Matrix = vector<vector<long long>>;\nMatrix multiply(const Matrix& a, const Matrix& b, long long mod) {\n  int n = a.size(), m = b[0].size(), k = a[0].size();\n  Matrix c(n, vector<long long>(m, 0));\n  for (int i = 0; i < n; ++i)\n    for (int p = 0; p < k; ++p)\n      for (int j = 0; j < m; ++j)\n        c[i][j] = (c[i][j] + a[i][p] * b[p][j]) % mod;\n  return c;\n}\nMatrix matrix_pow(Matrix a, long long p, long long mod) {\n  int n = a.size();\n  Matrix res(n, vector<long long>(n, 0));\n  for (int i = 0; i < n; ++i) res[i][i] = 1;\n  while (p > 0) {\n    if (p & 1) res = multiply(res, a, mod);\n    a = multiply(a, a, mod);\n    p >>= 1;\n  }\n  return res;\n}"
+  },
+  {
+    "id": "fft",
+    "category": "algebra",
+    "categoryLabel": "Algebra",
+    "title": "Fast Fourier Transform (FFT)",
+    "code": "using cd = complex<double>;\nconst double PI = acos(-1);\nvoid fft(vector<cd>& a, bool invert) {\n  int n = a.size();\n  for (int i = 1, j = 0; i < n; i++) {\n    int bit = n >> 1;\n    for (; j & bit; bit >>= 1) j ^= bit;\n    j ^= bit;\n    if (i < j) swap(a[i], a[j]);\n  }\n  for (int len = 2; len <= n; len <<= 1) {\n    double ang = 2 * PI / len * (invert ? -1 : 1);\n    cd wlen(cos(ang), sin(ang));\n    for (int i = 0; i < n; i += len) {\n      cd w(1);\n      for (int j = 0; j < len / 2; j++) {\n        cd u = a[i + j], v = a[i + j + len / 2] * w;\n        a[i + j] = u + v;\n        a[i + j + len / 2] = u - v;\n        w *= wlen;\n      }\n    }\n  }\n  if (invert) for (cd &x : a) x /= n;\n}"
+  },
+  {
+    "id": "dsu",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Disjoint Set Union (DSU with Size)",
+    "code": "struct DSU {\n  vector<int> parent, sz;\n  DSU(int n) : parent(n), sz(n, 1) {\n    iota(parent.begin(), parent.end(), 0);\n  }\n  int find(int v) {\n    return v == parent[v] ? v : parent[v] = find(parent[v]);\n  }\n  bool unite(int a, int b) {\n    a = find(a); b = find(b);\n    if (a != b) {\n      if (sz[a] < sz[b]) swap(a, b);\n      parent[b] = a;\n      sz[a] += sz[b];\n      return true;\n    }\n    return false;\n  }\n};"
+  },
+  {
+    "id": "fenwick_tree",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Fenwick Tree (Binary Indexed Tree)",
+    "code": "struct FenwickTree {\n  vector<long long> bit;\n  int n;\n  FenwickTree(int n) : n(n), bit(n + 1, 0) {}\n  void add(int idx, long long val) {\n    for (++idx; idx <= n; idx += idx & -idx)\n      bit[idx] += val;\n  }\n  long long query(int idx) {\n    long long sum = 0;\n    for (++idx; idx > 0; idx -= idx & -idx)\n      sum += bit[idx];\n    return sum;\n  }\n  long long range_query(int l, int r) {\n    return query(r) - query(l - 1);\n  }\n};"
+  },
+  {
+    "id": "segment_tree",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Segment Tree (Point Update, Range Sum)",
+    "code": "struct SegmentTree {\n  int n;\n  vector<long long> tree;\n  SegmentTree(int n) : n(n), tree(4 * n, 0) {}\n  void update(int v, int tl, int tr, int pos, long long val) {\n    if (tl == tr) { tree[v] = val; return; }\n    int tm = (tl + tr) / 2;\n    if (pos <= tm) update(2 * v, tl, tm, pos, val);\n    else update(2 * v + 1, tm + 1, tr, pos, val);\n    tree[v] = tree[2 * v] + tree[2 * v + 1];\n  }\n  long long query(int v, int tl, int tr, int l, int r) {\n    if (l > r) return 0;\n    if (l == tl && r == tr) return tree[v];\n    int tm = (tl + tr) / 2;\n    return query(2 * v, tl, tm, l, min(r, tm)) +\n           query(2 * v + 1, tm + 1, tr, max(l, tm + 1), r);\n  }\n};"
+  },
+  {
+    "id": "lazy_segment_tree",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Segment Tree with Lazy Propagation",
+    "code": "struct LazySegmentTree {\n  int n;\n  vector<long long> tree, lazy;\n  LazySegmentTree(int n) : n(n), tree(4 * n, 0), lazy(4 * n, 0) {}\n  void push(int v, int tl, int tr) {\n    if (lazy[v] != 0) {\n      int tm = (tl + tr) / 2;\n      tree[2 * v] += lazy[v] * (tm - tl + 1);\n      lazy[2 * v] += lazy[v];\n      tree[2 * v + 1] += lazy[v] * (tr - tm);\n      lazy[2 * v + 1] += lazy[v];\n      lazy[v] = 0;\n    }\n  }\n  void update(int v, int tl, int tr, int l, int r, long long add) {\n    if (l > r) return;\n    if (l == tl && r == tr) { tree[v] += add * (tr - tl + 1); lazy[v] += add; return; }\n    push(v, tl, tr);\n    int tm = (tl + tr) / 2;\n    update(2 * v, tl, tm, l, min(r, tm), add);\n    update(2 * v + 1, tm + 1, tr, max(l, tm + 1), r, add);\n    tree[v] = tree[2 * v] + tree[2 * v + 1];\n  }\n};"
+  },
+  {
+    "id": "sparse_table",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Sparse Table (Static Range Minimum Query)",
+    "code": "struct SparseTable {\n  vector<vector<int>> st;\n  vector<int> lg;\n  SparseTable(const vector<int>& a) {\n    int n = a.size(), K = 25;\n    st.assign(K + 1, vector<int>(n));\n    lg.assign(n + 1, 0);\n    for (int i = 2; i <= n; i++) lg[i] = lg[i / 2] + 1;\n    st[0] = a;\n    for (int j = 1; j <= K; j++)\n      for (int i = 0; i + (1 << j) <= n; i++)\n        st[j][i] = min(st[j - 1][i], st[j - 1][i + (1 << (j - 1))]);\n  }\n  int query(int l, int r) {\n    int j = lg[r - l + 1];\n    return min(st[j][l], st[j][r - (1 << j) + 1]);\n  }\n};"
+  },
+  {
+    "id": "treap",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Treap (Implicit Cartesian Tree)",
+    "code": "struct Node {\n  int val, prior, size;\n  Node *l = nullptr, *r = nullptr;\n  Node(int val) : val(val), prior(rand()), size(1) {}\n};\nint sz(Node* t) { return t ? t->size : 0; }\nvoid up_sz(Node* t) { if (t) t->size = 1 + sz(t->l) + sz(t->r); }\nvoid split(Node* t, int key, Node*& l, Node*& r) {\n  if (!t) { l = r = nullptr; return; }\n  if (t->val <= key) { split(t->r, key, t->r, r); l = t; }\n  else { split(t->l, key, l, t->l); r = t; }\n  up_sz(t);\n}\nvoid merge(Node*& t, Node* l, Node* r) {\n  if (!l || !r) { t = l ? l : r; return; }\n  if (l->prior > r->prior) { merge(l->r, l->r, r); t = l; }\n  else { merge(r->l, l, r->l); t = r; }\n  up_sz(t);\n}"
+  },
+  {
+    "id": "trie",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Trie (Prefix Tree)",
+    "code": "struct TrieNode {\n  TrieNode* children[26] = {};\n  bool is_end = false;\n};\nvoid insert(TrieNode* root, const string& word) {\n  TrieNode* cur = root;\n  for (char c : word) {\n    int idx = c - 'a';\n    if (!cur->children[idx]) cur->children[idx] = new TrieNode();\n    cur = cur->children[idx];\n  }\n  cur->is_end = true;\n}\nbool search(TrieNode* root, const string& word) {\n  TrieNode* cur = root;\n  for (char c : word) {\n    int idx = c - 'a';\n    if (!cur->children[idx]) return false;\n    cur = cur->children[idx];\n  }\n  return cur->is_end;\n}"
+  },
+  {
+    "id": "monotonic_queue",
+    "category": "data_structures",
+    "categoryLabel": "Data Structures",
+    "title": "Monotonic Queue (Sliding Window Minimum)",
+    "code": "struct MonotonicQueue {\n  deque<pair<int, int>> dq;\n  void push(int val, int idx) {\n    while (!dq.empty() && dq.back().first >= val)\n      dq.pop_back();\n    dq.push_back({val, idx});\n  }\n  void pop(int min_valid_idx) {\n    while (!dq.empty() && dq.front().second < min_valid_idx)\n      dq.pop_front();\n  }\n  int get_min() const {\n    return dq.front().first;\n  }\n};"
+  },
+  {
+    "id": "bfs",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Breadth-First Search (Shortest Path)",
+    "code": "vector<int> bfs(int start_node, const vector<vector<int>>& adj) {\n  int n = adj.size();\n  vector<int> dist(n, -1);\n  queue<int> q;\n  dist[start_node] = 0;\n  q.push(start_node);\n  while (!q.empty()) {\n    int u = q.front();\n    q.pop();\n    for (int v : adj[u]) {\n      if (dist[v] == -1) {\n        dist[v] = dist[u] + 1;\n        q.push(v);\n      }\n    }\n  }\n  return dist;\n}"
+  },
+  {
+    "id": "dfs",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Depth-First Search (Traversal & Cycle Check)",
+    "code": "bool dfs(int u, vector<int>& state, const vector<vector<int>>& adj) {\n  state[u] = 1; // 1 = visiting\n  for (int v : adj[u]) {\n    if (state[v] == 1) return true; // cycle detected\n    if (state[v] == 0 && dfs(v, state, adj)) return true;\n  }\n  state[u] = 2; // 2 = visited\n  return false;\n}"
+  },
+  {
+    "id": "dijkstra",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Dijkstra's Shortest Path Algorithm",
+    "code": "vector<long long> dijkstra(int s, const vector<vector<pair<int, int>>>& adj) {\n  int n = adj.size();\n  vector<long long> dist(n, 1e18);\n  priority_queue<pair<long long, int>, vector<pair<long long, int>>, greater<>> pq;\n  dist[s] = 0;\n  pq.push({0, s});\n  while (!pq.empty()) {\n    auto [d, u] = pq.top();\n    pq.pop();\n    if (d > dist[u]) continue;\n    for (auto& [v, w] : adj[u]) {\n      if (dist[u] + w < dist[v]) {\n        dist[v] = dist[u] + w;\n        pq.push({dist[v], v});\n      }\n    }\n  }\n  return dist;\n}"
+  },
+  {
+    "id": "bellman_ford",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Bellman-Ford Algorithm (Negative Cycles)",
+    "code": "struct Edge { int u, v, w; };\nvector<long long> bellman_ford(int n, int s, const vector<Edge>& edges) {\n  vector<long long> d(n, 1e18);\n  d[s] = 0;\n  for (int i = 0; i < n - 1; ++i) {\n    for (const auto& e : edges) {\n      if (d[e.u] < 1e18 && d[e.u] + e.w < d[e.v])\n        d[e.v] = d[e.u] + e.w;\n    }\n  }\n  return d;\n}"
+  },
+  {
+    "id": "floyd_warshall",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Floyd-Warshall All-Pairs Shortest Path",
+    "code": "void floyd_warshall(int n, vector<vector<long long>>& d) {\n  for (int k = 0; k < n; ++k)\n    for (int i = 0; i < n; ++i)\n      for (int j = 0; j < n; ++j)\n        if (d[i][k] < 1e18 && d[k][j] < 1e18)\n          d[i][j] = min(d[i][j], d[i][k] + d[k][j]);\n}"
+  },
+  {
+    "id": "kruskal",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Kruskal's Minimum Spanning Tree",
+    "code": "struct Edge { int u, v, weight; };\nlong long kruskal(int n, vector<Edge>& edges) {\n  sort(edges.begin(), edges.end(), [](const Edge& a, const Edge& b) { return a.weight < b.weight; });\n  DSU dsu(n);\n  long long mst_cost = 0;\n  for (const auto& e : edges) {\n    if (dsu.unite(e.u, e.v)) mst_cost += e.weight;\n  }\n  return mst_cost;\n}"
+  },
+  {
+    "id": "tarjan_scc",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Tarjan's Strongly Connected Components",
+    "code": "void dfs_tarjan(int u, const vector<vector<int>>& adj, vector<int>& tin, vector<int>& low, stack<int>& st, vector<bool>& on_stack, int& timer, vector<vector<int>>& sccs) {\n  tin[u] = low[u] = ++timer;\n  st.push(u); on_stack[u] = true;\n  for (int v : adj[u]) {\n    if (tin[v] == -1) {\n      dfs_tarjan(v, adj, tin, low, st, on_stack, timer, sccs);\n      low[u] = min(low[u], low[v]);\n    } else if (on_stack[v]) {\n      low[u] = min(low[u], tin[v]);\n    }\n  }\n  if (low[u] == tin[u]) {\n    vector<int> scc;\n    while (true) {\n      int v = st.top(); st.pop(); on_stack[v] = false;\n      scc.push_back(v);\n      if (u == v) break;\n    }\n    sccs.push_back(scc);\n  }\n}"
+  },
+  {
+    "id": "topological_sort",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Topological Sort (Kahn's Algorithm)",
+    "code": "vector<int> topological_sort(int n, const vector<vector<int>>& adj) {\n  vector<int> in_degree(n, 0), order;\n  for (int u = 0; u < n; u++)\n    for (int v : adj[u]) in_degree[v]++;\n  queue<int> q;\n  for (int i = 0; i < n; i++) if (in_degree[i] == 0) q.push(i);\n  while (!q.empty()) {\n    int u = q.front(); q.pop();\n    order.push_back(u);\n    for (int v : adj[u])\n      if (--in_degree[v] == 0) q.push(v);\n  }\n  return order.size() == n ? order : vector<int>{};\n}"
+  },
+  {
+    "id": "lca_binary_lifting",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Lowest Common Ancestor (Binary Lifting)",
+    "code": "int up[N][20], depth[N];\nint lca(int u, int v) {\n  if (depth[u] < depth[v]) swap(u, v);\n  for (int j = 19; j >= 0; j--)\n    if (depth[u] - (1 << j) >= depth[v]) u = up[u][j];\n  if (u == v) return u;\n  for (int j = 19; j >= 0; j--)\n    if (up[u][j] != up[v][j]) { u = up[u][j]; v = up[v][j]; }\n  return up[u][0];\n}"
+  },
+  {
+    "id": "dinic_max_flow",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Dinic's Algorithm for Maximum Flow",
+    "code": "struct FlowEdge { int v, u; long long cap, flow = 0; };\nstruct Dinic {\n  vector<FlowEdge> edges;\n  vector<vector<int>> adj;\n  vector<int> level, ptr;\n  Dinic(int n) : adj(n), level(n), ptr(n) {}\n  void add_edge(int v, int u, long long cap) {\n    adj[v].push_back(edges.size()); edges.push_back({v, u, cap});\n    adj[u].push_back(edges.size()); edges.push_back({u, v, 0});\n  }\n  bool bfs(int s, int t) {\n    fill(level.begin(), level.end(), -1);\n    level[s] = 0; queue<int> q({s});\n    while (!q.empty()) {\n      int v = q.front(); q.pop();\n      for (int id : adj[v]) {\n        if (edges[id].cap - edges[id].flow < 1 || level[edges[id].u] != -1) continue;\n        level[edges[id].u] = level[v] + 1; q.push(edges[id].u);\n      }\n    }\n    return level[t] != -1;\n  }\n};"
+  },
+  {
+    "id": "kuhn_matching",
+    "category": "graphs",
+    "categoryLabel": "Graphs",
+    "title": "Kuhn's Bipartite Matching Algorithm",
+    "code": "bool try_kuhn(int v, const vector<vector<int>>& g, vector<bool>& used, vector<int>& mt) {\n  if (used[v]) return false;\n  used[v] = true;\n  for (int to : g[v]) {\n    if (mt[to] == -1 || try_kuhn(mt[to], g, used, mt)) {\n      mt[to] = v;\n      return true;\n    }\n  }\n  return false;\n}"
+  },
+  {
+    "id": "knapsack",
+    "category": "dp",
+    "categoryLabel": "Dynamic Programming",
+    "title": "0/1 Knapsack with Space Optimization",
+    "code": "int knapsack(int W, const vector<int>& wt, const vector<int>& val) {\n  int n = wt.size();\n  vector<int> dp(W + 1, 0);\n  for (int i = 0; i < n; i++) {\n    for (int w = W; w >= wt[i]; w--) {\n      dp[w] = max(dp[w], dp[w - wt[i]] + val[i]);\n    }\n  }\n  return dp[W];\n}"
+  },
+  {
+    "id": "lis",
+    "category": "dp",
+    "categoryLabel": "Dynamic Programming",
+    "title": "Longest Increasing Subsequence (O(N log N))",
+    "code": "int lis(const vector<int>& a) {\n  vector<int> tails;\n  for (int x : a) {\n    auto it = lower_bound(tails.begin(), tails.end(), x);\n    if (it == tails.end()) tails.push_back(x);\n    else *it = x;\n  }\n  return tails.size();\n}"
+  },
+  {
+    "id": "lcs",
+    "category": "dp",
+    "categoryLabel": "Dynamic Programming",
+    "title": "Longest Common Subsequence",
+    "code": "int lcs(const string& a, const string& b) {\n  int n = a.size(), m = b.size();\n  vector<vector<int>> dp(n + 1, vector<int>(m + 1, 0));\n  for (int i = 1; i <= n; i++) {\n    for (int j = 1; j <= m; j++) {\n      if (a[i - 1] == b[j - 1]) dp[i][j] = 1 + dp[i - 1][j - 1];\n      else dp[i][j] = max(dp[i - 1][j], dp[i][j - 1]);\n    }\n  }\n  return dp[n][m];\n}"
+  },
+  {
+    "id": "kadane_max_subsegment",
+    "category": "dp",
+    "categoryLabel": "Dynamic Programming",
+    "title": "Kadane's Maximum Subarray Sum",
+    "code": "long long max_subsegment_sum(const vector<long long>& a) {\n  long long max_so_far = a[0], cur_max = a[0];\n  for (size_t i = 1; i < a.size(); ++i) {\n    cur_max = max(a[i], cur_max + a[i]);\n    max_so_far = max(max_so_far, cur_max);\n  }\n  return max_so_far;\n}"
+  },
+  {
+    "id": "matrix_chain_multiplication",
+    "category": "dp",
+    "categoryLabel": "Dynamic Programming",
+    "title": "Matrix Chain Multiplication DP",
+    "code": "int matrix_chain_order(const vector<int>& p) {\n  int n = p.size() - 1;\n  vector<vector<int>> m(n, vector<int>(n, 0));\n  for (int len = 2; len <= n; len++) {\n    for (int i = 0; i <= n - len; i++) {\n      int j = i + len - 1;\n      m[i][j] = 1e9;\n      for (int k = i; k < j; k++)\n        m[i][j] = min(m[i][j], m[i][k] + m[k + 1][j] + p[i] * p[k + 1] * p[j + 1]);\n    }\n  }\n  return m[0][n - 1];\n}"
+  },
+  {
+    "id": "string_hash",
+    "category": "strings",
+    "categoryLabel": "Strings",
+    "title": "Polynomial String Hashing",
+    "code": "struct StringHash {\n  const long long P = 313, MOD = 1e9 + 7;\n  vector<long long> h, p;\n  StringHash(const string& s) : h(s.size() + 1, 0), p(s.size() + 1, 1) {\n    for (size_t i = 0; i < s.size(); ++i) {\n      p[i + 1] = (p[i] * P) % MOD;\n      h[i + 1] = (h[i] * P + s[i]) % MOD;\n    }\n  }\n  long long get(int l, int r) {\n    long long res = (h[r + 1] - h[l] * p[r - l + 1]) % MOD;\n    return (res + MOD) % MOD;\n  }\n};"
+  },
+  {
+    "id": "kmp",
+    "category": "strings",
+    "categoryLabel": "Strings",
+    "title": "Knuth-Morris-Pratt (Prefix Function & KMP)",
+    "code": "vector<int> prefix_function(const string& s) {\n  int n = s.length();\n  vector<int> pi(n);\n  for (int i = 1; i < n; i++) {\n    int j = pi[i - 1];\n    while (j > 0 && s[i] != s[j]) j = pi[j - 1];\n    if (s[i] == s[j]) j++;\n    pi[i] = j;\n  }\n  return pi;\n}\nvector<int> kmp_search(const string& text, const string& pattern) {\n  string cur = pattern + \"#\" + text;\n  vector<int> pi = prefix_function(cur), matches;\n  for (int i = pattern.length() + 1; i < (int)cur.length(); i++)\n    if (pi[i] == (int)pattern.length())\n      matches.push_back(i - 2 * pattern.length());\n  return matches;\n}"
+  },
+  {
+    "id": "z_algorithm",
+    "category": "strings",
+    "categoryLabel": "Strings",
+    "title": "Z-Algorithm (Exact String Matching)",
+    "code": "vector<int> z_function(const string& s) {\n  int n = s.length();\n  vector<int> z(n);\n  for (int i = 1, l = 0, r = 0; i < n; ++i) {\n    if (i <= r) z[i] = min(r - i + 1, z[i - l]);\n    while (i + z[i] < n && s[z[i]] == s[i + z[i]]) ++z[i];\n    if (i + z[i] - 1 > r) { l = i; r = i + z[i] - 1; }\n  }\n  return z;\n}"
+  },
+  {
+    "id": "suffix_array",
+    "category": "strings",
+    "categoryLabel": "Strings",
+    "title": "Suffix Array Construction (O(N log N))",
+    "code": "vector<int> suffix_array(string s) {\n  s += \"$\";\n  int n = s.size();\n  vector<int> p(n), c(n);\n  vector<pair<char, int>> a(n);\n  for (int i = 0; i < n; i++) a[i] = {s[i], i};\n  sort(a.begin(), a.end());\n  for (int i = 0; i < n; i++) p[i] = a[i].second;\n  c[p[0]] = 0;\n  for (int i = 1; i < n; i++)\n    c[p[i]] = c[p[i - 1]] + (a[i].first != a[i - 1].first);\n  return p;\n}"
+  },
+  {
+    "id": "manacher",
+    "category": "strings",
+    "categoryLabel": "Strings",
+    "title": "Manacher's Algorithm (Palindromic Substrings)",
+    "code": "vector<int> manacher(const string& s) {\n  string t = \"#\";\n  for (char c : s) { t += c; t += \"#\"; }\n  int n = t.size();\n  vector<int> p(n, 0);\n  int c = 0, r = 0;\n  for (int i = 0; i < n; i++) {\n    int i_mirror = 2 * c - i;\n    if (i < r) p[i] = min(r - i, p[i_mirror]);\n    while (i - p[i] - 1 >= 0 && i + p[i] + 1 < n && t[i - p[i] - 1] == t[i + p[i] + 1])\n      p[i]++;\n    if (i + p[i] > r) { c = i; r = i + p[i]; }\n  }\n  return p;\n}"
+  },
+  {
+    "id": "point_2d",
+    "category": "geometry",
+    "categoryLabel": "Geometry & Math",
+    "title": "Point 2D & Vector Cross Product",
+    "code": "struct Point {\n  long long x, y;\n  Point operator-(const Point& p) const { return {x - p.x, y - p.y}; }\n  long long cross(const Point& p) const { return x * p.y - y * p.x; }\n  long long dot(const Point& p) const { return x * p.x + y * p.y; }\n};\nlong long cross_product(Point a, Point b, Point c) {\n  return (b - a).cross(c - a);\n}"
+  },
+  {
+    "id": "convex_hull",
+    "category": "geometry",
+    "categoryLabel": "Geometry & Math",
+    "title": "Andrew's Monotone Chain Convex Hull",
+    "code": "vector<Point> convex_hull(vector<Point>& pts) {\n  sort(pts.begin(), pts.end(), [](Point a, Point b) {\n    return a.x < b.x || (a.x == b.x && a.y < b.y);\n  });\n  vector<Point> hull;\n  for (const auto& p : pts) {\n    while (hull.size() >= 2 && cross_product(hull[hull.size() - 2], hull.back(), p) <= 0)\n      hull.pop_back();\n    hull.push_back(p);\n  }\n  for (int i = (int)pts.size() - 2, t = hull.size() + 1; i >= 0; i--) {\n    while ((int)hull.size() >= t && cross_product(hull[hull.size() - 2], hull.back(), pts[i]) <= 0)\n      hull.pop_back();\n    hull.push_back(pts[i]);\n  }\n  hull.pop_back();\n  return hull;\n}"
+  },
+  {
+    "id": "polygon_area",
+    "category": "geometry",
+    "categoryLabel": "Geometry & Math",
+    "title": "Polygon Area (Shoelace Formula)",
+    "code": "double polygon_area(const vector<Point>& fig) {\n  double res = 0;\n  for (unsigned i = 0; i < fig.size(); i++) {\n    Point p = i ? fig[i - 1] : fig.back();\n    Point q = fig[i];\n    res += (p.x - q.x) * (p.y + q.y);\n  }\n  return fabs(res) / 2.0;\n}"
+  },
+  {
+    "id": "point_in_polygon",
+    "category": "geometry",
+    "categoryLabel": "Geometry & Math",
+    "title": "Point in Polygon (Ray Casting)",
+    "code": "bool point_in_polygon(Point p, const vector<Point>& poly) {\n  int n = poly.size();\n  bool inside = false;\n  for (int i = 0, j = n - 1; i < n; j = i++) {\n    if (((poly[i].y > p.y) != (poly[j].y > p.y)) &&\n        (p.x < (poly[j].x - poly[i].x) * (p.y - poly[i].y) / (poly[j].y - poly[i].y) + poly[i].x))\n      inside = !inside;\n  }\n  return inside;\n}"
+  },
+  {
+    "id": "nCr_mod_p",
+    "category": "geometry",
+    "categoryLabel": "Geometry & Math",
+    "title": "Binomial Coefficients (nCr % P)",
+    "code": "long long nCr(int n, int r) {\n  if (r < 0 || r > n) return 0;\n  return fact[n] * invFact[r] % MOD * invFact[n - r] % MOD;\n}"
+  }
+]
