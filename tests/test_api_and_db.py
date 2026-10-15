@@ -763,9 +763,33 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn("ratePuzzle(4)", arena_html)
         self.assertIn("ratePuzzle(5)", arena_html)
 
+    def test_interview_gauntlet_markup_and_engine(self):
+        """Verify Interview Gauntlet navigation, view screens, and static JS engine (Mission 14)."""
+        # 1. Static asset loads correctly
+        js_resp = self.client.get("/static/js/modules/arena-gauntlet.js")
+        self.assertEqual(js_resp.status_code, 200)
+        js_code = js_resp.data.decode()
+        self.assertIn("startGauntlet", js_code)
+        self.assertIn("copyGauntletShareString", js_code)
+
+        # 2. Arena page markup contains Gauntlet tab and stage screens
+        arena_resp = self.client.get("/arena")
+        self.assertEqual(arena_resp.status_code, 200)
+        html = arena_resp.data.decode()
+        self.assertIn('id="tabBtnGauntlet"', html)
+        self.assertIn('id="gauntlet-view"', html)
+        self.assertIn('id="gauntletStageTracker"', html)
+        self.assertIn('id="gauntletScreenReady"', html)
+        self.assertIn('id="gauntletScreenStage1"', html)
+        self.assertIn('id="gauntletScreenStage2"', html)
+        self.assertIn('id="gauntletScreenStage3"', html)
+        self.assertIn('id="gauntletScreenResults"', html)
+        self.assertIn('src="/static/js/modules/arena-gauntlet.js', html)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 
 
