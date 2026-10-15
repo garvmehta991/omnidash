@@ -1,0 +1,85 @@
+/**
+ * OmniDash DOM, Formatting & KaTeX Rendering Helpers.
+ */
+
+(function () {
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function formatBytes(bytes, decimals = 1) {
+    if (bytes === 0 || !bytes) return '0 B';
+    const k = 1024;
+    const dm = decimals < 0 ? 0 : decimals;
+    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
+    const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  }
+
+  function on(root, selector, event, fn) {
+    const container = typeof root === 'string' ? document.querySelector(root) : (root || document);
+    if (!container) return;
+    container.addEventListener(event, function (e) {
+      const match = e.target.closest(selector);
+      if (match && container.contains(match)) {
+        fn.call(match, e, match);
+      }
+    });
+  }
+
+  const KATEX_OPTIONS = {
+    delimiters: [
+      { left: "$$", right: "$$", display: true },
+      { left: "$", right: "$", display: false },
+      { left: "\\[", right: "\\]", display: true },
+      { left: "\\(", right: "\\)", display: false },
+    ],
+    throwOnError: false,
+    errorColor: '#ef4444',
+  };
+
+  function renderMath(targetElement) {
+    const el = typeof targetElement === 'string' ? document.querySelector(targetElement) : targetElement;
+    if (!el) return;
+    if (typeof renderMathInElement === 'function') {
+      try {
+        renderMathInElement(el, KATEX_OPTIONS);
+      } catch (e) {
+        console.warn('KaTeX rendering error:', e);
+      }
+    } else {
+      let attempts = 0;
+      const interval = setInterval(() => {
+        attempts++;
+        if (typeof renderMathInElement === 'function') {
+          clearInterval(interval);
+          try {
+            renderMathInElement(el, KATEX_OPTIONS);
+          } catch (e) {
+            console.warn('KaTeX rendering error:', e);
+          }
+        } else if (attempts > 50) {
+          clearInterval(interval);
+        }
+      }, 100);
+    }
+  }
+
+  const dom = {
+    escapeHtml,
+    formatBytes,
+    on,
+    renderMath,
+    KATEX_OPTIONS,
+  };
+
+  window.dom = dom;
+  window.escapeHtml = escapeHtml;
+  window.formatBytes = formatBytes;
+})();

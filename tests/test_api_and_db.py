@@ -663,8 +663,24 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         finally:
             save_courses(orig)
 
+    def test_frontend_utils_foundation_assets(self):
+        """Verify frontend utils/ foundation files (api, storage, dom, time, bus, keys) exist and are served."""
+        utils = ["api.js", "storage.js", "dom.js", "time.js", "bus.js", "keys.js"]
+        for u in utils:
+            resp = self.client.get(f"/static/js/utils/{u}")
+            self.assertEqual(resp.status_code, 200, f"Failed to load /static/js/utils/{u}")
+            self.assertTrue(len(resp.data) > 0)
+
+        # Verify all core pages include utils via head_meta
+        for path in ["/", "/arena", "/drive", "/profile"]:
+            html = self.client.get(path).data.decode()
+            self.assertIn("/static/js/utils/api.js", html)
+            self.assertIn("/static/js/utils/storage.js", html)
+            self.assertIn("/static/js/utils/dom.js", html)
+
 
 if __name__ == "__main__":
     unittest.main()
+
 
 

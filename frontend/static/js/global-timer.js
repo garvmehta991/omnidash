@@ -331,7 +331,11 @@
 
     saveState() {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        if (window.storage) {
+          window.storage.set(STORAGE_KEY, this.state);
+        } else {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state));
+        }
       } catch (e) {
         console.warn('Could not save timer state to localStorage', e);
       }
@@ -340,9 +344,10 @@
 
     loadState() {
       try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
+        const parsed = window.storage
+          ? window.storage.get(STORAGE_KEY)
+          : JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (parsed) {
           // Safety guard: if status was marked running from a previous session that was long ago
           // (e.g. computer was shut down or laptop lid was closed), don't auto-save a phantom session.
           if (parsed && parsed.status === 'running' && parsed.startTimestamp) {
@@ -590,6 +595,9 @@
 
     // Backend + LocalStorage Mirror Session Storage APIs
     _loadLocalSessionsBackup() {
+      if (window.storage) {
+        return window.storage.get('kiosk_timer_sessions_backup_v1', []);
+      }
       try {
         const raw = localStorage.getItem('kiosk_timer_sessions_backup_v1');
         if (raw) {
@@ -601,6 +609,10 @@
     }
 
     _saveLocalSessionsBackup(list) {
+      if (window.storage) {
+        window.storage.set('kiosk_timer_sessions_backup_v1', list || []);
+        return;
+      }
       try {
         localStorage.setItem('kiosk_timer_sessions_backup_v1', JSON.stringify(list || []));
       } catch (e) {}
@@ -723,9 +735,13 @@
 
     // Event Dispatcher
     emit(eventName, data) {
-      document.dispatchEvent(new CustomEvent(`kiosk-timer-${eventName}`, {
-        detail: { timer: this, data }
-      }));
+      if (window.bus) {
+        window.bus.emit(`kiosk-timer-${eventName}`, { timer: this, data });
+      } else {
+        document.dispatchEvent(new CustomEvent(`kiosk-timer-${eventName}`, {
+          detail: { timer: this, data }
+        }));
+      }
     }
 
     // Bind Top Nav Integrated Global Timer

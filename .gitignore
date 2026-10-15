@@ -45,6 +45,8 @@ data/deadlines.json
 data/ritual_history.json
 data/timer_sessions.json
 data/typing/stats.json
+data/seed/typing/stats.json
+data/runtime/typing/stats.json
 *.tmp
 
 # Testing & Coverage

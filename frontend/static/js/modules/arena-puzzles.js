@@ -23,30 +23,8 @@
     }
 
     function renderMathOnElement(element) {
-      if (!element) return;
-      if (window.renderMathInElement) {
-        try {
-          renderMathInElement(element, {
-            delimiters: [
-              {left: '$$', right: '$$', display: true},
-              {left: '$', right: '$', display: false},
-              {left: '\\(', right: '\\)', display: false},
-              {left: '\\[', right: '\\]', display: true}
-            ],
-            throwOnError: false,
-            errorColor: '#f87171'
-          });
-        } catch (e) {
-          console.warn('KaTeX render error:', e);
-        }
-      } else {
-        const checkKaTeX = setInterval(() => {
-          if (window.renderMathInElement) {
-            clearInterval(checkKaTeX);
-            renderMathOnElement(element);
-          }
-        }, 100);
-        setTimeout(() => clearInterval(checkKaTeX), 5000);
+      if (window.dom && window.dom.renderMath) {
+        window.dom.renderMath(element);
       }
     }
 
@@ -278,15 +256,10 @@
       renderUpcomingPuzzlesStrip();
     }
 
-    function escapeHtml(str) {
+    const escapeHtml = window.escapeHtml || function (str) {
       if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    };
 
     function renderUpcomingPuzzlesStrip() {
       const container = document.getElementById('upcomingPuzzlesGrid');

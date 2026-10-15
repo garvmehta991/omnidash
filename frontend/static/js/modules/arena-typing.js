@@ -84,15 +84,10 @@
       }
     }
 
-    function escapeHtml(str) {
+    const escapeHtml = window.escapeHtml || function (str) {
       if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+    };
 
     function renderTypingProfileStats() {
       const topWpm = document.getElementById('typeTopWpmVal');
@@ -438,29 +433,47 @@
       if (resultsModal) resultsModal.style.display = 'none';
 
       populateAlgoDropdown();
+      buildTypingSpans();
       renderTyping();
+    }
+
+    let charSpanNodes = [];
+
+    function buildTypingSpans() {
+      if (!typeCodeRender) return;
+      typeCodeRender.textContent = '';
+      charSpanNodes = [];
+      const frag = document.createDocumentFragment();
+      for (let i = 0; i < targetCode.length; i++) {
+        const char = targetCode[i];
+        const span = document.createElement('span');
+        span.className = i === 0 ? 'char-cursor' : 'char-pending';
+        span.textContent = char === '\n' ? '↵\n' : char;
+        frag.appendChild(span);
+        charSpanNodes.push(span);
+      }
+      typeCodeRender.appendChild(frag);
     }
 
     function renderTyping() {
       if (!typeCodeRender) return;
-      let html = '';
-      for (let i = 0; i < targetCode.length; i++) {
-        const char = targetCode[i];
-        const displayChar = char === '\n' ? '↵\n' : char;
-
-        if (i < typedCode.length) {
-          if (typedCode[i] === char) {
-            html += `<span class="char-correct">${displayChar}</span>`;
-          } else {
-            html += `<span class="char-error">${displayChar}</span>`;
-          }
-        } else if (i === typedCode.length) {
-          html += `<span class="char-cursor">${displayChar}</span>`;
-        } else {
-          html += `<span class="char-pending">${displayChar}</span>`;
+      if (charSpanNodes.length !== targetCode.length) {
+        buildTypingSpans();
+      }
+      const typedLen = typedCode.length;
+      for (let i = 0; i < charSpanNodes.length; i++) {
+        const span = charSpanNodes[i];
+        const targetChar = targetCode[i];
+        let cls = 'char-pending';
+        if (i < typedLen) {
+          cls = typedCode[i] === targetChar ? 'char-correct' : 'char-error';
+        } else if (i === typedLen) {
+          cls = 'char-cursor';
+        }
+        if (span.className !== cls) {
+          span.className = cls;
         }
       }
-      typeCodeRender.innerHTML = html;
     }
 
     function triggerErrorFlash() {

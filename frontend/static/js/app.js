@@ -45,11 +45,11 @@
   const simDay = urlParams.get("day");
   const simTime = urlParams.get("time");
 
-  function getISTDate() {
+  const getISTDate = window.getISTDate || function () {
     const now = new Date();
     const utcTime = now.getTime() + now.getTimezoneOffset() * 60000;
     return new Date(utcTime + 5.5 * 3600000);
-  }
+  };
 
   function updateClock() {
     const ist = getISTDate();

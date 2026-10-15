@@ -305,12 +305,12 @@
             ${iconSvg}
             <div class="list-name-col">
               <span class="list-name-text">${escapeHtml(file.name)}</span>
-              <div class="list-mobile-meta od-meta"><span>${file.size_str}</span><span>${file.mtime || '—'}</span></div>
+              <div class="list-mobile-meta od-meta"><span>${escapeHtml(file.size_str)}</span><span>${escapeHtml(file.mtime || '—')}</span></div>
             </div>
           </div>
-          <div class="list-meta-cell hide-mobile">${file.size_str}</div>
+          <div class="list-meta-cell hide-mobile">${escapeHtml(file.size_str)}</div>
           <div class="hide-mobile"><span class="file-type-badge ${badgeClass}">${badgeLabel}</span></div>
-          <div class="list-meta-cell hide-mobile">${file.mtime || '—'}</div>
+          <div class="list-meta-cell hide-mobile">${escapeHtml(file.mtime || '—')}</div>
           <div class="list-actions-cell">
             <button class="file-preview-btn od-btn od-btn--ghost" title="Preview">
               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
@@ -579,8 +579,8 @@
         <div class="file-card-body">
           <div class="file-title" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</div>
           <div class="file-meta-row od-meta">
-            <span>${file.size_str}</span>
-            <span>${file.mtime || ''}</span>
+            <span>${escapeHtml(file.size_str)}</span>
+            <span>${escapeHtml(file.mtime || '')}</span>
           </div>
         </div>
 
@@ -753,16 +753,10 @@
             hljs.highlightElement(block);
           });
 
-          if (window.renderMathInElement) {
-            renderMathInElement(newContentEl, {
-              delimiters: [
-                { left: '$$', right: '$$', display: true },
-                { left: '$', right: '$', display: false },
-                { left: '\\(', right: '\\)', display: false },
-                { left: '\\[', right: '\\]', display: true }
-              ],
-              throwOnError: false
-            });
+          if (window.dom && window.dom.renderMath) {
+            window.dom.renderMath(newContentEl);
+          } else if (window.renderMathInElement) {
+            renderMathInElement(newContentEl);
           }
         } else {
           newContentEl.innerHTML = text.trim() ? `<pre><code>${escapeHtml(text)}</code></pre>` : '<div style="color: var(--text-dim); text-align: center; padding: 60px; font-style: italic;">This file is empty.</div>';
@@ -1065,10 +1059,10 @@
     }
 
     // Helper: Escape HTML
-    function escapeHtml(str) {
+    const escapeHtml = window.escapeHtml || function (str) {
       if (!str) return '';
-      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    }
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    };
 
     // Initial Load
     window.addEventListener('DOMContentLoaded', loadVault);
