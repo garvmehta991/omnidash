@@ -185,12 +185,25 @@ body[data-section="drive"] .kiosk-header {
 }
 
 /* --------------------------------------------------------------------------
-   CP Gamification & Streak Readout (Inline Top-Right of Kiosk Header)
+   Profile & XP Readout Aside Card
    -------------------------------------------------------------------------- */
+#section-profile-aside {
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  margin-bottom: 0;
+}
+
+#section-profile-aside:hover {
+  border-color: var(--line-hi);
+}
+
 .cp-gamification-bar {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  width: 100%;
   gap: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--text-sm);
@@ -362,7 +375,7 @@ body[data-section="drive"] .kiosk-header {
   flex-direction: column;
   background: var(--surface);
   border: 1px solid var(--line);
-  border-radius: var(--radius, 3px);
+  border-radius: var(--r-panel);
   padding: 10px 14px;
 }
 

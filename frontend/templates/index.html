@@ -29,58 +29,6 @@
         <span class="status-text">Checking schedule...</span>
       </div>
     </div>
-
-    <!-- CP Gamification & Streak Readout (Top-Right beside Date/Time & below Uptime/0/4) -->
-    <div class="header-right">
-      <div class="cp-gamification-bar" id="cpGamerBar">
-        <div class="gamer-left">
-          {% if cf_stats.handle %}
-            <a href="/profile" class="cf-user-badge cf-user-badge-link" title="Codeforces Profile">
-              <span class="cf-rank-pill rank-{{ cf_stats.rank|lower }}">{{ cf_stats.rank }}</span>
-              <span class="cf-handle-name">{{ cf_stats.handle }}</span>
-              <span class="cf-rating-val">({{ cf_stats.rating }})</span>
-            </a>
-            <span class="cp-gamer-sep">·</span>
-            <span class="gamer-streak-pill">
-              <svg class="streak-flame-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                <path d="M8.5 1.5C8.5 1.5 12.5 5 12.5 9C12.5 11.7614 10.2614 14 7.5 14C4.73858 14 2.5 11.7614 2.5 9C2.5 6.8 4 4.8 5.2 3.8C5.2 5.2 6.2 6 6.8 6.2C6.3 4.4 7.2 2.5 8.5 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M7.5 14C6.12 14 5 12.88 5 11.5C5 10.2 6 9.1 7.3 8.2C7.8 9.2 8.8 9.7 9.2 10.5C9.6 11.3 9.1 14 7.5 14Z" fill="currentColor" fill-opacity="0.28"/>
-              </svg>
-              <span class="streak-num" id="cfStreakVal">{{ cf_stats.streak_days }}d streak</span>
-            </span>
-            <span class="cp-gamer-sep">·</span>
-            <span class="gamer-daily-pill">
-              <span id="cfDailyVal">{{ cf_stats.solved_today }}/{{ cf_stats.target_today }} today</span>
-            </span>
-            <span class="cp-gamer-sep">·</span>
-            <div class="gamer-level-group" title="XP Progress & Coding Analytics">
-              <span class="level-badge">LVL {{ cf_stats.level }}</span>
-              <div class="xp-bar-track">
-                {% set xp_pct = ((cf_stats.xp_current % 100) / 100 * 100)|int %}
-                <div class="xp-bar-fill" style="width: {{ xp_pct if xp_pct <= 100 else 100 }}%;"></div>
-              </div>
-            </div>
-          {% else %}
-            <div class="cf-unconnected-group">
-              <span class="cf-connect-msg">Codeforces:</span>
-              <div class="cf-input-wrapper">
-                <input type="text" id="cfHandleInput" placeholder="Enter CF handle" class="cf-quick-input">
-                <button class="cf-save-btn od-btn" onclick="saveCfHandle()">Track</button>
-              </div>
-            </div>
-          {% endif %}
-        </div>
-        {% if cf_stats.handle %}
-          <div class="gamer-right">
-            <button class="cf-sync-btn cf-sync-icon-btn od-btn od-btn--ghost" id="cfSyncBtn" onclick="syncCfStats()" title="Sync Stats" aria-label="Sync Codeforces Stats">
-              <svg class="sync-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-              </svg>
-            </button>
-          </div>
-        {% endif %}
-      </div>
-    </div>
   </header>
 
   <!-- ======================================================================
@@ -213,8 +161,60 @@
       </div>
     </section>
 
-    <!-- 2. Right Side: Multi-tab Panel (Contests & Deadlines) -->
+    <!-- 2. Right Side: Profile Aside, Events & Contests -->
     <div class="dashboard-side-column">
+
+      <!-- Profile & XP Readout Aside -->
+      <section class="panel-card side-widget od-panel" id="section-profile-aside">
+        <div class="cp-gamification-bar" id="cpGamerBar">
+          <div class="gamer-left">
+            {% if cf_stats.handle %}
+              <a href="/profile" class="cf-user-badge cf-user-badge-link" title="Codeforces Profile">
+                <span class="cf-rank-pill rank-{{ cf_stats.rank|lower }}">{{ cf_stats.rank }}</span>
+                <span class="cf-handle-name">{{ cf_stats.handle }}</span>
+                <span class="cf-rating-val">({{ cf_stats.rating }})</span>
+              </a>
+              <span class="cp-gamer-sep">·</span>
+              <span class="gamer-streak-pill">
+                <svg class="streak-flame-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                  <path d="M8.5 1.5C8.5 1.5 12.5 5 12.5 9C12.5 11.7614 10.2614 14 7.5 14C4.73858 14 2.5 11.7614 2.5 9C2.5 6.8 4 4.8 5.2 3.8C5.2 5.2 6.2 6 6.8 6.2C6.3 4.4 7.2 2.5 8.5 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+                  <path d="M7.5 14C6.12 14 5 12.88 5 11.5C5 10.2 6 9.1 7.3 8.2C7.8 9.2 8.8 9.7 9.2 10.5C9.6 11.3 9.1 14 7.5 14Z" fill="currentColor" fill-opacity="0.28"/>
+                </svg>
+                <span class="streak-num" id="cfStreakVal">{{ cf_stats.streak_days }}d streak</span>
+              </span>
+              <span class="cp-gamer-sep">·</span>
+              <span class="gamer-daily-pill">
+                <span id="cfDailyVal">{{ cf_stats.solved_today }}/{{ cf_stats.target_today }} today</span>
+              </span>
+              <span class="cp-gamer-sep">·</span>
+              <div class="gamer-level-group" title="XP Progress & Coding Analytics">
+                <span class="level-badge">LVL {{ cf_stats.level }}</span>
+                <div class="xp-bar-track">
+                  {% set xp_pct = ((cf_stats.xp_current % 100) / 100 * 100)|int %}
+                  <div class="xp-bar-fill" style="width: {{ xp_pct if xp_pct <= 100 else 100 }}%;"></div>
+                </div>
+              </div>
+            {% else %}
+              <div class="cf-unconnected-group">
+                <span class="cf-connect-msg">Codeforces:</span>
+                <div class="cf-input-wrapper">
+                  <input type="text" id="cfHandleInput" placeholder="Enter CF handle" class="cf-quick-input">
+                  <button class="cf-save-btn od-btn" onclick="saveCfHandle()">Track</button>
+                </div>
+              </div>
+            {% endif %}
+          </div>
+          {% if cf_stats.handle %}
+            <div class="gamer-right">
+              <button class="cf-sync-btn cf-sync-icon-btn od-btn od-btn--ghost" id="cfSyncBtn" onclick="syncCfStats()" title="Sync Stats" aria-label="Sync Codeforces Stats">
+                <svg class="sync-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                </svg>
+              </button>
+            </div>
+          {% endif %}
+        </div>
+      </section>
 
       <!-- Academic Events & Submissions Card -->
       <section class="panel-card side-widget od-panel" id="section-deadlines">
