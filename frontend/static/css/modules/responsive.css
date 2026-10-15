@@ -18,33 +18,10 @@
     font-size: 1.6rem;
   }
 
-  .mobile-section-nav {
-    display: flex;
-  }
-
   .dashboard-container {
     grid-template-columns: 1fr;
     padding: 10px;
     gap: 12px;
-  }
-
-  .panel-card.mobile-hidden, .side-widget.mobile-hidden, .od-panel.mobile-hidden {
-    display: none;
-  }
-
-  .mobile-day-selector {
-    display: flex;
-    width: 100%;
-    margin-top: 4px;
-    padding: 8px 12px 4px 12px;
-  }
-
-  .timetable-day-feed {
-    display: flex;
-  }
-
-  .timetable-scroll-wrap.mobile-table-hidden {
-    display: none;
   }
 
   .contests-scroll-container, .deadlines-list-container {

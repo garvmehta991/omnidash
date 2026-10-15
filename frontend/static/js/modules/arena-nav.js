@@ -34,9 +34,6 @@
       } else if (targetId === 'puzzles-view') {
         refLink.href = '/reference#keyboard-shortcuts';
         refLink.title = 'Puzzles Shortcuts & Navigation';
-      } else if (targetId === 'gauntlet-view') {
-        refLink.href = '/reference#score-standards';
-        refLink.title = 'Interview Gauntlet Standards';
       }
     }
 
@@ -80,8 +77,6 @@
       switchArenaTab('typing-view');
     } else if (h === '#puzzles' || h === '#quant' || h === '#puzzle') {
       switchArenaTab('puzzles-view');
-    } else if (h === '#gauntlet' || h === '#interview') {
-      switchArenaTab('gauntlet-view');
     } else if (h === '#timer' || h === '#focus') {
       switchArenaTab('timer-view');
     }

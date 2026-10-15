@@ -6,7 +6,6 @@
     let currentPuzzleIndex = 0;
     let seenPuzzleIndices = [];
     let unsolvedOnly = false;
-    let reviewMode = false;
     let selectedTopic = 'all';
     let selectedSource = 'all';
     let searchQuery = '';
@@ -17,73 +16,6 @@
       const month = String(now.getMonth() + 1).padStart(2, '0');
       const day = String(now.getDate()).padStart(2, '0');
       return `${year}-${month}-${day}`;
-    }
-
-    function loadReviews() {
-      if (window.storage && typeof window.storage.get === 'function') {
-        return window.storage.get('puzzle_reviews', {}) || {};
-      }
-      try {
-        return JSON.parse(localStorage.getItem('omnidash:puzzle_reviews') || '{}');
-      } catch (e) {
-        return {};
-      }
-    }
-
-    function saveReviews(reviews) {
-      if (window.storage && typeof window.storage.set === 'function') {
-        window.storage.set('puzzle_reviews', reviews);
-      } else {
-        try {
-          localStorage.setItem('omnidash:puzzle_reviews', JSON.stringify(reviews));
-        } catch (e) {}
-      }
-      fetch('/api/puzzles/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ reviews })
-      }).catch(() => {});
-    }
-
-    function syncReviewsFromServer() {
-      fetch('/api/puzzles/reviews')
-        .then(r => r.json())
-        .then(data => {
-          if (data && data.status === 'ok' && data.reviews) {
-            const local = loadReviews();
-            const merged = Object.assign({}, data.reviews, local);
-            if (window.storage && typeof window.storage.set === 'function') {
-              window.storage.set('puzzle_reviews', merged);
-            } else {
-              try {
-                localStorage.setItem('omnidash:puzzle_reviews', JSON.stringify(merged));
-              } catch (e) {}
-            }
-            updateDueBadge();
-            if (reviewMode) applyFilters();
-          }
-        })
-        .catch(() => {});
-    }
-
-    function updateDueBadge() {
-      const reviews = loadReviews();
-      const todayStr = getTodayStr();
-      let dueCount = 0;
-      allPuzzles.forEach(p => {
-        const id = p.id || p.title;
-        const rev = reviews[id];
-        if (rev && rev.dueDate && rev.dueDate <= todayStr) {
-          dueCount++;
-        }
-      });
-
-      const badge = document.getElementById('dueReviewBadge');
-      if (badge) {
-        badge.textContent = dueCount;
-        badge.classList.toggle('has-due', dueCount > 0);
-      }
-      return dueCount;
     }
 
     function loadMastered() {
@@ -222,42 +154,8 @@
         filteredPuzzles = allPuzzles;
       }
 
-      if (reviewMode) {
-        const reviews = loadReviews();
-        const todayStr = getTodayStr();
-
-        const dueList = [];
-        const newUnreviewed = [];
-        const upcomingList = [];
-
-        filteredPuzzles.forEach(p => {
-          const id = p.id || p.title;
-          const rev = reviews[id];
-          if (rev && rev.dueDate) {
-            if (rev.dueDate <= todayStr) {
-              dueList.push({ p, due: rev.dueDate });
-            } else {
-              upcomingList.push(p);
-            }
-          } else {
-            newUnreviewed.push(p);
-          }
-        });
-
-        dueList.sort((a, b) => a.due.localeCompare(b.due));
-        const sortedDue = dueList.map(item => item.p);
-
-        if (sortedDue.length > 0) {
-          filteredPuzzles = sortedDue.concat(newUnreviewed, upcomingList);
-        } else if (newUnreviewed.length > 0) {
-          filteredPuzzles = newUnreviewed.concat(upcomingList);
-        }
-      }
-
       seenPuzzleIndices = [];
-      if (reviewMode) {
-        currentPuzzleIndex = 0;
-      } else if (selectedTopic === 'all' && selectedSource === 'all' && !searchQuery) {
+      if (selectedTopic === 'all' && selectedSource === 'all' && !searchQuery) {
         currentPuzzleIndex = getNextSequencePuzzleIndex(advanceSequence);
         savePuzzleSequenceIndex(currentPuzzleIndex);
       } else {
@@ -528,7 +426,6 @@
         const pct = allPuzzles.length > 0 ? ((mastered.size / allPuzzles.length) * 100).toFixed(1) : 0;
         pill.textContent = `${mastered.size} Mastered (${pct}%)`;
       }
-      updateDueBadge();
     }
 
     function onFilterChange() {
@@ -546,85 +443,6 @@
       if (btn) btn.classList.toggle('active', unsolvedOnly);
       if (txt) txt.textContent = unsolvedOnly ? 'Showing Unsolved' : 'Unsolved Only';
       applyFilters();
-    }
-
-    function toggleReviewMode() {
-      reviewMode = !reviewMode;
-      const btn = document.getElementById('reviewModeToggleBtn');
-      const txt = document.getElementById('reviewBtnText');
-      if (btn) btn.classList.toggle('active', reviewMode);
-      if (txt) {
-        txt.textContent = reviewMode ? "Reviewing Due" : "Today's Review";
-      }
-      applyFilters();
-    }
-
-    function ratePuzzle(grade) {
-      if (!filteredPuzzles || filteredPuzzles.length === 0) return;
-      const p = filteredPuzzles[currentPuzzleIndex];
-      if (!p) return;
-
-      const id = p.id || p.title;
-      const reviews = loadReviews();
-      const todayStr = getTodayStr();
-      const rev = reviews[id] || { ease: 2.5, interval: 0, reps: 0, dueDate: todayStr };
-
-      let ease = rev.ease || 2.5;
-      let reps = rev.reps || 0;
-      let interval = rev.interval || 0;
-
-      if (grade < 3) {
-        // Again / Fail
-        reps = 0;
-        interval = 1;
-        ease = Math.max(1.3, ease - 0.2);
-      } else {
-        // Pass
-        if (reps === 0) interval = 1;
-        else if (reps === 1) interval = (grade === 3 ? 2 : (grade === 5 ? 5 : 3));
-        else {
-          const mult = grade === 3 ? 1.2 : (grade === 5 ? ease * 1.3 : ease);
-          interval = Math.max(interval + 1, Math.round(interval * mult));
-        }
-        reps += 1;
-        ease = ease + (0.1 - (5 - grade) * (0.08 + (5 - grade) * 0.02));
-        if (ease < 1.3) ease = 1.3;
-      }
-
-      const nextDate = new Date();
-      nextDate.setDate(nextDate.getDate() + interval);
-      const nextDueStr = `${nextDate.getFullYear()}-${String(nextDate.getMonth() + 1).padStart(2, '0')}-${String(nextDate.getDate()).padStart(2, '0')}`;
-
-      reviews[id] = {
-        ease: Math.round(ease * 100) / 100,
-        interval,
-        reps,
-        dueDate: nextDueStr,
-        lastReviewed: todayStr,
-      };
-
-      saveReviews(reviews);
-
-      // Mastery integration
-      const mastered = loadMastered();
-      if (grade >= 4) {
-        mastered.add(id);
-        saveMastered(mastered);
-      } else if (grade === 1) {
-        mastered.delete(id);
-        saveMastered(mastered);
-      }
-
-      updateMasterButtonState();
-      updateMasteryStats();
-
-      // Reset drawer and advance
-      const drawer = document.getElementById('solutionDrawer');
-      const solText = document.getElementById('toggleSolText');
-      if (drawer) drawer.style.display = 'none';
-      if (solText) solText.textContent = 'Reveal Solution';
-
-      nextPuzzle();
     }
 
     function onSearchInput() {
@@ -768,8 +586,6 @@
     window.toggleMasteredCurrent = toggleMasteredCurrent;
     window.jumpToPuzzle = jumpToPuzzle;
     window.initCustomPillSelect = initCustomPillSelect;
-    window.toggleReviewMode = toggleReviewMode;
-    window.ratePuzzle = ratePuzzle;
     window.fetchPuzzles = fetchPuzzles;
 
     Object.defineProperty(window, 'allPuzzles', {
@@ -798,7 +614,6 @@
 
     initInitialPuzzle();
     fetchPuzzles();
-    syncReviewsFromServer();
 
     let puzzleViewedThisSession = (window.location.hash === '#puzzles');
     const tabBtnPuzzles = document.getElementById('tabBtnPuzzles');

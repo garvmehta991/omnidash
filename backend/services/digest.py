@@ -17,7 +17,6 @@ from backend.services.db import (
 from backend.services.codeforces import get_cf_stats
 from backend.services.config import load_deadlines
 from backend.services.contests import get_contest_data
-from backend.services.attendance import get_attendance_summary
 from backend.services.notify import send_notification
 
 logger = logging.getLogger("omnidash.digest")
@@ -96,11 +95,6 @@ def compile_weekly_digest() -> Dict[str, Any]:
         if start_ts and now_ts <= start_ts <= ahead_ts:
             upcoming_contests.append(c)
 
-    # 7. Attendance Health
-    att_summary = get_attendance_summary()
-    att_overall = att_summary.get("overall", {})
-    att_warnings = att_summary.get("low_courses", [])
-
     return {
         "period": f"{seven_days_ago.strftime('%b %d')} - {now.strftime('%b %d')}",
         "xp": {
@@ -127,11 +121,6 @@ def compile_weekly_digest() -> Dict[str, Any]:
             "deadlines": upcoming_deadlines,
             "contests": upcoming_contests[:5],
         },
-        "attendance": {
-            "percentage": att_overall.get("percentage", 100.0),
-            "warnings_count": len(att_warnings),
-            "low_courses": att_warnings,
-        },
     }
 
 
@@ -143,7 +132,6 @@ def format_digest_message(digest: Dict[str, Any]) -> str:
     ritual = digest.get("ritual", {})
     cf = digest.get("codeforces", {})
     upcoming = digest.get("upcoming", {})
-    att = digest.get("attendance", {})
 
     lines = [
         f"📊 OmniDash Weekly Digest ({period})",
@@ -168,11 +156,6 @@ def format_digest_message(digest: Dict[str, Any]) -> str:
         lines.append(f"⚔️ Contests Next 7 Days ({len(cnt_list)}):")
         for c in cnt_list[:3]:
             lines.append(f"• {c.get('name', '')} ({c.get('start_time_ist', '')})")
-
-    pct = att.get("percentage", 100.0)
-    warn_cnt = att.get("warnings_count", 0)
-    lines.append("")
-    lines.append(f"🎓 Attendance: {pct}%" + (f" ({warn_cnt} courses need recovery!)" if warn_cnt > 0 else " (All Safe)"))
 
     return "\n".join(lines)
 

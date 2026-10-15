@@ -98,19 +98,3 @@ def get_random_puzzle(puzzles: Optional[List[Dict[str, Any]]] = None) -> Optiona
         return None
     return random.choice(puzzles)
 
-
-def get_puzzle_reviews() -> Dict[str, Any]:
-    """Loads spaced-repetition SM-2 review progress from SQLite."""
-    from backend.services.db import db_get_config
-    res = db_get_config("puzzle_reviews", default={})
-    return res if isinstance(res, dict) else {}
-
-
-def save_puzzle_reviews(reviews: Dict[str, Any]) -> Dict[str, Any]:
-    """Persists spaced-repetition SM-2 review progress into SQLite."""
-    from backend.services.db import db_set_config
-    if not isinstance(reviews, dict):
-        reviews = {}
-    db_set_config("puzzle_reviews", reviews)
-    return reviews
-

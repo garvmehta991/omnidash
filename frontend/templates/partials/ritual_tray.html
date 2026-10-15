@@ -5,6 +5,7 @@
       <span class="ritual-tray-heading">Ritual</span>
       <div class="ritual-tray-sub">
         <span id="ritualTrayCounter">{{ '4/4 Locked' if ritual_status.completed else ((ritual_status.count|default(0))|string ~ '/4 Done') }}</span>
+        <span id="commitmentsCounter" style="display:none;">{{ '4/4 Locked' if ritual_status.completed else ((ritual_status.count|default(0))|string ~ '/4 Done') }}</span>
         <span class="ritual-tray-sep">·</span>
         <span id="ritualTrayStreak">{{ ritual_status.streak|default(1) }}d streak</span>
       </div>
@@ -56,7 +57,23 @@
             <span class="custom-check-box"></span>
         <div class="commitment-text-wrap">
           <span class="commitment-main">Coursework</span>
-          <button type="button" class="commit-deep-link-btn od-btn od-btn--ghost" onclick="event.stopPropagation(); if(typeof openCourseLinks==='function') openCourseLinks(); else if(typeof openModal==='function') openModal('courseLinksModal'); else window.location.href='/?links=1';">Links</button>
+          <span class="ritual-course-links" id="ritualCourseLinks">
+            {% if courses %}
+              {% if courses is mapping %}
+                {% for code, c in courses.items() %}
+                  {% if c.url %}
+                    <a href="{{ c.url }}" class="commit-deep-link od-btn od-btn--ghost" target="_blank" rel="noopener noreferrer" title="{{ c.name|default(code) }}">{{ code }}</a>
+                  {% endif %}
+                {% endfor %}
+              {% else %}
+                {% for c in courses %}
+                  {% if c.url %}
+                    <a href="{{ c.url }}" class="commit-deep-link od-btn od-btn--ghost" target="_blank" rel="noopener noreferrer" title="{{ c.name|default(c.code) }}">{{ c.code }}</a>
+                  {% endif %}
+                {% endfor %}
+              {% endif %}
+            {% endif %}
+          </span>
         </div>
       </label>
     </div>

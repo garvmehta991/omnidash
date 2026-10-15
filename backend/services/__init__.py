@@ -29,8 +29,6 @@ from .puzzles import (
     get_daily_puzzle,
     get_random_puzzle,
     get_puzzles_payload,
-    get_puzzle_reviews,
-    save_puzzle_reviews,
 )
 from .search import (
     search_fts,
@@ -94,15 +92,6 @@ from .db import (
     is_deadline_within_retention,
 )
 from .calendar import generate_calendar_ics
-from .attendance import (
-    calculate_attendance_stats,
-    get_attendance_summary,
-    log_attendance,
-    toggle_attendance,
-    delete_attendance,
-    check_attendance_and_notify,
-    update_course_baseline,
-)
 from .digest import (
     compile_weekly_digest,
     format_digest_message,
@@ -195,19 +184,10 @@ __all__ = [
     "db_save_ritual_status",
     "db_get_ritual_history",
     "db_calculate_ritual_streak",
-    "get_puzzle_reviews",
-    "save_puzzle_reviews",
     "search_fts",
     "index_vault_and_puzzles",
     "delete_indexed_vault_path",
     "generate_calendar_ics",
-    "calculate_attendance_stats",
-    "get_attendance_summary",
-    "log_attendance",
-    "toggle_attendance",
-    "delete_attendance",
-    "check_attendance_and_notify",
-    "update_course_baseline",
     "compile_weekly_digest",
     "format_digest_message",
     "send_weekly_digest",

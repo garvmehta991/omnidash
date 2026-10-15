@@ -42,7 +42,6 @@ class TestWeeklyDigest(unittest.TestCase):
         self.assertIn("upcoming", digest)
         self.assertIn("deadlines", digest["upcoming"])
         self.assertIn("contests", digest["upcoming"])
-        self.assertIn("attendance", digest)
 
     def test_format_digest_message(self):
         digest = compile_weekly_digest()
@@ -51,7 +50,6 @@ class TestWeeklyDigest(unittest.TestCase):
         self.assertIn("XP Gained", msg)
         self.assertIn("Focus:", msg)
         self.assertIn("Ritual Streak:", msg)
-        self.assertIn("Attendance:", msg)
 
     @patch("backend.services.digest.send_notification")
     def test_send_weekly_digest_dispatch(self, mock_send):
@@ -116,9 +114,8 @@ class TestPhoneQuickCapture(unittest.TestCase):
     def test_quick_capture_attendance(self):
         res = parse_and_capture("att: CST-107 attended")
         self.assertEqual(res["status"], "success")
-        self.assertEqual(res["type"], "attendance")
-        self.assertEqual(res["item"]["course_code"], "CST-107")
-        self.assertEqual(res["item"]["status"], "attended")
+        self.assertEqual(res["type"], "note")
+        self.assertIn("CST-107", res["item"]["content"])
 
     def test_quick_capture_note_fallback_and_explicit(self):
         # 1. Explicit note:

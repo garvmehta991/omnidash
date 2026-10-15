@@ -1567,20 +1567,7 @@ body[data-section="drive"] .kiosk-header {
   padding-top: var(--space-3);
 }
 
-/* --------------------------------------------------------------------------
-   Mobile Responsive Navigation & Feed (Hidden on Desktop)
-   -------------------------------------------------------------------------- */
-.mobile-section-nav {
-  display: none;
-}
 
-.mobile-day-selector {
-  display: none;
-}
-
-.timetable-day-feed {
-  display: none;
-}
 
 /* --------------------------------------------------------------------------
    Toast Notifications

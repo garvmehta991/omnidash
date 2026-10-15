@@ -101,20 +101,6 @@
       },
     },
     {
-      id: 'nav-arena-gauntlet',
-      title: 'Arena: Interview Gauntlet',
-      desc: 'Combined 3-stage timed rehearsal (Zetamac + Puzzle + Typing)',
-      category: 'Arena',
-      badge: 'Tab',
-      action: () => {
-        if (window.location.pathname === '/arena' && typeof window.switchArenaTab === 'function') {
-          window.switchArenaTab('gauntlet-view');
-        } else {
-          window.location.href = '/arena#gauntlet';
-        }
-      },
-    },
-    {
       id: 'nav-vault',
       title: 'Personal Drive & Study Vault',
       desc: 'Browse lecture notes, syllabi, and C++ blueprints',

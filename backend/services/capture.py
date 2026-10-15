@@ -14,7 +14,6 @@ from typing import Dict, Any, Optional, Tuple
 from backend.core.config import settings
 from backend.core.timeutil import now_ist
 from backend.services.config import load_courses, load_deadlines, save_deadlines
-from backend.services.attendance import log_attendance
 from backend.services.db import db_add_quick_note
 
 logger = logging.getLogger("omnidash.capture")
@@ -152,34 +151,13 @@ def parse_and_capture(text: str, capture_type: Optional[str] = None) -> Dict[str
         c_type = "deadline"
         clean_text = re.sub(r'^(?:dl|deadline)[:\s]+', '', raw, flags=re.IGNORECASE).strip()
     elif raw.lower().startswith("att:") or raw.lower().startswith("attendance:"):
-        c_type = "attendance"
-        clean_text = re.sub(r'^(?:att|attendance)[:\s]+', '', raw, flags=re.IGNORECASE).strip()
+        c_type = "note"
+        clean_text = raw.strip()
     elif raw.lower().startswith("note:"):
         c_type = "note"
         clean_text = re.sub(r'^note[:\s]+', '', raw, flags=re.IGNORECASE).strip()
 
-    # 2. Handle Attendance capture
-    if c_type == "attendance":
-        course_code, rem = _extract_course(clean_text, courses)
-        status = "missed" if re.search(r'\b(missed|absent|skip)\b', rem, re.IGNORECASE) else "attended"
-        if not course_code:
-            # Try to grab the first word as course code
-            parts = clean_text.split()
-            if parts:
-                course_code = parts[0].upper()
-        if not course_code:
-            return {"status": "error", "message": "Could not identify course code for attendance."}
-
-        att_res = log_attendance(course_code=course_code, status=status)
-        return {
-            "status": "success",
-            "type": "attendance",
-            "item": att_res.get("record"),
-            "course_stats": att_res.get("course_stats"),
-            "message": f"Logged attendance for {course_code} ({status})",
-        }
-
-    # 3. Detect or handle Deadline capture
+    # 2. Detect or handle Deadline capture
     is_deadline_intent = (
         c_type == "deadline"
         or re.search(r'\b(due|deadline|by tomorrow|by friday|by monday|by tonight)\b', clean_text, re.IGNORECASE)

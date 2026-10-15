@@ -264,65 +264,6 @@
 
     </div>
 
-    <!-- Course Attendance Tracker (Mission E2) -->
-    {% set att = attendance_summary if attendance_summary is defined and attendance_summary else {} %}
-    {% set att_overall = att.overall if att.overall is defined and att.overall else {'percentage': 100.0, 'has_warnings': false, 'attended': 0, 'total': 0, 'status': 'safe'} %}
-    {% set att_courses = att.courses if att.courses is defined and att.courses else {} %}
-    <section class="attendance-tracker-section od-panel" id="attendanceSection" style="margin-bottom: var(--space-4);">
-      <div class="od-panel__header" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
-        <div style="display: flex; align-items: center; gap: 0.75rem;">
-          <span class="od-panel__title">Course Attendance Tracker</span>
-          <span class="cf-rank-pill {% if att_overall.percentage < 75 %}rank-newbie{% elif att_overall.has_warnings %}rank-specialist{% else %}rank-expert{% endif %}" style="font-size: var(--text-xs); padding: 2px 8px;">
-            {{ att_overall.percentage }}% Overall
-          </span>
-        </div>
-        <div style="font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim);">
-          Minimum Target: <strong>75% Cutoff</strong> • Logged: {{ att_overall.attended }}/{{ att_overall.total }} classes held
-        </div>
-      </div>
-
-      <div class="attendance-courses-grid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-3); padding: var(--space-3);">
-        {% for code, c in att_courses.items() %}
-          <div class="attendance-course-card" style="border: 1px solid var(--line); padding: var(--space-3); border-radius: 4px; background: var(--bg-surface, #121214);">
-            <div style="display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 0.35rem;">
-              <span style="font-family: var(--font-mono); font-weight: 600; font-size: var(--text-sm); color: var(--text);">
-                {{ code }}
-              </span>
-              <span style="font-family: var(--font-mono); font-size: var(--text-xs); font-weight: 600; color: {% if c.status == 'critical' %}#ef4444{% elif c.status == 'warning' %}#f59e0b{% else %}#10b981{% endif %};">
-                {{ c.percentage }}%
-              </span>
-            </div>
-            <div style="font-size: var(--text-xs); color: var(--text-dim); margin-bottom: 0.5rem; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" title="{{ c.name }}">
-              {{ c.name }}
-            </div>
-
-            <!-- Progress bar -->
-            <div style="height: 4px; width: 100%; background: var(--line); border-radius: 2px; margin-bottom: 0.6rem; overflow: hidden;">
-              <div style="height: 100%; width: {{ [c.percentage, 100]|min }}%; background: {% if c.status == 'critical' %}#ef4444{% elif c.status == 'warning' %}#f59e0b{% else %}#10b981{% endif %}; transition: width 0.3s ease;"></div>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; font-family: var(--font-mono); font-size: var(--text-xs); margin-bottom: 0.5rem;">
-              <span style="color: var(--text-dim);">Held: {{ c.attended }}/{{ c.total }}</span>
-              {% if c.status == 'critical' %}
-                <span style="color: #ef4444; font-weight: 600;">Must attend next {{ c.must_attend }}</span>
-              {% elif c.status == 'warning' %}
-                <span style="color: #f59e0b; font-weight: 600;">Can miss: {{ c.can_miss }}</span>
-              {% elif c.total == 0 %}
-                <span style="color: var(--text-faint);">No classes yet</span>
-              {% else %}
-                <span style="color: var(--text-dim);">Can miss: {{ c.can_miss }}</span>
-              {% endif %}
-            </div>
-
-            <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
-              <button class="od-btn od-btn--ghost" style="padding: 2px 6px; font-size: 11px; font-family: var(--font-mono);" onclick="quickLogAttendance('{{ code }}', 'attended')" title="Log class attended">+ Attended</button>
-              <button class="od-btn od-btn--ghost" style="padding: 2px 6px; font-size: 11px; font-family: var(--font-mono);" onclick="quickLogAttendance('{{ code }}', 'missed')" title="Log class missed">+ Missed</button>
-            </div>
-          </div>
-        {% endfor %}
-      </div>
-    </section>
-
     <!-- Focus Analytics Heatmap (Mission 12) -->
     <section class="focus-heatmap-section od-panel" id="focusHeatmapSection">
       <div class="od-panel__header">
@@ -588,21 +529,6 @@
           if (btn) btn.disabled = false;
           if (icon) icon.classList.remove('spinning');
         });
-    }
-
-    function quickLogAttendance(courseCode, status) {
-      fetch('/api/attendance/log', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ course_code: courseCode, status: status })
-      })
-      .then(res => res.json())
-      .then(data => {
-        if (data.status === 'success') {
-          window.location.reload();
-        }
-      })
-      .catch(err => console.error('Attendance log error:', err));
     }
   </script>
   <script src="/static/js/global-timer.js?v={{ asset_version|default('2.7') }}"></script>

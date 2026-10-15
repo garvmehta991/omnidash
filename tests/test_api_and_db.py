@@ -811,65 +811,33 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         self.assertIn('src="/static/js/modules/focus-heatmap.js', html_prof)
 
     def test_spaced_repetition_puzzle_review_queue_and_api(self):
-        """Verify SM-2 spaced repetition queue API and arena template controls (Mission 13)."""
-        # 1. API: GET /api/puzzles/reviews and POST /api/puzzles/reviews
+        """Verify SM-2 spaced repetition queue API and controls are removed (Phase 1.1)."""
+        # 1. API: /api/puzzles/reviews route is deleted -> 404
         resp = self.client.get("/api/puzzles/reviews")
-        self.assertEqual(resp.status_code, 200)
-        self.assertEqual(resp.get_json().get("status"), "ok")
+        self.assertEqual(resp.status_code, 404)
 
-        test_reviews = {
-            "p1": {"ease": 2.5, "interval": 1, "reps": 1, "dueDate": "2026-10-16", "lastReviewed": "2026-10-15"},
-            "p2": {"ease": 2.65, "interval": 6, "reps": 2, "dueDate": "2026-10-21", "lastReviewed": "2026-10-15"},
-        }
-        post_resp = self.client.post("/api/puzzles/reviews", json={"reviews": test_reviews})
-        self.assertEqual(post_resp.status_code, 200)
-        self.assertEqual(post_resp.get_json().get("reviews"), test_reviews)
-
-        # 2. Verify persistence on subsequent GET
-        get_resp2 = self.client.get("/api/puzzles/reviews")
-        self.assertEqual(get_resp2.status_code, 200)
-        self.assertEqual(get_resp2.get_json().get("reviews").get("p1", {}).get("interval"), 1)
-
-        # 3. Verify storage migration map has puzzle_reviews
-        storage_js_path = os.path.join(settings.BASE_DIR, "frontend", "static", "js", "utils", "storage.js")
-        with open(storage_js_path, "r", encoding="utf-8") as f:
-            storage_js = f.read()
-        self.assertIn("'puzzle_reviews': 'omnidash:puzzle_reviews'", storage_js)
-
-        # 4. Verify arena template renders review toggle and SM-2 recall rating buttons
+        # 2. Verify arena template has no SM-2 review toggle or recall rating strip
         arena_resp = self.client.get("/arena")
         self.assertEqual(arena_resp.status_code, 200)
         arena_html = arena_resp.data.decode()
-        self.assertIn('id="reviewModeToggleBtn"', arena_html)
-        self.assertIn('id="dueReviewBadge"', arena_html)
-        self.assertIn('id="solutionRatingStrip"', arena_html)
-        self.assertIn("ratePuzzle(1)", arena_html)
-        self.assertIn("ratePuzzle(3)", arena_html)
-        self.assertIn("ratePuzzle(4)", arena_html)
-        self.assertIn("ratePuzzle(5)", arena_html)
+        self.assertNotIn('id="reviewModeToggleBtn"', arena_html)
+        self.assertNotIn('id="dueReviewBadge"', arena_html)
+        self.assertNotIn('id="solutionRatingStrip"', arena_html)
 
     def test_interview_gauntlet_markup_and_engine(self):
-        """Verify Interview Gauntlet navigation, view screens, and static JS engine (Mission 14)."""
-        # 1. Static asset loads correctly
+        """Verify Interview Gauntlet navigation, view screens, and static JS engine are removed (Phase 1.1)."""
+        # 1. Static asset deleted -> 404
         js_resp = self.client.get("/static/js/modules/arena-gauntlet.js")
-        self.assertEqual(js_resp.status_code, 200)
-        js_code = js_resp.data.decode()
-        self.assertIn("startGauntlet", js_code)
-        self.assertIn("copyGauntletShareString", js_code)
+        self.assertEqual(js_resp.status_code, 404)
 
-        # 2. Arena page markup contains Gauntlet tab and stage screens
+        # 2. Arena page markup no longer contains Gauntlet tab or stage screens
         arena_resp = self.client.get("/arena")
         self.assertEqual(arena_resp.status_code, 200)
         html = arena_resp.data.decode()
-        self.assertIn('id="tabBtnGauntlet"', html)
-        self.assertIn('id="gauntlet-view"', html)
-        self.assertIn('id="gauntletStageTracker"', html)
-        self.assertIn('id="gauntletScreenReady"', html)
-        self.assertIn('id="gauntletScreenStage1"', html)
-        self.assertIn('id="gauntletScreenStage2"', html)
-        self.assertIn('id="gauntletScreenStage3"', html)
-        self.assertIn('id="gauntletScreenResults"', html)
-        self.assertIn('src="/static/js/modules/arena-gauntlet.js', html)
+        self.assertNotIn('id="tabBtnGauntlet"', html)
+        self.assertNotIn('id="gauntlet-view"', html)
+        self.assertNotIn('id="gauntletStageTracker"', html)
+        self.assertNotIn('src="/static/js/modules/arena-gauntlet.js', html)
 
     def test_full_text_search_api_and_indexing(self):
         """Verify SQLite FTS5 search indexing, query ranking, and markup integration (Mission 15)."""

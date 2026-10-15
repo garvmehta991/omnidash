@@ -37,7 +37,6 @@
   // Local state
   let timetableGridData = [];
   let coursesData = {};
-  let selectedMobileDay = "Today";
   let activePlatformFilter = "all";
 
   // Simulation params
@@ -138,65 +137,14 @@
   }
   window.updateContestsDisplay = updateContestsDisplay;
 
-  let lastGreetingMinute = -1;
   function updateDashboardGreeting(ist) {
     const greetingEl = document.getElementById("dashboardGreeting");
     if (!greetingEl) return;
-
-    const curMin = ist.getHours() * 60 + ist.getMinutes();
-    if (curMin === lastGreetingMinute) return;
-    lastGreetingMinute = curMin;
-
     const hour = ist.getHours();
-    let streakDays = 0;
-    const streakEl = document.getElementById("commitmentsStreakDays");
-    if (streakEl) {
-      const match = streakEl.textContent.match(/(\d+)/);
-      if (match) streakDays = parseInt(match[1], 10);
-    }
-
-    const variants = [];
-
-    if (streakDays >= 7) {
-      variants.push(
-        `${streakDays}-day streak. Pure mechanical discipline. Keep the chain unbroken.`,
-        `${streakDays} days without missing a sprint. The compound interest is stacking.`
-      );
-    } else if (streakDays >= 3) {
-      variants.push(
-        `Day ${streakDays} streak. The momentum is real — don't blow it now.`,
-        `${streakDays}-day rhythm established. Execute the 4 sprints.`
-      );
-    }
-
-    if (hour >= 0 && hour < 5) {
-      variants.push(
-        "Either you're building an exchange or your sleep schedule is cooked.",
-        "Nothing good happens after 2 AM, except zero-latency code.",
-        "Late-night terminal session. Don't push straight to prod."
-      );
-    } else if (hour >= 5 && hour < 12) {
-      variants.push(
-        "Caffeine loaded. Time to pretend we enjoy DP state transitions.",
-        "The market is indifferent to your feelings. Your compiler is too.",
-        "Morning session. Clear the memory buffer and get after it."
-      );
-    } else if (hour >= 12 && hour < 17) {
-      variants.push(
-        "Midday slump. Push through before the brain fog catches up.",
-        "Optimal memory bandwidth achieved. Don't waste it on tab hopping.",
-        "Afternoon engineering block. High focus, zero distractions."
-      );
-    } else {
-      variants.push(
-        "Evening sprint. Close out the 4 rituals before dinner calls.",
-        "The clock is ticking. One more clean AC won't hurt.",
-        "Nightfall protocols active. Lock in the daily quota."
-      );
-    }
-
-    const seed = (ist.getDate() * 24 + hour) % variants.length;
-    greetingEl.textContent = variants[seed];
+    let text = "Good evening.";
+    if (hour >= 5 && hour < 12) text = "Good morning.";
+    else if (hour >= 12 && hour < 17) text = "Good afternoon.";
+    greetingEl.textContent = text;
   }
 
   /**
@@ -284,51 +232,14 @@
             `;
           }
         } else {
-          const todayLogs = (window.attendanceSummary && window.attendanceSummary.today_logs) || {};
-          const isAttended = todayLogs[course + "_" + activeSlot.id] === "attended";
-
-          if (isAttended) {
-            activeCell.classList.add("is-slot-attended");
-          } else {
-            activeCell.classList.remove("is-slot-attended");
-          }
-
-          let attBadge = activeCell.querySelector(".live-cell-att-badge");
-          if (!attBadge) {
-            attBadge = document.createElement("button");
-            attBadge.className = `live-cell-att-badge ${isAttended ? 'is-attended' : ''}`;
-            attBadge.textContent = isAttended ? "✓" : "+";
-            attBadge.title = isAttended ? "Attended (click to toggle)" : "Log Attendance";
-            attBadge.onclick = (e) => {
-              e.stopPropagation();
-              window.toggleCurrentSlotAttendance(course, activeSlot.id);
-            };
-            activeCell.appendChild(attBadge);
-          } else {
-            attBadge.className = `live-cell-att-badge ${isAttended ? 'is-attended' : ''}`;
-            attBadge.textContent = isAttended ? "✓" : "+";
-            attBadge.title = isAttended ? "Attended (click to toggle)" : "Log Attendance";
-          }
-
           if (statusPill) {
             statusPill.innerHTML = `
               <span class="live-pulse-dot"></span>
               <span><strong>Now:</strong> ${course}</span>
-              <button class="live-att-btn ${isAttended ? 'is-attended' : ''}" onclick="event.stopPropagation(); window.toggleCurrentSlotAttendance('${course}', '${activeSlot.id}')" title="Tap to toggle attendance for current class">
-                ${isAttended ? '✓ Attended' : '+ Mark Attended'}
-              </button>
             `;
           }
         }
       }
-
-      document.querySelectorAll(".day-feed-card").forEach((card) => {
-        if (card.dataset.slotId === activeSlot.id && (selectedMobileDay === "Today" || selectedMobileDay === dayName)) {
-          card.classList.add("active-slot-feed");
-        } else {
-          card.classList.remove("active-slot-feed");
-        }
-      });
     } else {
       if (currentMinutes < SLOTS[0].start) {
         const minsLeft = SLOTS[0].start - currentMinutes;
@@ -357,81 +268,7 @@
     return m > 0 ? `${h}h ${m}m` : `${h}h`;
   }
 
-  /**
-   * Mobile Day Timeline Feed
-   */
-  function renderMobileDayFeed() {
-    const feedContainer = document.getElementById("mobileDayFeed");
-    const gridWrap = document.getElementById("tableGridWrap");
-    if (!feedContainer || !timetableGridData.length) return;
 
-    if (selectedMobileDay === "Grid") {
-      feedContainer.style.display = "none";
-      if (gridWrap) {
-        gridWrap.style.display = "block";
-        gridWrap.classList.remove("mobile-table-hidden");
-      }
-      return;
-    }
-
-    feedContainer.style.display = "flex";
-    if (gridWrap) {
-      gridWrap.style.display = "none";
-      gridWrap.classList.add("mobile-table-hidden");
-    }
-
-    const ist = getISTDate();
-    let todayName = DAYS_ORDER[ist.getDay()];
-    if (simDay) todayName = simDay;
-
-    let targetDay = selectedMobileDay;
-    if (targetDay === "Today") {
-      targetDay = WEEKDAYS.includes(todayName) ? todayName : "Monday";
-    }
-
-    let cardsHtml = "";
-
-    timetableGridData.forEach((row) => {
-      const slot = row.slot;
-      const cell = row.cells[targetDay] || { type: "EMPTY" };
-      const courseInfo = coursesData[cell.course] || {};
-      const courseUrl = courseInfo.url || "";
-
-      if (slot.is_lunch || cell.type === "LUNCH") {
-        cardsHtml += `
-          <div class="day-feed-lunch" data-slot-id="${slot.slot_id}">
-            <span>LUNCH</span>
-            <span class="day-feed-time">${slot.time}</span>
-          </div>
-        `;
-      } else if (cell.type === "EMPTY" || !cell.course) {
-        cardsHtml += `
-          <div class="day-feed-empty" data-slot-id="${slot.slot_id}">
-            <span>Free</span>
-            <span class="day-feed-time">${slot.time}</span>
-          </div>
-        `;
-      } else {
-        const tagClass = `tag-${cell.badge_color || "lecture"}`;
-        cardsHtml += `
-          <div class="day-feed-card" data-slot-id="${slot.slot_id}" ${courseUrl ? `onclick="window.open('${courseUrl}', '_blank')"` : ""}>
-            <div class="day-feed-header">
-              <div style="display:flex; align-items:center; gap:8px;">
-                <span class="cell-tag ${tagClass}">${cell.type}</span>
-                <span class="day-feed-course">${cell.course}</span>
-                ${courseUrl ? '<span class="cell-link-icon" style="margin-left:0;">↗</span>' : ''}
-              </div>
-              <span class="day-feed-time">${slot.time}</span>
-            </div>
-            ${cell.room ? `<div class="day-feed-meta"><span class="cell-room">${cell.room}</span></div>` : ""}
-          </div>
-        `;
-      }
-    });
-
-    feedContainer.innerHTML = cardsHtml;
-    updateTimetableState(ist);
-  }
 
   /**
    * Contest Countdowns
@@ -540,43 +377,7 @@
       });
   };
 
-  // Attendance Tracker Actions
-  window.toggleCurrentSlotAttendance = function (courseCode, slotId) {
-    fetch("/api/attendance/toggle", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ course_code: courseCode, slot_id: slotId }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.status === "success") {
-          window.attendanceSummary = data.summary;
-          const isAtt = data.record && data.record.status === "attended";
-          showToast(isAtt ? `Marked ${courseCode} attended (${data.course_stats.percentage}%)` : `Toggled ${courseCode} attendance`);
-          updateAttendanceUI(data.summary);
-          updateTimetableLiveHighlight();
-        }
-      })
-      .catch((err) => console.error("Toggle attendance error:", err));
-  };
 
-  window.quickLogAttendance = function (courseCode, status = "attended") {
-    fetch("/api/attendance/log", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ course_code: courseCode, status: status }),
-    })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data.status === "success") {
-          window.attendanceSummary = data.summary;
-          showToast(`Logged ${courseCode} ${status} (${data.course_stats.percentage}%)`);
-          updateAttendanceUI(data.summary);
-          updateTimetableLiveHighlight();
-        }
-      })
-      .catch((err) => console.error("Quick log attendance error:", err));
-  };
 
   // Phone Quick-Capture Action (Mission E3)
   window.submitQuickCapture = function () {
@@ -632,73 +433,7 @@
       });
   };
 
-  function updateAttendanceUI(summary) {
-    if (!summary) return;
-    const topBadge = document.getElementById("topAttOverallPill");
-    if (topBadge && summary.overall) {
-      topBadge.textContent = `${summary.overall.percentage}%`;
-      topBadge.style.color = summary.overall.percentage < 75 ? "#ef4444" : summary.overall.has_warnings ? "#f59e0b" : "#10b981";
-    }
 
-    const modalBadge = document.getElementById("modalOverallAttBadge");
-    if (modalBadge && summary.overall) {
-      modalBadge.textContent = `Overall: ${summary.overall.percentage}% (${summary.overall.attended}/${summary.overall.total})`;
-      modalBadge.style.color = summary.overall.percentage < 75 ? "#ef4444" : summary.overall.has_warnings ? "#f59e0b" : "#10b981";
-    }
-
-    // Update modal list items
-    const rows = document.querySelectorAll(".att-modal-row");
-    rows.forEach((row) => {
-      const cCode = row.dataset.course;
-      const cData = summary.courses && summary.courses[cCode];
-      if (cData) {
-        const pctEl = row.querySelector(".att-pct-val");
-        if (pctEl) {
-          pctEl.textContent = `${cData.percentage}%`;
-          pctEl.style.color = cData.status === "critical" ? "#ef4444" : cData.status === "warning" ? "#f59e0b" : "#10b981";
-        }
-        const barFill = row.querySelector(".att-bar-fill");
-        if (barFill) {
-          barFill.style.width = `${Math.min(cData.percentage, 100)}%`;
-          barFill.style.background = cData.status === "critical" ? "#ef4444" : cData.status === "warning" ? "#f59e0b" : "#10b981";
-        }
-        const heldEl = row.querySelector(".att-held-text");
-        if (heldEl) heldEl.textContent = `Held: ${cData.attended}/${cData.total}`;
-        const missEl = row.querySelector(".att-miss-text");
-        if (missEl) {
-          if (cData.status === "critical") {
-            missEl.textContent = `Must attend next ${cData.must_attend}`;
-            missEl.style.color = "#ef4444";
-          } else {
-            missEl.textContent = `Can miss: ${cData.can_miss}`;
-            missEl.style.color = cData.status === "warning" ? "#f59e0b" : "var(--text-dim)";
-          }
-        }
-      }
-    });
-
-    // Update pills row on dashboard
-    const pillsRow = document.getElementById("attendancePillsRow");
-    if (pillsRow && summary.courses) {
-      let pillsHtml = "";
-      Object.values(summary.courses).forEach((c) => {
-        let tagHtml = "";
-        if (c.status === "critical") tagHtml = `<span class="att-pill-tag att-tag-crit">CRIT</span>`;
-        else if (c.status === "warning") tagHtml = `<span class="att-pill-tag att-tag-warn">WARN</span>`;
-        else if (c.total > 0) tagHtml = `<span class="att-pill-tag att-tag-miss">+${c.can_miss}</span>`;
-
-        pillsHtml += `
-          <span class="att-pill att-pill--${c.status}" onclick="openModal('attendanceModal')" title="${c.name}: ${c.attended}/${c.total} held. ${c.status === 'critical' ? `Must attend next ${c.must_attend}!` : `Can miss: ${c.can_miss}`}">
-            <span class="att-pill-code">${c.code}</span>
-            <span class="att-pill-pct">${c.percentage}%</span>
-            ${tagHtml}
-          </span>
-        `;
-      });
-      pillsRow.innerHTML = pillsHtml;
-    }
-  }
-  window.updateAttendanceUI = updateAttendanceUI;
 
   // System Vitals Live Polling (every 3s)
   function pollSystemVitals() {
@@ -1237,28 +972,7 @@
     });
   }
 
-  // Mobile section navigation (Timetable vs Contests vs Deadlines)
-  function setupMobileSectionNav() {
-    const tabs = document.querySelectorAll(".nav-tab");
-    tabs.forEach((tab) => {
-      tab.addEventListener("click", () => {
-        tabs.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
 
-        const targetId = tab.dataset.target;
-        const timetable = document.getElementById("section-timetable");
-        const contests = document.getElementById("section-contests");
-        const deadlines = document.getElementById("section-deadlines");
-
-        [timetable, contests, deadlines].forEach((el) => {
-          if (el) el.classList.add("mobile-hidden");
-        });
-
-        const activeEl = document.getElementById(targetId);
-        if (activeEl) activeEl.classList.remove("mobile-hidden");
-      });
-    });
-  }
 
   // ==========================================================================
   // Intern Season Countdown
@@ -1337,17 +1051,6 @@
     }
   }
 
-  function setupMobileDaySelector() {
-    document.querySelectorAll(".day-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        document.querySelectorAll(".day-pill").forEach((p) => p.classList.remove("active"));
-        pill.classList.add("active");
-        selectedMobileDay = pill.dataset.day;
-        renderMobileDayFeed();
-      });
-    });
-  }
-
   // Init
   document.addEventListener("DOMContentLoaded", () => {
     const ttElem = document.getElementById("timetableData");
@@ -1360,8 +1063,6 @@
       try { coursesData = JSON.parse(cElem.textContent); } catch (e) {}
     }
 
-    setupMobileSectionNav();
-    setupMobileDaySelector();
     setupPlatformFilters();
 
     // Custom Circular Checkbox SVG Injector
@@ -1372,21 +1073,6 @@
     // War Room Features
     initInternCountdown();
     updateCommitmentsUI();
-
-    if (window.innerWidth <= 768) {
-      renderMobileDayFeed();
-    }
-
-    window.addEventListener("resize", () => {
-      if (window.innerWidth <= 768) {
-        renderMobileDayFeed();
-      } else {
-        const feed = document.getElementById("mobileDayFeed");
-        const grid = document.getElementById("tableGridWrap");
-        if (feed) feed.style.display = "none";
-        if (grid) grid.style.display = "block";
-      }
-    });
 
     // Modal backdrop click and keydown handling
     document.querySelectorAll(".modal-overlay").forEach((overlay) => {
@@ -1612,15 +1298,6 @@
   }
 
     initDailyQuote();
-    const attDataScript = document.getElementById("attendanceSummaryData");
-    if (attDataScript) {
-      try {
-        window.attendanceSummary = JSON.parse(attDataScript.textContent);
-        updateAttendanceUI(window.attendanceSummary);
-      } catch (e) {
-        console.error("Failed to parse attendanceSummaryData:", e);
-      }
-    }
     updateClock();
     if (window.ticker) {
       window.ticker.subscribe(updateClock, 1000);

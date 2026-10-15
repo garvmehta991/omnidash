@@ -563,12 +563,6 @@
               <span id="unsolvedBtnText">Unsolved Only</span>
             </button>
 
-            <!-- Today's Review Toggle (Mission 13 SM-2) -->
-            <button id="reviewModeToggleBtn" onclick="toggleReviewMode()" class="puzzle-pill-btn" title="Spaced Repetition Review Queue">
-              <span id="reviewBtnText">Today's Review</span>
-              <span class="due-badge" id="dueReviewBadge">0</span>
-            </button>
-
             <!-- Search Input -->
             <div class="search-input-wrap">
               <input type="text" id="puzzlesSearch" oninput="onSearchInput()" placeholder="Search puzzles..." class="puzzles-search-box od-input">
@@ -635,17 +629,6 @@
             <div class="solution-body-content" id="cardSolution">
               <!-- Dynamically populated and rendered with KaTeX -->
             </div>
-
-            <!-- SM-2 Spaced Repetition Recall Rating Strip -->
-            <div class="solution-rating-strip" id="solutionRatingStrip">
-              <span class="rating-strip-label">Rate Recall (SM-2):</span>
-              <div class="rating-buttons-group">
-                <button type="button" class="pz-rate-btn rate-again" onclick="ratePuzzle(1)" title="Failed recall - reset interval (1 day)">Again (1d)</button>
-                <button type="button" class="pz-rate-btn rate-hard" onclick="ratePuzzle(3)" title="Difficult recall - slight interval increase">Hard</button>
-                <button type="button" class="pz-rate-btn rate-good" onclick="ratePuzzle(4)" title="Good recall - standard interval increase">Good</button>
-                <button type="button" class="pz-rate-btn rate-easy" onclick="ratePuzzle(5)" title="Easy recall - large interval bonus">Easy</button>
-              </div>
-            </div>
           </div>
         </div>
 
@@ -659,169 +642,6 @@
             <!-- Populated dynamically by arena.js -->
           </div>
         </section>
-
-      </div>
-    </main>
-
-    <!-- ======================================================================
-         MODE 5: INTERVIEW GAUNTLET ARENA (Mission 14)
-         ====================================================================== -->
-    <main class="arena-view" id="gauntlet-view">
-      <div class="gauntlet-container od-panel">
-        
-        <!-- Gauntlet Header & Progression Strip -->
-        <div class="gauntlet-header">
-          <div class="gauntlet-header-left">
-            <h2 class="gauntlet-title">Interview Gauntlet</h2>
-            <span class="gauntlet-subtitle">60s Zetamac &rarr; Quant Puzzle &rarr; 60s Typing Sprint</span>
-          </div>
-          <div class="gauntlet-header-right">
-            <div class="gauntlet-pb-pill" id="gauntletPbDisplay">PB: 0 pts</div>
-            <div class="gauntlet-stage-tracker" id="gauntletStageTracker">
-              <span class="g-step step-1 active" id="gStep1">1. Math</span>
-              <span class="g-step-arrow">&rarr;</span>
-              <span class="g-step step-2" id="gStep2">2. Puzzle</span>
-              <span class="g-step-arrow">&rarr;</span>
-              <span class="g-step step-3" id="gStep3">3. Typing</span>
-              <span class="g-step-arrow">&rarr;</span>
-              <span class="g-step step-4" id="gStep4">4. Results</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- Stage Screens -->
-        <div class="gauntlet-screens-wrapper">
-          
-          <!-- Screen 0: Ready / Start Screen -->
-          <div class="gauntlet-screen" id="gauntletScreenReady">
-            <div class="gauntlet-welcome-box">
-              <div class="gauntlet-hero-icon">⚔️</div>
-              <h3 class="gauntlet-welcome-title">Day-1 Interview Screen Rehearsal</h3>
-              <p class="gauntlet-welcome-desc">
-                Chains three core quantitative interview drills under continuous pressure:
-              </p>
-              <div class="gauntlet-rules-grid">
-                <div class="gauntlet-rule-item">
-                  <span class="rule-num">Stage 1</span>
-                  <span class="rule-title">60s Mental Math</span>
-                  <span class="rule-detail">Rapid-fire arithmetic (10 pts per solve)</span>
-                </div>
-                <div class="gauntlet-rule-item">
-                  <span class="rule-num">Stage 2</span>
-                  <span class="rule-title">Quant Brainteaser</span>
-                  <span class="rule-detail">Medium probability puzzle (up to 200 pts)</span>
-                </div>
-                <div class="gauntlet-rule-item">
-                  <span class="rule-num">Stage 3</span>
-                  <span class="rule-title">60s Typing Sprint</span>
-                  <span class="rule-detail">Core C++ / Python speed & accuracy (3 pts per WPM)</span>
-                </div>
-              </div>
-              <button class="gauntlet-start-btn od-btn od-btn--primary" id="gauntletStartBtn" onclick="startGauntlet()">
-                Begin Gauntlet (Space / Enter)
-              </button>
-            </div>
-          </div>
-
-          <!-- Screen 1: Stage 1 Zetamac Math -->
-          <div class="gauntlet-screen" id="gauntletScreenStage1" style="display: none;">
-            <div class="stage-hud">
-              <span class="stage-badge">Stage 1 / 3: Mental Math</span>
-              <div class="stage-clock" id="gStage1Clock">60s</div>
-              <div class="stage-score-counter">Solves: <span id="gStage1Solves">0</span></div>
-            </div>
-            <div class="g-math-workspace">
-              <div class="g-math-equation" id="gMathEquation">12 &times; 14 = ?</div>
-              <input type="text" inputmode="numeric" id="gMathInput" class="g-math-input od-input" placeholder="Answer..." autofocus autocomplete="off">
-            </div>
-          </div>
-
-          <!-- Screen 2: Stage 2 Quant Puzzle -->
-          <div class="gauntlet-screen" id="gauntletScreenStage2" style="display: none;">
-            <div class="stage-hud">
-              <span class="stage-badge">Stage 2 / 3: Quant Brainteaser</span>
-              <div class="stage-clock" id="gStage2Clock">180s</div>
-              <div class="stage-score-counter">Status: <span id="gPuzzleStatus">In Progress</span></div>
-            </div>
-            <div class="g-puzzle-workspace">
-              <div class="g-puzzle-header">
-                <span class="g-puzzle-source" id="gPuzzleSource">Green Book</span>
-                <span class="g-puzzle-sep">&bull;</span>
-                <span class="g-puzzle-title" id="gPuzzleTitle">Card Game Expectation</span>
-              </div>
-              <div class="g-puzzle-question" id="gPuzzleQuestion"></div>
-              <div class="g-puzzle-hint" id="gPuzzleHint" style="display: none;"></div>
-              
-              <div class="g-puzzle-actions">
-                <button class="od-btn od-btn--ghost" id="gPuzzleHintBtn" onclick="revealGauntletPuzzleHint()">Show Hint</button>
-                <button class="od-btn od-btn--ghost" id="gPuzzleRevealBtn" onclick="revealGauntletPuzzleSolution()">Reveal Solution</button>
-              </div>
-
-              <div class="g-puzzle-solution" id="gPuzzleSolution" style="display: none;">
-                <div class="solution-heading">Solution:</div>
-                <div id="gPuzzleSolutionText"></div>
-                <div class="g-puzzle-grade-bar">
-                  <span class="g-grade-lbl">How did you perform?</span>
-                  <button class="pz-rate-btn rate-again" onclick="rateGauntletPuzzle(0)">Missed (0 pts)</button>
-                  <button class="pz-rate-btn rate-hard" onclick="rateGauntletPuzzle(100)">Partial (100 pts)</button>
-                  <button class="pz-rate-btn rate-good" onclick="rateGauntletPuzzle(200)">Solved! (200 pts)</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Screen 3: Stage 3 Typing Sprint -->
-          <div class="gauntlet-screen" id="gauntletScreenStage3" style="display: none;">
-            <div class="stage-hud">
-              <span class="stage-badge">Stage 3 / 3: Typing Sprint</span>
-              <div class="stage-clock" id="gStage3Clock">60s</div>
-              <div class="stage-score-counter">WPM: <span id="gTypingLiveWpm">0</span></div>
-            </div>
-            <div class="g-typing-workspace">
-              <div class="g-typing-target" id="gTypingTarget"></div>
-              <textarea id="gTypingInput" class="g-typing-input od-input" placeholder="Type the code snippet above exactly as shown..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
-            </div>
-          </div>
-
-          <!-- Screen 4: Final Scorecard & Results -->
-          <div class="gauntlet-screen" id="gauntletScreenResults" style="display: none;">
-            <div class="gauntlet-result-card">
-              <div class="result-top">
-                <span class="result-tier-badge" id="gResultTierBadge">A-TIER</span>
-                <h3 class="result-title">Gauntlet Complete!</h3>
-                <div class="result-composite-num">
-                  <span id="gResultCompositeScore">0</span>
-                  <span class="result-pts-lbl">PTS</span>
-                </div>
-                <div class="result-pb-tag" id="gResultPbTag" style="display: none;">★ NEW PERSONAL BEST!</div>
-              </div>
-
-              <div class="result-breakdown-grid">
-                <div class="breakdown-card">
-                  <span class="bc-stage">Stage 1: Mental Math</span>
-                  <span class="bc-main-val" id="gResMathSolves">0 Solves</span>
-                  <span class="bc-sub-val" id="gResMathPts">+0 pts</span>
-                </div>
-                <div class="breakdown-card">
-                  <span class="bc-stage">Stage 2: Quant Puzzle</span>
-                  <span class="bc-main-val" id="gResPuzzleResult">Solved</span>
-                  <span class="bc-sub-val" id="gResPuzzlePts">+0 pts</span>
-                </div>
-                <div class="breakdown-card">
-                  <span class="bc-stage">Stage 3: Typing Sprint</span>
-                  <span class="bc-main-val" id="gResTypingWpm">0 WPM</span>
-                  <span class="bc-sub-val" id="gResTypingPts">+0 pts</span>
-                </div>
-              </div>
-
-              <div class="result-actions-strip">
-                <button class="od-btn od-btn--primary" onclick="restartGauntlet()">Play Again (Enter)</button>
-                <button class="od-btn od-btn--ghost" id="gCopyShareBtn" onclick="copyGauntletShareString()">Copy Share Card</button>
-              </div>
-            </div>
-          </div>
-
-        </div>
 
       </div>
     </main>
@@ -918,6 +738,5 @@
   <script defer src="/static/js/modules/arena-typing.js?v={{ asset_version|default('2.7') }}"></script>
   <script defer src="/static/js/modules/arena-zen.js?v={{ asset_version|default('2.7') }}"></script>
   <script defer src="/static/js/modules/arena-puzzles.js?v={{ asset_version|default('2.7') }}"></script>
-  <script defer src="/static/js/modules/arena-gauntlet.js?v={{ asset_version|default('2.7') }}"></script>
 </body>
 </html>

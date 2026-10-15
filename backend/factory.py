@@ -102,8 +102,14 @@ def create_app():
             ritual_status = db_get_ritual_status()
         except Exception:
             ritual_status = {"streak": 1, "count": 0, "completed": False, "commitments": {}}
+        try:
+            from backend.services.config import load_courses
+            courses = load_courses()
+        except Exception:
+            courses = {}
         return {
             "ritual_status": ritual_status,
+            "courses": courses,
             "asset_version": settings.ASSET_VERSION,
         }
 

@@ -14,7 +14,6 @@ from backend.services import (
     load_quant_puzzles,
     get_daily_puzzle,
     get_safe_vault_path,
-    get_attendance_summary,
 )
 
 from backend.core.timeutil import IST
@@ -52,8 +51,6 @@ def index():
         "compensation": cfg.get("intern_target_compensation", "₹30L PIO • ₹80-90L PPO"),
     }
 
-    attendance_summary = get_attendance_summary()
-
     return render_template(
         "index.html",
         days=DAYS,
@@ -68,7 +65,6 @@ def index():
         vitals=vitals,
         server_time=server_time_str,
         intern_target=intern_target,
-        attendance_summary=attendance_summary,
     )
 
 
@@ -90,7 +86,6 @@ def profile_page():
 
     leetcode_stats = load_leetcode_cache(lc_handle)
     github_stats = load_github_cache(gh_handle)
-    attendance_summary = get_attendance_summary()
 
     intern_target = {
         "date": cfg.get("intern_target_date", "2027-08-01T00:00:00+05:30"),
@@ -111,7 +106,6 @@ def profile_page():
         display_name=display_name,
         batch=batch,
         target_role=target_role,
-        attendance_summary=attendance_summary,
     )
 
 

@@ -58,7 +58,6 @@ const SHELL_URLS = [
   `/static/js/modules/arena-typing.js?v=${ASSET_VERSION}`,
   `/static/js/modules/arena-zen.js?v=${ASSET_VERSION}`,
   `/static/js/modules/arena-puzzles.js?v=${ASSET_VERSION}`,
-  `/static/js/modules/arena-gauntlet.js?v=${ASSET_VERSION}`,
   '/static/vendor/highlight.css',
   '/static/vendor/highlight.min.js',
   '/static/vendor/marked.min.js',
