@@ -34,6 +34,7 @@
       <a href="#vault-specs" class="ref-jump-btn">[ vault-specs ]</a>
       <a href="#level-matrix" class="ref-jump-btn">[ level-matrix ]</a>
       <a href="#pwa-install" class="ref-jump-btn">[ pwa-offline ]</a>
+      <a href="#calendar-sync" class="ref-jump-btn">[ calendar-feed ]</a>
     </nav>
 
     <!-- ======================================================================
@@ -418,6 +419,48 @@
       </div>
     </section>
 
+    <!-- ======================================================================
+         10. Phone Calendar Feed & Sync
+         ====================================================================== -->
+    <section class="ref-section" id="calendar-sync">
+      <div class="ref-section-header">
+        <h2 class="ref-section-title">Phone Calendar Feed &amp; Sync</h2>
+        <span class="ref-section-tag">RFC 5545 • Webcal • iCalendar</span>
+      </div>
+      <div class="ref-section-desc">
+        Subscribe your phone (iOS / Android / macOS / Windows) to OmniDash deadlines and competitive programming contests with automatic reminders.
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item" style="grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 260px;">
+            <span class="guide-item-k">Live Calendar Subscription Feed</span>
+            <span class="guide-item-v">Native RFC 5545 <code>.ics</code> feed with built-in VALARM notifications (24h &amp; 1h for deadlines; 1h &amp; 15m for contests).</span>
+            <div style="margin-top: 0.5rem; display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
+              <input type="text" id="cal-feed-url" readonly value="/api/calendar.ics" style="background: var(--bg-surface, #111); border: 1px solid var(--line); color: var(--text); padding: 0.4rem 0.6rem; font-family: var(--font-mono); font-size: var(--text-xs); border-radius: 4px; flex: 1; min-width: 220px;" />
+              <button id="cal-copy-btn" class="od-btn" style="padding: 0.4rem 0.8rem; font-family: var(--font-mono); font-size: var(--text-xs); cursor: pointer; white-space: nowrap;">📋 Copy URL</button>
+              <a id="cal-webcal-btn" href="/api/calendar.ics" class="od-btn od-btn-primary" style="padding: 0.4rem 0.8rem; font-family: var(--font-mono); font-size: var(--text-xs); text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem; white-space: nowrap;">📅 1-Tap Subscribe</a>
+            </div>
+          </div>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Apple Calendar (iOS / iPadOS / macOS)</span>
+          <span class="guide-item-v">Tap <strong>1-Tap Subscribe</strong> above or go to <em>Settings &gt; Calendar &gt; Accounts &gt; Add Account &gt; Other &gt; Add Subscribed Calendar</em> and paste the copied feed URL.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Google Calendar (Android / Web)</span>
+          <span class="guide-item-v">Open Google Calendar on web or mobile, click the <strong>+</strong> next to <em>Other calendars &gt; From URL</em>, and paste the feed URL. Contests and deadlines sync automatically.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Stable De-Duplication</span>
+          <span class="guide-item-v">Every event includes a deterministic, stable <code>UID</code> (e.g. <code>deadline-id@omnidash</code>) so your calendar app smoothly updates instead of duplicating entries.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Optional Access Token</span>
+          <span class="guide-item-v">If <code>OMNIDASH_CALENDAR_TOKEN</code> is set in your environment, append <code>?token=YOUR_TOKEN</code> to authenticate phone subscriptions securely over Tailscale.</span>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <script src="/static/js/global-timer.js?v={{ asset_version|default('2.7') }}"></script>
@@ -454,6 +497,36 @@
         if (statusText) statusText.textContent = 'Application Shell: Installed in standalone mode';
         if (installBtn) installBtn.style.display = 'none';
       });
+
+      // Calendar Feed URL setup & copy helper
+      const feedInput = document.getElementById('cal-feed-url');
+      const copyBtn = document.getElementById('cal-copy-btn');
+      const webcalBtn = document.getElementById('cal-webcal-btn');
+
+      if (feedInput) {
+        const fullFeedUrl = `${window.location.protocol}//${window.location.host}/api/calendar.ics`;
+        feedInput.value = fullFeedUrl;
+        if (webcalBtn) {
+          webcalBtn.href = fullFeedUrl.replace(/^https?:/, 'webcal:');
+        }
+      }
+
+      if (copyBtn && feedInput) {
+        copyBtn.addEventListener('click', async () => {
+          try {
+            await navigator.clipboard.writeText(feedInput.value);
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = '✓ Copied!';
+            setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+          } catch {
+            feedInput.select();
+            document.execCommand('copy');
+            const orig = copyBtn.textContent;
+            copyBtn.textContent = '✓ Copied!';
+            setTimeout(() => { copyBtn.textContent = orig; }, 2000);
+          }
+        });
+      }
     })();
   </script>
 </body>

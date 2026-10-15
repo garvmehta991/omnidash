@@ -93,6 +93,7 @@ from .db import (
     db_calculate_ritual_streak,
     is_deadline_within_retention,
 )
+from .calendar import generate_calendar_ics
 from .notify import (
     send_notification,
     is_notify_enabled,
@@ -181,5 +182,6 @@ __all__ = [
     "search_fts",
     "index_vault_and_puzzles",
     "delete_indexed_vault_path",
+    "generate_calendar_ics",
 ]
 

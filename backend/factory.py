@@ -127,6 +127,11 @@ def create_app():
     def manifest():
         return app.send_static_file("manifest.json")
 
+    @app.route("/calendar.ics")
+    def calendar_feed_root():
+        from api.v1.routes.calendar import get_calendar_feed
+        return get_calendar_feed()
+
     @app.route("/sw.js")
     def service_worker():
         response = app.send_static_file("sw.js")

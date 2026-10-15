@@ -15,6 +15,7 @@ from .config import config_bp
 from .ritual import ritual_bp
 from .stream import stream_bp
 from .search import search_bp
+from .calendar import calendar_bp
 
 ALL_BLUEPRINTS = [
     vitals_bp,
@@ -30,6 +31,7 @@ ALL_BLUEPRINTS = [
     ritual_bp,
     stream_bp,
     search_bp,
+    calendar_bp,
 ]
 
 __all__ = [
@@ -46,5 +48,6 @@ __all__ = [
     "ritual_bp",
     "stream_bp",
     "search_bp",
+    "calendar_bp",
     "ALL_BLUEPRINTS",
 ]
