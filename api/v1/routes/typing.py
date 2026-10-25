@@ -8,6 +8,7 @@ from backend.services import (
     load_typing_snippets,
     load_typing_stats,
     save_typing_stats,
+    reset_typing_stats,
 )
 from api.v1.schemas import validate_typing_snippet_payload, rate_limit, require_json_dict
 
@@ -55,4 +56,10 @@ def api_typing_stats():
         saved = save_typing_stats(data)
         return jsonify({"status": "ok", "stats": saved})
     return jsonify({"status": "ok", "stats": load_typing_stats()})
+
+
+@typing_bp.route("/typing/stats/clear", methods=["POST"])
+def api_typing_stats_clear():
+    cleared = reset_typing_stats()
+    return jsonify({"status": "ok", "stats": cleared})
 

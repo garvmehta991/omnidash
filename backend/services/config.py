@@ -57,12 +57,31 @@ def load_config() -> Dict[str, Any]:
     return default_config
 
 
-def save_config(new_cfg: Dict[str, Any]) -> bool:
-    """Updates and saves config.json atomically."""
+ALLOWED_USER_CONFIG_KEYS = {
+    "cf_handle",
+    "display_name",
+    "batch",
+    "target_role",
+    "handles",
+    "intern_target_date",
+    "intern_target_title",
+    "intern_target_compensation",
+    "refresh_interval_seconds",
+    "admin_password",
+}
+
+
+def save_config(new_cfg: Dict[str, Any], allow_internal: bool = False) -> bool:
+    """Updates and saves config.json atomically with key whitelisting."""
     with _config_lock:
         try:
             cfg = load_config()
-            cfg.update(new_cfg)
+            filtered_cfg = (
+                new_cfg
+                if allow_internal
+                else {k: v for k, v in new_cfg.items() if k in ALLOWED_USER_CONFIG_KEYS}
+            )
+            cfg.update(filtered_cfg)
             return atomic_write_json(settings.CONFIG_FILE, cfg, indent=2)
         except Exception as e:
             logger.error("Failed to save config.json: %s", e)

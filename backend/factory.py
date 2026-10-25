@@ -60,6 +60,13 @@ def create_app():
             }), 403
 
     @app.after_request
+    def set_security_headers(response):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+        return response
+
+    @app.after_request
     def compress_response(response):
         if (
             response.direct_passthrough

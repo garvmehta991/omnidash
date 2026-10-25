@@ -848,7 +848,9 @@
         const newContentEl = document.getElementById('previewDocContent');
 
         if (ext === 'md' || ext === 'markdown' || ext === 'txt') {
-          newContentEl.innerHTML = text.trim() ? marked.parse(text) : '<div style="color: var(--text-dim); text-align: center; padding: 60px; font-style: italic;">This document is empty.</div>';
+          const rawParsed = marked.parse(text);
+          const safeHtml = window.dom && window.dom.sanitizeHtml ? window.dom.sanitizeHtml(rawParsed) : (window.sanitizeHtml ? window.sanitizeHtml(rawParsed) : rawParsed);
+          newContentEl.innerHTML = text.trim() ? safeHtml : '<div style="color: var(--text-dim); text-align: center; padding: 60px; font-style: italic;">This document is empty.</div>';
 
           newContentEl.querySelectorAll('pre code').forEach(block => {
             hljs.highlightElement(block);

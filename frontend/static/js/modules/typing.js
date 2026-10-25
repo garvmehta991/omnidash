@@ -47,7 +47,7 @@
         saveTypingStorage();
         return;
       }
-      if (remote.historyCleared && (remote.runs || 0) === 0) {
+      if (remote.historyCleared || (typeStats.historyCleared && (typeStats.runs || 0) === 0)) {
         typeStats = {
           bestWpm: 0,
           totalWpmSum: 0,
@@ -64,6 +64,9 @@
           if (window.storage) window.storage.set(TYPE_STORAGE_V2, typeStats);
           else localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
         } catch (e) {}
+        if (typeStats.historyCleared && !remote.historyCleared) {
+          fetch('/api/v1/typing/stats/clear', { method: 'POST' }).catch(() => {});
+        }
         return;
       }
 
@@ -1522,8 +1525,11 @@
           historyCleared: true
         };
         saveTypingStorage();
+        fetch('/api/v1/typing/stats/clear', { method: 'POST' }).catch(() => {});
         renderTypingHistoryTable();
         renderTypingProfileStats();
+        renderTypingSparkline();
+        if (typeof showToast === 'function') showToast('Typing history and records cleared.');
       });
     }
 

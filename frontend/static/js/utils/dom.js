@@ -13,6 +13,32 @@
       .replace(/'/g, '&#039;');
   }
 
+  function sanitizeHtml(html) {
+    if (!html) return '';
+    try {
+      const temp = document.createElement('template');
+      temp.innerHTML = html;
+      const content = temp.content;
+      const disallowedTags = ['SCRIPT', 'IFRAME', 'OBJECT', 'EMBED', 'FORM', 'INPUT', 'BUTTON'];
+      disallowedTags.forEach(tag => {
+        content.querySelectorAll(tag).forEach(el => el.remove());
+      });
+      content.querySelectorAll('*').forEach(el => {
+        const attrs = Array.from(el.attributes);
+        for (const attr of attrs) {
+          const name = attr.name.toLowerCase();
+          const val = (attr.value || '').trim().toLowerCase();
+          if (name.startsWith('on') || val.startsWith('javascript:') || val.startsWith('data:text/html')) {
+            el.removeAttribute(attr.name);
+          }
+        }
+      });
+      return temp.innerHTML;
+    } catch (e) {
+      return escapeHtml(html);
+    }
+  }
+
   function formatBytes(bytes, decimals = 1) {
     if (bytes === 0 || !bytes) return '0 B';
     const k = 1024;
@@ -83,6 +109,7 @@
 
   const dom = {
     escapeHtml,
+    sanitizeHtml,
     formatBytes,
     on,
     renderMath,
@@ -92,6 +119,7 @@
 
   window.dom = dom;
   window.escapeHtml = escapeHtml;
+  window.sanitizeHtml = sanitizeHtml;
   window.formatBytes = formatBytes;
   window.injectCustomCheckboxes = injectCustomCheckboxes;
 })();

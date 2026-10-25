@@ -89,6 +89,7 @@ from .typing import (
     verify_typing_admin_password,
     load_typing_stats,
     save_typing_stats,
+    reset_typing_stats,
 )
 from .db import (
     db_conn,
@@ -237,6 +238,7 @@ __all__ = [
     "verify_typing_admin_password",
     "load_typing_stats",
     "save_typing_stats",
+    "reset_typing_stats",
     "db_conn",
     "init_db",
     "db_get_ritual_status",

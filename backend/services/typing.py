@@ -11,7 +11,7 @@ import time
 import threading
 from typing import Any, Dict, List, Optional, Tuple
 from werkzeug.security import check_password_hash
-from backend.core.config import settings
+from backend.core.config import settings, SEED_TYPING_DIR
 from backend.core.io import atomic_write_json, safe_read_json
 from .config import load_config
 
@@ -191,7 +191,7 @@ def add_typing_snippet(
     }
 
 
-TYPING_STATS_FILE = os.path.join(settings.TYPING_DIR, "stats.json")
+TYPING_STATS_FILE = settings.TYPING_STATS_FILE
 DEFAULT_TYPING_STATS: Dict[str, Any] = {
     "bestWpm": 0,
     "totalWpmSum": 0,
@@ -208,7 +208,9 @@ DEFAULT_TYPING_STATS: Dict[str, Any] = {
 
 def load_typing_stats() -> Dict[str, Any]:
     """Loads persistent code typing statistics and completed snippet IDs."""
-    os.makedirs(settings.TYPING_DIR, exist_ok=True)
+    stats_dir = os.path.dirname(TYPING_STATS_FILE)
+    if stats_dir:
+        os.makedirs(stats_dir, exist_ok=True)
     data = safe_read_json(TYPING_STATS_FILE, default=None)
     if isinstance(data, dict):
         merged = dict(DEFAULT_TYPING_STATS)
@@ -219,11 +221,27 @@ def load_typing_stats() -> Dict[str, Any]:
 
 def save_typing_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
     """Atomically saves code typing statistics and completed snippet IDs to disk."""
-    os.makedirs(settings.TYPING_DIR, exist_ok=True)
+    stats_dir = os.path.dirname(TYPING_STATS_FILE)
+    if stats_dir:
+        os.makedirs(stats_dir, exist_ok=True)
     current = load_typing_stats()
     if isinstance(stats, dict):
+        if stats.get("historyCleared"):
+            current = dict(DEFAULT_TYPING_STATS)
+            current["historyCleared"] = True
         for k in DEFAULT_TYPING_STATS:
             if k in stats:
                 current[k] = stats[k]
     atomic_write_json(TYPING_STATS_FILE, current, indent=2)
+    # If seed stats file exists, sync to it as well so there's no split-brain state
+    if SEED_TYPING_DIR and os.path.exists(SEED_TYPING_DIR):
+        seed_stats = os.path.join(SEED_TYPING_DIR, "stats.json")
+        atomic_write_json(seed_stats, current, indent=2)
     return current
+
+
+def reset_typing_stats() -> Dict[str, Any]:
+    """Resets all typing statistics and history back to clean defaults."""
+    cleared = dict(DEFAULT_TYPING_STATS)
+    cleared["historyCleared"] = True
+    return save_typing_stats(cleared)

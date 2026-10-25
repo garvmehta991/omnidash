@@ -664,24 +664,32 @@
     syncContestButtonStates(deadlines);
   }
 
+  function normalizeTitle(s) {
+    if (!s) return "";
+    return String(s)
+      .replace(/&amp;/g, "&")
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
   function syncContestButtonStates(deadlines) {
     if (!Array.isArray(deadlines)) return;
-    const activeTitles = new Set(
+    const scheduledTitles = new Set(
       deadlines
-        .filter((d) => !d.completed && d.title)
-        .map((d) => d.title.trim().toLowerCase())
+        .filter((d) => d && d.title)
+        .map((d) => normalizeTitle(d.title))
     );
 
     document.querySelectorAll(".contest-item").forEach((card) => {
-      const contestName = (
-        card.dataset.name ||
-        card.querySelector(".contest-link")?.textContent ||
-        ""
-      ).trim().toLowerCase();
+      const rawName = card.dataset.name || card.querySelector(".contest-link")?.textContent || "";
+      const contestName = normalizeTitle(rawName);
       const btn = card.querySelector(".contest-add-btn");
       if (!btn) return;
 
-      if (activeTitles.has(contestName)) {
+      if (scheduledTitles.has(contestName)) {
         btn.disabled = true;
         btn.textContent = "✓ Added";
         btn.classList.add("od-btn--success");

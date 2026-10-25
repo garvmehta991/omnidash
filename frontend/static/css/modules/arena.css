@@ -285,6 +285,15 @@
   border-bottom: 2px solid var(--section-arena);
 }
 
+.timer-preset-dwu {
+  color: var(--cyan, #38bdf8);
+  font-weight: 600;
+}
+.timer-preset-dwu:hover {
+  color: #7dd3fc;
+  text-shadow: 0 0 8px rgba(56, 189, 248, 0.4);
+}
+
 /* Custom minutes input in preset row */
 .timer-custom-wrap {
   display: inline-flex;

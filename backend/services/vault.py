@@ -180,7 +180,7 @@ def configure_vault_drive(target_dir: str, migrate: bool = False) -> Tuple[bool,
     # Update config.json
     try:
         from backend.services.config import save_config
-        save_config({"vault_dir": abs_target})
+        save_config({"vault_dir": abs_target}, allow_internal=True)
     except Exception as e:
         return False, f"Failed to save configuration: {e}"
 
