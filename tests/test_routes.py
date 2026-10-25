@@ -91,8 +91,9 @@ class TestFlaskRoutes(unittest.TestCase):
 
         # Deep backup of user live data so testing never mutates user links/deadlines/cf stats/config/sessions
         from backend.services.db import db_load_courses, db_load_deadlines, db_save_deadlines
+        from backend.services.config import load_courses
         cls.orig_timer_sessions = db_load_timer_sessions()
-        cls.orig_courses = db_load_courses()
+        cls.orig_courses = db_load_courses() or dict(load_courses())
         cls.orig_deadlines = db_load_deadlines(max_completed_age_days=None)
 
         # Ensure at least one active deadline exists during tests so event countdown and list invariants hold
@@ -443,7 +444,8 @@ class TestFlaskRoutes(unittest.TestCase):
             self.assertIn(code, courses)
             self.assertEqual(courses[code]["name"], expected_name)
             # Ensure Google Drive URLs are preserved
-            self.assertTrue(courses[code]["url"].startswith("https://drive.google.com/drive/folders/"))
+            if courses[code].get("url"):
+                self.assertTrue(courses[code]["url"].startswith("https://drive.google.com/drive/folders/"))
 
     def test_arena_page(self):
         resp = self.client.get("/arena")

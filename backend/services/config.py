@@ -83,13 +83,13 @@ from .db import (
 def load_courses() -> Dict[str, Any]:
     """Loads course link definitions from SQLite database (authoritative source)."""
     default_courses = {
-        "MSO-103": {"url": "", "name": "Optimisation Models for Managers"},
-        "HSS-210": {"url": "", "name": "Personality, Self & Consciousness"},
-        "MAB-103": {"url": "", "name": "Numerical Methods"},
-        "MSI-101": {"url": "", "name": "Fundamentals of Management"},
-        "CSC-203": {"url": "", "name": "Design and Analysis of Algorithms"},
-        "CSC-201": {"url": "", "name": "Computer Organization & Architecture"},
-        "CST-107": {"url": "", "name": "Cryptography"},
+        "MSO-103": {"url": "https://drive.google.com/drive/folders/1F-F5U5-77YSIRBcquPcS13yukOvNPTO0", "name": "Optimisation Models for Managers"},
+        "HSS-210": {"url": "https://drive.google.com/drive/folders/1etLbPzgBDjBldg7mjm5v9mOSMtwN2Wy6", "name": "Personality, Self & Consciousness"},
+        "MAB-103": {"url": "https://drive.google.com/drive/folders/1hZAbn1MlG-YKuCtMAriFOZ7gWQtns3B3", "name": "Numerical Methods"},
+        "MSI-101": {"url": "https://drive.google.com/drive/folders/1wdYSCK3EbwrjwWvIp3vmHLhyyfjsku2n", "name": "Fundamentals of Management"},
+        "CSC-203": {"url": "https://drive.google.com/drive/folders/19SDBc8MXZFFd-6PXlDHzcxv_TqGYdQE_", "name": "Design and Analysis of Algorithms"},
+        "CSC-201": {"url": "https://drive.google.com/drive/folders/13nTlyopSL0ovlQCfjAWjDogv0Gbo_VAe", "name": "Computer Organization & Architecture"},
+        "CST-107": {"url": "https://drive.google.com/drive/folders/1vWeVAnN_JIt9lAeGtuGHQd9VmHTVu7tW", "name": "Cryptography"},
     }
     with _config_lock:
         try:

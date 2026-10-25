@@ -60,35 +60,43 @@ class TestCalendarFeed(unittest.TestCase):
 
     def test_calendar_ics_structure_and_vevents(self):
         """Verify generated .ics string conforms to RFC 5545 and contains VEVENTs with VALARM."""
-        ics = generate_calendar_ics()
-        self.assertTrue(ics.startswith("BEGIN:VCALENDAR\r\n"))
-        self.assertTrue(ics.endswith("END:VCALENDAR\r\n"))
-        self.assertIn("VERSION:2.0", ics)
-        self.assertIn("PRODID:-//OmniDash//", ics)
-        self.assertIn("X-WR-CALNAME:OmniDash Schedule", ics)
-        self.assertIn("X-WR-TIMEZONE:Asia/Kolkata", ics)
+        sample_deadlines = [{
+            "id": "dl-sample-123",
+            "title": "Algorithms Exam",
+            "course": "CSC-203",
+            "due_date": "2026-11-20T14:00:00+05:30",
+            "completed": False,
+        }]
+        with patch("backend.services.calendar.load_deadlines", return_value=sample_deadlines):
+            ics = generate_calendar_ics()
+            self.assertTrue(ics.startswith("BEGIN:VCALENDAR\r\n"))
+            self.assertTrue(ics.endswith("END:VCALENDAR\r\n"))
+            self.assertIn("VERSION:2.0", ics)
+            self.assertIn("PRODID:-//OmniDash//", ics)
+            self.assertIn("X-WR-CALNAME:OmniDash Schedule", ics)
+            self.assertIn("X-WR-TIMEZONE:Asia/Kolkata", ics)
 
-        # Check for VEVENT entries
-        self.assertIn("BEGIN:VEVENT", ics)
-        self.assertIn("END:VEVENT", ics)
-        self.assertIn("DTSTAMP:", ics)
-        self.assertIn("DTSTART:", ics)
-        self.assertIn("DTEND:", ics)
-        self.assertIn("UID:", ics)
+            # Check for VEVENT entries
+            self.assertIn("BEGIN:VEVENT", ics)
+            self.assertIn("END:VEVENT", ics)
+            self.assertIn("DTSTAMP:", ics)
+            self.assertIn("DTSTART:", ics)
+            self.assertIn("DTEND:", ics)
+            self.assertIn("UID:", ics)
 
-        # Check VALARM reminders
-        self.assertIn("BEGIN:VALARM", ics)
-        self.assertIn("ACTION:DISPLAY", ics)
-        self.assertIn("TRIGGER:-PT1H", ics)
-        self.assertIn("END:VALARM", ics)
+            # Check VALARM reminders
+            self.assertIn("BEGIN:VALARM", ics)
+            self.assertIn("ACTION:DISPLAY", ics)
+            self.assertIn("TRIGGER:-PT1H", ics)
+            self.assertIn("END:VALARM", ics)
 
-        # Confirm stable UIDs across two successive generations
-        ics_second = generate_calendar_ics()
-        import re
-        uids_first = re.findall(r"UID:(.+)", ics)
-        uids_second = re.findall(r"UID:(.+)", ics_second)
-        self.assertEqual(uids_first, uids_second)
-        self.assertGreater(len(uids_first), 0)
+            # Confirm stable UIDs across two successive generations
+            ics_second = generate_calendar_ics()
+            import re
+            uids_first = re.findall(r"UID:(.+)", ics)
+            uids_second = re.findall(r"UID:(.+)", ics_second)
+            self.assertEqual(uids_first, uids_second)
+            self.assertGreater(len(uids_first), 0)
 
     def test_api_calendar_endpoint(self):
         """Verify GET /api/calendar.ics returns 200 with text/calendar content type."""
