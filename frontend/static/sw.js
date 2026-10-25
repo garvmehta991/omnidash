@@ -5,8 +5,8 @@
    ========================================================================== */
 
 const ASSET_VERSION = (typeof self !== 'undefined' && self.location)
-  ? (new URL(self.location).searchParams.get('v') || '2.7')
-  : '2.7';
+  ? (new URL(self.location).searchParams.get('v') || '3.7')
+  : '3.7';
 
 const CACHE_NAME = `omnidash-shell-v${ASSET_VERSION}`;
 
@@ -36,6 +36,8 @@ const SHELL_URLS = [
   '/static/fonts/jetbrains-mono-500.woff2',
   '/static/fonts/jetbrains-mono-600.woff2',
   '/static/fonts/jetbrains-mono-700.woff2',
+  '/static/fonts/share-tech-mono-400.woff2',
+  '/static/fonts/vt323-400.woff2',
   `/static/js/utils/api.js?v=${ASSET_VERSION}`,
   `/static/js/utils/storage.js?v=${ASSET_VERSION}`,
   `/static/js/utils/dom.js?v=${ASSET_VERSION}`,

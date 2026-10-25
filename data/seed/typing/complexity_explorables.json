@@ -4,7 +4,7 @@
     "category": "complexity",
     "categoryLabel": "Complexity Science",
     "title": "Flock'n Roll (Vicsek & Boids Flocking)",
-    "code": "The Vicsek and Reynolds Boids models demonstrate how coherent collective motion emerges in flocks of birds or schools of fish without centralized leadership. By following three simple local behavioral rules—alignment, cohesion, and separation—individuals spontaneously self-organize into dynamic polar flocks with long-range orientational order."
+    "code": "The Vicsek and Reynolds Boids models demonstrate how coherent collective motion emerges in flocks of birds or schools of fish without centralized leadership. By following three simple local behavioral rules - alignment, cohesion, and separation - individuals spontaneously self-organize into dynamic polar flocks with long-range orientational order."
   },
   {
     "id": "lotka_martini",
@@ -46,7 +46,7 @@
     "category": "complexity",
     "categoryLabel": "Complexity Science",
     "title": "T. Schelling plays Go (Schelling Segregation Model)",
-    "code": "Thomas Schelling's agent-based segregation model reveals that severe macroscopic residential segregation can emerge even when every individual prefers an integrated neighborhood. Mild individual intolerance—preferring that a modest fraction of neighbors resemble oneself—inexorably precipitates stark societal polarization."
+    "code": "Thomas Schelling's agent-based segregation model reveals that severe macroscopic residential segregation can emerge even when every individual prefers an integrated neighborhood. Mild individual intolerance - preferring that a modest fraction of neighbors resemble oneself - inexorably precipitates stark societal polarization."
   },
   {
     "id": "thrilling_milling",
@@ -66,7 +66,7 @@
     "id": "swarmalators",
     "category": "complexity",
     "categoryLabel": "Complexity Science",
-    "title": "Swårmalätørs (Mobile Phase Oscillators)",
+    "title": "Swarmalators (Mobile Phase Oscillators)",
     "code": "Swarmalators combine the spatial movement of swarming organisms with the internal phase dynamics of coupled Kuramoto oscillators. Because spatial proximity modulates phase coupling and phase difference dictates spatial attraction, swarmalators generate rich states like active phase waves and splintered clusters."
   },
   {
@@ -102,7 +102,7 @@
     "category": "complexity",
     "categoryLabel": "Complexity Science",
     "title": "Keith Haring's Mexican Hat (Amari Neural Fields)",
-    "code": "Amari neural field models use a Mexican hat connectivity kernel—local short-range excitation balanced by surrounding long-range inhibition—to explain cortical pattern formation. This architectural balance allows continuous cortical sheets to spontaneously generate stable localized bumps and stripe patterns."
+    "code": "Amari neural field models use a Mexican hat connectivity kernel - local short-range excitation balanced by surrounding long-range inhibition - to explain cortical pattern formation. This architectural balance allows continuous cortical sheets to spontaneously generate stable localized bumps and stripe patterns."
   },
   {
     "id": "belousov_zhabotinsky",
@@ -123,7 +123,7 @@
     "category": "complexity",
     "categoryLabel": "Complexity Science",
     "title": "Facebooked Flu Shots (Acquaintance Immunization)",
-    "code": "Due to the friendship paradox—where random acquaintances tend to possess more friends than the person selecting them—immunizing random acquaintances of randomly chosen individuals preferentially targets high-degree network hubs, suppressing epidemics far more effectively than indiscriminate random vaccination."
+    "code": "Due to the friendship paradox - where random acquaintances tend to possess more friends than the person selecting them - immunizing random acquaintances of randomly chosen individuals preferentially targets high-degree network hubs, suppressing epidemics far more effectively than indiscriminate random vaccination."
   },
   {
     "id": "echo_chambers",
@@ -157,8 +157,8 @@
     "id": "scale_free_networks",
     "category": "complexity",
     "categoryLabel": "Complexity Science",
-    "title": "Jujujajáki networks (Barabási-Albert Scale-Free)",
-    "code": "The Barabási-Albert model explains how preferential attachment—new incoming nodes preferentially linking to already well-connected vertices—yields a power-law degree distribution. These scale-free networks are remarkably robust against random failures yet critically vulnerable to targeted attacks on major hubs."
+    "title": "Jujujajaki networks (Barabasi-Albert Scale-Free)",
+    "code": "The Barabasi-Albert model explains how preferential attachment - new incoming nodes preferentially linking to already well-connected vertices - yields a power-law degree distribution. These scale-free networks are remarkably robust against random failures yet critically vulnerable to targeted attacks on major hubs."
   },
   {
     "id": "slime_mold_networks",
@@ -172,7 +172,7 @@
     "category": "complexity",
     "categoryLabel": "Complexity Science",
     "title": "Hopfed Turingles (Turing Reaction-Diffusion)",
-    "code": "Alan Turing proposed that chemical morphogenesis—the emergence of animal stripes, spots, and digits—arises from the interplay of a slowly diffusing self-activating morphogen and a rapidly diffusing inhibitor. This diffusion-driven instability turns uniform tissue into intricate spatial patterns."
+    "code": "Alan Turing proposed that chemical morphogenesis - the emergence of animal stripes, spots, and digits - arises from the interplay of a slowly diffusing self-activating morphogen and a rapidly diffusing inhibitor. This diffusion-driven instability turns uniform tissue into intricate spatial patterns."
   },
   {
     "id": "brownian_motion",
@@ -206,8 +206,8 @@
     "id": "levy_flights",
     "category": "complexity",
     "categoryLabel": "Complexity Science",
-    "title": "Anomalous Itinerary (Lévy Flights & Foraging)",
-    "code": "Lévy flights are non-Gaussian random walks where step lengths follow heavy-tailed power-law distributions. Combining frequent local search steps with occasional long-distance ballistic jumps, Lévy foraging maximizes search efficiency when organisms hunt for sparse, unpredictably distributed resources."
+    "title": "Anomalous Itinerary (Levy Flights & Foraging)",
+    "code": "Levy flights are non-Gaussian random walks where step lengths follow heavy-tailed power-law distributions. Combining frequent local search steps with occasional long-distance ballistic jumps, Levy foraging maximizes search efficiency when organisms hunt for sparse, unpredictably distributed resources."
   },
   {
     "id": "active_matter_actin",

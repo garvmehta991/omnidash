@@ -39,11 +39,9 @@
 
       <!-- Countdown Instrument: Large Tabular Digit Readout, Inline Ritual Trigger & Daily Quote -->
       <div class="war-room-countdown-col od-panel" id="warRoomCountdownCard">
-        <div class="od-panel__header countdown-panel-header">
-          <button type="button" class="countdown-ritual-trigger" id="ritualToggleBtn" onclick="toggleDailyRitualTray()" title="Ritual (r)" aria-label="Toggle Daily Ritual Checklist">
-            <span class="commitments-streak-label" id="commitmentsStreakDays">{{ ritual_status.streak|default(1) }}d streak</span>
-          </button>
-        </div>
+        <button type="button" class="countdown-ritual-trigger" id="ritualToggleBtn" onclick="toggleDailyRitualTray()" title="Ritual (r)" aria-label="Toggle Daily Ritual Checklist">
+          <span class="commitments-streak-label" id="commitmentsStreakDays">{{ ritual_status.streak|default(1) }}d streak</span>
+        </button>
 
         <div class="countdown-display-block">
           <div class="countdown-digits-wrap">
@@ -70,9 +68,9 @@
         </div>
 
         <!-- Daily Inspiring Engineering / Quant Quote -->
-        <div class="countdown-quote-block" id="countdownQuoteBlock">
-          <span class="quote-text" id="dailyQuoteText">"Simplicity is prerequisite for reliability."</span>
-          <span class="quote-author" id="dailyQuoteAuthor">— Edsger W. Dijkstra</span>
+        <div class="countdown-quote-block" id="countdownQuoteBlock" title="Daily Quote • Click to get a new quote" role="button" tabindex="0">
+          <span class="quote-text" id="dailyQuoteText">"{{ daily_quote.text if daily_quote else 'Simplicity is prerequisite for reliability.' }}"</span>
+          <span class="quote-author" id="dailyQuoteAuthor">— {{ daily_quote.author if daily_quote else 'Edsger W. Dijkstra' }}</span>
         </div>
       </div>
 
@@ -82,8 +80,11 @@
   <!-- Main Dashboard Grid -->
   <main class="dashboard-container">
 
-    <!-- 1. Timetable Section -->
-    <section class="panel-card od-panel" id="section-timetable">
+    <!-- Left Column: Academic Timetable & Inbox -->
+    <div class="dashboard-col-left">
+
+      <!-- 1. Timetable Section -->
+      <section class="panel-card od-panel" id="section-timetable">
       <div class="od-panel__header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;">
         <span class="od-panel__title">Academic Timetable: Mon - Fri</span>
       </div>
@@ -154,27 +155,81 @@
           <div class="legend-item"><span class="tag-indicator tag-practical"></span>Practical (P)</div>
           <div class="legend-item"><span class="tag-indicator tag-lunch"></span>Lunch</div>
         </div>
-        <div style="display: flex; gap: 8px;">
+        <div>
           <button class="timetable-links-btn od-btn" onclick="openModal('courseLinksModal')" title="Manage Course Links">Course Links</button>
-          <button class="timetable-links-btn od-btn" id="openQuickCaptureBtn" onclick="openModal('quickCaptureModal')" title="Quick Capture (Ctrl+Q)">⚡ Capture</button>
         </div>
       </div>
     </section>
 
-    <!-- 2. Right Side: Profile Aside, Events & Contests -->
-    <div class="dashboard-side-column">
+    <!-- 2. Gmail Event Connector Candidates Panel -->
+    <!-- 2. Gmail Event Connector Candidates Panel (Permanent Minimal Presence) -->
+    <section class="panel-card side-widget od-panel" id="section-inbox" style="border-color: var(--line);">
+      <div class="panel-header" style="padding-bottom: var(--space-2);">
+        <div class="panel-header-left">
+          <h2 class="panel-title" style="display: inline-flex; align-items: center; gap: var(--space-2);">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+              <polyline points="22,6 12,13 2,6"></polyline>
+            </svg>
+            <span>Inbox</span>
+            <span class="od-tag" id="inboxBadgeCount">0</span>
+          </h2>
+          <div class="panel-sub" id="inboxSubTitle">Event candidates detected from garvmehta441@gmail.com</div>
+        </div>
+        <div class="panel-header-right" style="display: flex; gap: 6px; align-items: center;">
+          <button class="od-btn od-btn--ghost" id="inboxSyncBtn" onclick="syncInboxGmail()" title="Sync Gmail (last 7d)" style="min-height: 24px; padding: 2px 8px; font-size: var(--text-xs); display: inline-flex; align-items: center; gap: 4px;">
+            <span id="inboxSyncSpinner" style="display: none; animation: spin 1s linear infinite;">↻</span>
+            <span id="inboxSyncLabel">Sync</span>
+          </button>
+          <button class="od-btn od-btn--ghost" onclick="openEmailConfigModal()" title="Email Settings (Credentials)" style="min-height: 24px; padding: 2px 8px; font-size: var(--text-xs);">⚙</button>
+        </div>
+      </div>
+      <div id="inboxEmptyState" style="display: none; padding: 8px 12px; font-size: var(--text-xs); color: var(--text-dim); background: var(--surface-2); border-radius: var(--radius-sm); margin-top: 4px;">
+        <span style="color: var(--ok); margin-right: 4px;">✓</span> All caught up. No pending event candidates.
+      </div>
+      <div class="inbox-list-container" id="inboxListContainer">
+        <!-- Populated by dashboard JS -->
+      </div>
+    </section>
+
+  </div>
+
+  <!-- 2. Right Side: Profile Aside, Event Manager & Contests -->
+  <div class="dashboard-col-right dashboard-side-column">
 
       <!-- Profile & XP Readout Aside -->
       <section class="panel-card side-widget od-panel" id="section-profile-aside">
         <div class="cp-gamification-bar" id="cpGamerBar">
-          <div class="gamer-left">
+          <div class="gamer-top-row">
+            <div class="gamer-left">
+              {% if cf_stats.handle %}
+                <a href="/profile" class="cf-user-badge cf-user-badge-link" title="Codeforces Profile">
+                  <span class="cf-rank-pill rank-{{ cf_stats.rank|lower }}">{{ cf_stats.rank }}</span>
+                  <span class="cf-handle-name">{{ cf_stats.handle }}</span>
+                  <span class="cf-rating-val">({{ cf_stats.rating }})</span>
+                </a>
+              {% else %}
+                <div class="cf-unconnected-group">
+                  <span class="cf-connect-msg">Codeforces:</span>
+                  <div class="cf-input-wrapper">
+                    <input type="text" id="cfHandleInput" placeholder="Enter CF handle" class="cf-quick-input">
+                    <button class="cf-save-btn od-btn" onclick="saveCfHandle()">Track</button>
+                  </div>
+                </div>
+              {% endif %}
+            </div>
             {% if cf_stats.handle %}
-              <a href="/profile" class="cf-user-badge cf-user-badge-link" title="Codeforces Profile">
-                <span class="cf-rank-pill rank-{{ cf_stats.rank|lower }}">{{ cf_stats.rank }}</span>
-                <span class="cf-handle-name">{{ cf_stats.handle }}</span>
-                <span class="cf-rating-val">({{ cf_stats.rating }})</span>
-              </a>
-              <span class="cp-gamer-sep">·</span>
+              <div class="gamer-right">
+                <button class="cf-sync-btn cf-sync-icon-btn od-btn od-btn--ghost" id="cfSyncBtn" onclick="syncCfStats()" title="Sync Stats" aria-label="Sync Codeforces Stats">
+                  <svg class="sync-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
+                  </svg>
+                </button>
+              </div>
+            {% endif %}
+          </div>
+          {% if cf_stats.handle %}
+            <div class="gamer-stats-row">
               <span class="gamer-streak-pill">
                 <svg class="streak-flame-svg" width="12" height="12" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
                   <path d="M8.5 1.5C8.5 1.5 12.5 5 12.5 9C12.5 11.7614 10.2614 14 7.5 14C4.73858 14 2.5 11.7614 2.5 9C2.5 6.8 4 4.8 5.2 3.8C5.2 5.2 6.2 6 6.8 6.2C6.3 4.4 7.2 2.5 8.5 1.5Z" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
@@ -194,59 +249,21 @@
                   <div class="xp-bar-fill" style="width: {{ xp_pct if xp_pct <= 100 else 100 }}%;"></div>
                 </div>
               </div>
-            {% else %}
-              <div class="cf-unconnected-group">
-                <span class="cf-connect-msg">Codeforces:</span>
-                <div class="cf-input-wrapper">
-                  <input type="text" id="cfHandleInput" placeholder="Enter CF handle" class="cf-quick-input">
-                  <button class="cf-save-btn od-btn" onclick="saveCfHandle()">Track</button>
-                </div>
-              </div>
-            {% endif %}
-          </div>
-          {% if cf_stats.handle %}
-            <div class="gamer-right">
-              <button class="cf-sync-btn cf-sync-icon-btn od-btn od-btn--ghost" id="cfSyncBtn" onclick="syncCfStats()" title="Sync Stats" aria-label="Sync Codeforces Stats">
-                <svg class="sync-svg-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0 1 18.8-4.3M22 12.5a10 10 0 0 1-18.8 4.2"/>
-                </svg>
-              </button>
             </div>
           {% endif %}
         </div>
       </section>
 
-      <!-- Gmail Event Connector Candidates Panel (Appears ONLY when pending candidates exist) -->
-      <section class="panel-card side-widget od-panel" id="section-inbox" style="display: none; border-color: var(--line-hi);">
-        <div class="panel-header" style="padding-bottom: var(--space-2);">
-          <div class="panel-header-left">
-            <h2 class="panel-title" style="display: inline-flex; align-items: center; gap: var(--space-2);">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
-                <polyline points="22,6 12,13 2,6"></polyline>
-              </svg>
-              <span>Inbox</span>
-              <span class="od-tag" id="inboxBadgeCount">0</span>
-            </h2>
-            <div class="panel-sub">Event candidates detected from Gmail</div>
-          </div>
-          <div class="panel-header-right">
-            <button class="od-btn od-btn--ghost" id="inboxSyncBtn" onclick="syncInboxGmail()" title="Sync Gmail (last 7d)" style="min-height: 28px; padding: 2px 8px; font-size: var(--text-xs);">Sync</button>
-          </div>
-        </div>
-        <div class="inbox-list-container" id="inboxListContainer" style="display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2);">
-          <!-- Populated by dashboard JS -->
-        </div>
-      </section>
-
-      <!-- Academic Events & Submissions Card -->
+      <!-- Academic Events & Submissions Card (Placed right of Timetable, directly below Profile Aside) -->
       <section class="panel-card side-widget od-panel" id="section-deadlines">
         <div class="panel-header">
-          <div class="od-panel__header">
+          <div class="od-panel__header" style="display: flex; align-items: center; gap: 8px;">
             <span class="od-panel__title panel-title">Events</span>
           </div>
-          <!-- Requirement 1: Primary action button on this view styled with .od-btn--primary -->
-          <button class="add-action-btn od-btn od-btn--primary" onclick="openModal('addDeadlineModal')">+ Add</button>
+          <div style="display: flex; gap: 6px; align-items: center;">
+            <!-- Primary action button on this view styled with .od-btn--primary -->
+            <button class="add-action-btn od-btn od-btn--primary" onclick="openModal('addDeadlineModal')">+ Add</button>
+          </div>
         </div>
 
         <div class="deadlines-list-container" id="deadlinesContainer">
@@ -330,7 +347,7 @@
         </div>
       </section>
 
-      <!-- Contests Card (Ongoing & Upcoming) -->
+      <!-- Contests Card (Ongoing & Upcoming) (Placed below Events) -->
       <section class="panel-card side-widget od-panel" id="section-contests">
         <div class="panel-header contests-header-wrap">
           <div class="contests-title-row">
@@ -360,23 +377,32 @@
               {% if c.platform_id == "codechef" %}{% set tag_class = "tag-cc" %}{% endif %}
               {% if c.platform_id == "atcoder" %}{% set tag_class = "tag-atcoder" %}{% endif %}
 
-              <a class="contest-item {{ p_class }} {% if c.is_ongoing %}is-ongoing{% endif %} od-panel--quiet" 
-                 href="{{ c.url if c.url else '#' }}" 
-                 target="_blank" 
-                 rel="noopener noreferrer"
-                 data-platform="{{ c.platform_id }}"
-                 data-start-epoch="{{ c.start_epoch }}"
-                 data-duration-seconds="{{ c.duration_seconds }}">
+              <div class="contest-item {{ p_class }} {% if c.is_ongoing %}is-ongoing{% endif %} od-panel--quiet" 
+                   data-platform="{{ c.platform_id }}"
+                   data-name="{{ c.name }}"
+                   data-start-epoch="{{ c.start_epoch }}"
+                   data-start-time-ist="{{ c.start_time_ist }}"
+                   data-duration-seconds="{{ c.duration_seconds }}"
+                   data-url="{{ c.url if c.url else '' }}">
                 <div class="contest-row-top">
-                  <span class="contest-platform-tag {{ tag_class }} od-tag">{{ c.platform }}</span>
-                  <span class="contest-duration">{{ c.duration_str }}</span>
+                  <div class="contest-tags-group" style="display: flex; align-items: center; gap: 6px;">
+                    <span class="contest-platform-tag {{ tag_class }} od-tag">{{ c.platform }}</span>
+                    <span class="contest-duration">{{ c.duration_str }}</span>
+                  </div>
+                  {% if c.is_scheduled %}
+                    <button type="button" class="contest-add-btn od-btn od-btn--success" disabled onclick="addContestToDeadlines(this, event)" title="Already scheduled in Events">✓ Added</button>
+                  {% else %}
+                    <button type="button" class="contest-add-btn od-btn" onclick="addContestToDeadlines(this, event)" title="Add to Events">+ Event</button>
+                  {% endif %}
                 </div>
-                <div class="contest-name">{{ c.name }}</div>
+                <div class="contest-name">
+                  <a href="{{ c.url if c.url else '#' }}" target="_blank" rel="noopener noreferrer" class="contest-link">{{ c.name }}</a>
+                </div>
                 <div class="contest-row-bottom">
                   <span class="contest-time">{{ c.start_time_ist }}</span>
                   <span class="contest-countdown {% if c.is_ongoing %}is-running{% endif %}">{% if c.is_ongoing %}LIVE{% else %}Calculating...{% endif %}</span>
                 </div>
-              </a>
+              </div>
             {% endfor %}
           {% else %}
             <div class="no-contests-card">
@@ -463,34 +489,163 @@
     </div>
   </div>
 
-  <!-- Modal: Phone Quick Capture (Mission E3) -->
-  <div class="modal-overlay" id="quickCaptureModal" style="display: none;">
-    <div class="modal-dialog od-panel" style="max-width: 500px;">
+  <!-- Modal: Inbox Email Candidate Full Preview -->
+  <div class="modal-overlay" id="inboxPreviewModal">
+    <div class="modal-dialog od-panel" style="max-width: 680px; width: 94%; border-radius: 0; background: var(--bg, #0b0c0e); border: 1px solid var(--line-hi);">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <h3 style="margin: 0; font-size: var(--text-md); font-family: var(--font-mono); letter-spacing: 0.04em;">EMAIL MESSAGE PREVIEW</h3>
+        </div>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('inboxPreviewModal')" aria-label="Close Preview" style="border-radius: 0;">✕</button>
+      </div>
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px; font-family: var(--font-mono); padding: 14px 0;">
+        <div class="inbox-preview-meta-block" style="display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; background: transparent; border: 1px solid var(--line); border-radius: 0;">
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; width: 68px; flex-shrink: 0;">Subject:</span>
+            <span id="inboxPreviewSubject" style="font-size: 13px; font-weight: 600; color: var(--text); word-break: break-word;"></span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; width: 68px; flex-shrink: 0;">From:</span>
+            <span id="inboxPreviewSender" style="font-size: 12px; color: var(--text-dim); word-break: break-all;"></span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; width: 68px; flex-shrink: 0;">Category:</span>
+            <div style="display: flex; gap: 6px; align-items: center;">
+              <span id="inboxPreviewCategory" class="od-tag" style="background: transparent; border: 1px solid var(--line); color: var(--accent); font-size: 11px; border-radius: 0; text-transform: uppercase;"></span>
+              <span id="inboxPreviewConfidence" style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);"></span>
+            </div>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; width: 68px; flex-shrink: 0;">Course:</span>
+            <span id="inboxPreviewCourse" class="od-tag" style="background: transparent; border: 1px solid var(--line); color: var(--text); font-size: 11px; border-radius: 0;"></span>
+          </div>
+          <div style="display: flex; align-items: baseline; gap: 8px;">
+            <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; width: 68px; flex-shrink: 0;">Detected:</span>
+            <span id="inboxPreviewDueDate" style="font-size: 12px; color: var(--accent);"></span>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span style="font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em;">Full Email Message Content:</span>
+          <div id="inboxPreviewSnippet" style="padding: 14px; background: #060709; border: 1px solid var(--line); border-radius: 0; font-size: 12px; line-height: 1.6; color: var(--text); min-height: 240px; max-height: 420px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; user-select: text;"></div>
+        </div>
+      </div>
+      <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 10px;">
+        <button class="modal-btn-cancel od-btn od-btn--ghost" id="inboxPreviewDismissBtn" onclick="dismissInboxFromPreview()" style="border-radius: 0;">Dismiss</button>
+        <div style="display: flex; gap: 8px;">
+          <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('inboxPreviewModal')" style="border-radius: 0;">Close</button>
+          <button class="modal-btn-primary od-btn od-btn--primary" id="inboxPreviewScheduleBtn" onclick="openEditScheduleFromPreview()" style="border-radius: 0;">+ Add to Schedule</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Before Scheduling -->
+  <div class="modal-overlay" id="inboxEditScheduleModal">
+    <div class="modal-dialog od-panel" style="max-width: 500px; width: 92%; border-radius: 0;">
+      <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--line); padding-bottom: 10px;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.05em;">+ SCHEDULE EVENT</span>
+        </div>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('inboxEditScheduleModal')" aria-label="Close Edit">✕</button>
+      </div>
+      <form id="inboxEditForm" onsubmit="submitInboxEditSchedule(event)">
+        <input type="hidden" id="inboxEditItemId" value="">
+        <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px; font-family: var(--font-mono); padding: 14px 0;">
+          <div style="font-size: 11px; color: var(--text-dim); margin-bottom: 2px;">
+            Edit title to a short concise version and verify date before adding to schedule:
+          </div>
+
+          <div class="form-group">
+            <label for="inboxEditTitle" style="font-size: 11px; text-transform: uppercase; color: var(--text-dim); display: block; margin-bottom: 4px;">Short Event Title *</label>
+            <input type="text" id="inboxEditTitle" required class="modal-text-input" placeholder="e.g. Midsem Exam / Quiz 2 / OA" style="width: 100%; font-size: 13px; padding: 7px 9px; border-radius: 0;">
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 10px;">
+            <div class="form-group">
+              <label for="inboxEditCourse" style="font-size: 11px; text-transform: uppercase; color: var(--text-dim); display: block; margin-bottom: 4px;">Course / Tag *</label>
+              <input type="text" id="inboxEditCourse" required class="modal-text-input" placeholder="e.g. CS201 / ACAD" style="width: 100%; font-size: 13px; padding: 7px 9px; border-radius: 0;">
+            </div>
+
+            <div class="form-group">
+              <label for="inboxEditDueDate" style="font-size: 11px; text-transform: uppercase; color: var(--text-dim); display: block; margin-bottom: 4px;">Due Date &amp; Time (IST) *</label>
+              <input type="datetime-local" id="inboxEditDueDate" required class="modal-text-input" style="width: 100%; font-size: 13px; padding: 7px 9px; border-radius: 0;">
+            </div>
+          </div>
+
+          <div style="padding: 8px 10px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 0; font-size: 11px; color: var(--text-faint);">
+            Original email: <span id="inboxEditOriginalSubject" style="color: var(--text-dim); word-break: break-all;"></span>
+          </div>
+
+          <div id="inboxEditFeedback" style="display: none; padding: 6px 10px; font-size: 11px;"></div>
+        </div>
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px;">
+          <button type="button" class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('inboxEditScheduleModal')">Cancel</button>
+          <button type="submit" class="modal-btn-primary od-btn od-btn--primary" id="btnConfirmInboxEdit">Confirm &amp; Add Event</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Email Event Connector Settings -->
+  <div class="modal-overlay" id="emailConfigModal">
+    <div class="modal-dialog od-panel" style="max-width: 520px;">
       <div class="modal-header">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 16px;">⚡</span>
-          <h3 style="margin: 0; font-size: var(--text-md);">Phone &amp; Desktop Quick Capture</h3>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+          <h3 style="margin: 0; font-size: var(--text-md);">Email Event Connector</h3>
         </div>
-        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('quickCaptureModal')" aria-label="Close Quick Capture Modal">✕</button>
+        <button class="modal-close-btn od-btn od-btn--ghost" onclick="closeModal('emailConfigModal')" aria-label="Close Email Settings">✕</button>
       </div>
-      <div class="modal-body">
-        <p class="modal-hint" style="margin-bottom: 12px; font-size: var(--text-xs); color: var(--text-dim); line-height: 1.4;">
-          Single-line input from iOS Shortcuts, Android widgets, or desktop. Add a deadline or quick note instantly.
+      <div class="modal-body" style="display: flex; flex-direction: column; gap: 12px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--line);">
+          <div style="display: flex; flex-direction: column; gap: 2px;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span id="modalEmailStatusDot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--text-faint);"></span>
+              <strong id="modalEmailStatusHeading" style="font-size: var(--text-sm);">Not Connected</strong>
+            </div>
+            <span id="modalEmailStatusDetails" style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">Target: garvmehta441@gmail.com</span>
+          </div>
+          <button class="od-btn od-btn--ghost" id="modalDisconnectBtn" onclick="disconnectEmail()" style="display: none; color: #ff5555; border-color: rgba(255,85,85,0.2); min-height: 28px; padding: 2px 10px; font-size: var(--text-xs);">Disconnect</button>
+        </div>
+
+        <p class="modal-hint" style="margin: 0; font-size: var(--text-xs); color: var(--text-dim); line-height: 1.45;">
+          Forward academic notices, quizzes, exam dates, and internship assessments to <strong>garvmehta441@gmail.com</strong>. OmniDash extracts the original professor/course context and surfaces 1-tap event candidates.
         </p>
-        <div class="form-group" style="margin-bottom: 10px;">
-          <input type="text" id="quickCaptureInput" class="modal-text-input" placeholder="e.g. Calculus HW due tomorrow 5pm, or note:..." style="width: 100%; font-size: var(--text-sm); padding: 8px 10px;">
+
+        <div class="form-group" style="margin-bottom: 2px;">
+          <label for="emailConfigEmail" style="font-size: var(--text-xs); color: var(--text-dim); display: block; margin-bottom: 4px;">Gmail Address</label>
+          <input type="email" id="emailConfigEmail" class="modal-text-input" value="garvmehta441@gmail.com" placeholder="garvmehta441@gmail.com" style="width: 100%; font-size: var(--text-sm); padding: 8px 10px;">
         </div>
-        <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; font-size: 11px;">
-          <span class="od-tag" style="cursor: pointer; background: var(--bg-surface-elevated, #1c1c1f); padding: 2px 8px; border-radius: 3px; border: 1px solid var(--line);" onclick="document.getElementById('quickCaptureInput').value = 'dl: Math Quiz due Friday 5pm'; document.getElementById('quickCaptureInput').focus();">+ Deadline</span>
-          <span class="od-tag" style="cursor: pointer; background: var(--bg-surface-elevated, #1c1c1f); padding: 2px 8px; border-radius: 3px; border: 1px solid var(--line);" onclick="document.getElementById('quickCaptureInput').value = 'note: '; document.getElementById('quickCaptureInput').focus();">+ Note</span>
+
+        <div class="form-group" style="margin-bottom: 2px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <label for="emailConfigPassword" style="font-size: var(--text-xs); color: var(--text-dim);">Google App Password (16 characters)</label>
+            <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="font-size: 11px; color: var(--accent); text-decoration: underline;">Generate App Password</a>
+          </div>
+          <div style="position: relative; display: flex; align-items: center;">
+            <input type="password" id="emailConfigPassword" class="modal-text-input" placeholder="xxxx xxxx xxxx xxxx" autocomplete="off" style="width: 100%; font-family: var(--font-mono); font-size: var(--text-sm); padding: 8px 40px 8px 10px;">
+            <button type="button" onclick="togglePasswordVisibility('emailConfigPassword')" style="position: absolute; right: 8px; background: none; border: none; color: var(--text-dim); cursor: pointer; font-size: 13px;" title="Show / Hide">👁</button>
+          </div>
+          <span style="display: block; margin-top: 4px; font-size: 11px; color: var(--text-faint);">
+            Direct IMAP SSL (imap.gmail.com:993). Zero Google Cloud console project required.
+          </span>
         </div>
-        <div id="quickCaptureFeedback" style="display: none; padding: 8px 10px; border-radius: 4px; font-size: var(--text-xs); font-family: var(--font-mono); margin-bottom: 8px;"></div>
+
+        <div id="emailConfigFeedback" style="display: none; padding: 8px 10px; border-radius: 4px; font-size: var(--text-xs); font-family: var(--font-mono);"></div>
       </div>
       <div class="modal-footer" style="display: flex; justify-content: space-between; align-items: center;">
-        <span style="font-size: 11px; color: var(--text-faint); font-family: var(--font-mono);">Shortcut: <strong>Ctrl+Q</strong></span>
+        <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('emailConfigModal')">Close</button>
         <div style="display: flex; gap: 8px;">
-          <button class="modal-btn-cancel od-btn od-btn--ghost" onclick="closeModal('quickCaptureModal')">Cancel</button>
-          <button class="modal-btn-primary od-btn od-btn--primary" id="btnSubmitQuickCapture" onclick="submitQuickCapture()">Capture</button>
+          <button class="od-btn od-btn--ghost" id="modalSyncNowBtn" onclick="syncInboxGmail()" style="min-height: 32px; padding: 0 12px; font-size: var(--text-xs);">Sync Now</button>
+          <button class="modal-btn-primary od-btn od-btn--primary" id="modalSaveEmailBtn" onclick="submitEmailConfig()" style="min-height: 32px; padding: 0 14px; font-size: var(--text-xs);">Connect &amp; Test</button>
         </div>
       </div>
     </div>
@@ -504,7 +659,7 @@
     {{ courses | tojson }}
   </script>
 
-  <script src="/static/js/app.js?v={{ asset_version|default('2.7') }}"></script>
-  <script src="/static/js/timer-global.js?v={{ asset_version|default('2.7') }}"></script>
+  <script src="/static/js/app.js?v={{ asset_version|default('3.0') }}"></script>
+  <script src="/static/js/timer-global.js?v={{ asset_version|default('3.0') }}"></script>
 </body>
 </html>

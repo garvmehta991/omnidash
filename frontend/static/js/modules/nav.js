@@ -44,8 +44,9 @@
         input.focus();
       }
     } else if (targetId === 'typing-view') {
-      const tInput = document.getElementById('typeHiddenInput');
-      if (tInput) tInput.focus();
+      if (typeof window.blurTypeInput === 'function') {
+        window.blurTypeInput();
+      }
     } else if (targetId === 'puzzles-view') {
       if (typeof window.allPuzzles !== 'undefined' && window.allPuzzles.length === 0) {
         if (typeof window.fetchPuzzles === 'function') window.fetchPuzzles();

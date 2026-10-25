@@ -7,8 +7,7 @@
    ========================================================================== */
 
 /* Page Container & Body */
-body.drive-page-body {
-  background: var(--bg);
+.drive-page-body {
   color: var(--text);
   font-family: var(--font-mono);
   min-height: 100vh;
@@ -37,7 +36,7 @@ body.drive-page-body {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: var(--space-3);
-  background: var(--surface);
+  background: transparent;
   border: none;
   border-bottom: 1px solid var(--line);
   border-radius: 0;
@@ -101,12 +100,13 @@ body.drive-page-body {
   align-items: center;
 }
 
+.drive-search-wrap input.drive-search-input,
 .drive-search-input {
   background: var(--surface-2);
   border: 1px solid var(--line);
   border-radius: var(--radius-control);
   box-shadow: none;
-  padding: 5px 8px 5px 28px;
+  padding: 6px 12px 6px 32px !important;
   color: var(--text);
   font-family: var(--font-mono);
   font-size: 13px;
@@ -114,16 +114,22 @@ body.drive-page-body {
   transition: border-color var(--transition-fast), width var(--transition-base);
 }
 
+.drive-search-wrap input.drive-search-input:focus,
 .drive-search-input:focus {
-  border-color: var(--line-hi);
+  border-color: var(--sec-vault);
   width: 220px;
 }
 
 .drive-search-icon {
   position: absolute;
-  left: 8px;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--text-dim);
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Action Buttons */
@@ -150,30 +156,33 @@ body.drive-page-body {
   background: var(--surface-2);
 }
 
+/* Vault Upload Button: Colorless/clean by default, turns golden yellow on hover */
 .drive-btn-primary,
 .drive-btn.od-btn--primary {
-  background: var(--accent-action) !important;
-  border: 1px solid var(--accent-action);
-  color: var(--accent-action-fg) !important;
+  background: transparent !important;
+  border: 1px solid var(--line-hi) !important;
+  color: var(--text) !important;
   font-weight: 600;
   box-shadow: none;
+  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
 .drive-btn-primary svg,
 .drive-btn.od-btn--primary svg {
-  stroke: var(--accent-action-fg);
+  stroke: currentColor;
+  transition: stroke var(--transition-fast);
 }
 
 .drive-btn-primary:hover,
 .drive-btn.od-btn--primary:hover {
-  background: var(--accent-action-hover) !important;
-  border-color: var(--accent-action-hover);
-  color: var(--accent-action-fg) !important;
+  background: var(--sec-vault) !important;
+  border-color: var(--sec-vault) !important;
+  color: #0b0c0e !important;
 }
 
 .drive-btn-primary:hover svg,
 .drive-btn.od-btn--primary:hover svg {
-  stroke: var(--accent-action-fg);
+  stroke: #0b0c0e !important;
 }
 
 /* Plain inline text controls for Grid View / New Folder (no box, no border) */

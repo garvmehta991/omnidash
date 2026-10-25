@@ -10,7 +10,7 @@ import time
 import logging
 from typing import List, Dict, Any, Optional
 
-from backend.core.config import settings, USER_VAULT_DIR
+from backend.core.config import settings
 from backend.services.db import db_conn
 from backend.services.puzzles import load_quant_puzzles
 

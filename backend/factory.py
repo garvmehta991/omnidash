@@ -2,7 +2,6 @@
 
 import gzip
 import ipaddress
-import logging
 import os
 from flask import Flask, jsonify, request
 from backend.core.config import settings

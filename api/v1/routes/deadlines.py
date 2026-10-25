@@ -31,6 +31,25 @@ def api_deadlines():
         due_date = data.get("due_date", "").strip()
 
         deadlines = load_deadlines(max_completed_age_days=None)
+
+        # Deduplication check for active deadlines
+        existing = next(
+            (
+                d for d in deadlines
+                if not d.get("completed")
+                and d.get("title", "").strip().lower() == title.lower()
+                and (not course or not d.get("course") or d.get("course", "").strip().lower() == course.lower())
+            ),
+            None
+        )
+        if existing:
+            return jsonify({
+                "status": "success",
+                "already_exists": True,
+                "deadline": existing,
+                "deadlines": load_deadlines()
+            })
+
         new_dl = {
             "id": f"dl-{uuid.uuid4().hex[:12]}",
             "title": title,

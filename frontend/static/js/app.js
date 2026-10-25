@@ -661,6 +661,41 @@
 
     container.innerHTML = html;
     updateEventCountdowns();
+    syncContestButtonStates(deadlines);
+  }
+
+  function syncContestButtonStates(deadlines) {
+    if (!Array.isArray(deadlines)) return;
+    const activeTitles = new Set(
+      deadlines
+        .filter((d) => !d.completed && d.title)
+        .map((d) => d.title.trim().toLowerCase())
+    );
+
+    document.querySelectorAll(".contest-item").forEach((card) => {
+      const contestName = (
+        card.dataset.name ||
+        card.querySelector(".contest-link")?.textContent ||
+        ""
+      ).trim().toLowerCase();
+      const btn = card.querySelector(".contest-add-btn");
+      if (!btn) return;
+
+      if (activeTitles.has(contestName)) {
+        btn.disabled = true;
+        btn.textContent = "✓ Added";
+        btn.classList.add("od-btn--success");
+        btn.title = "Already scheduled in Events";
+      } else {
+        btn.disabled = false;
+        btn.textContent = "+ Event";
+        btn.classList.remove("od-btn--success");
+        btn.title = "Add to Events";
+        if (!btn.getAttribute("onclick")) {
+          btn.setAttribute("onclick", "addContestToDeadlines(this, event)");
+        }
+      }
+    });
   }
 
   function formatDueDate(isoStr) {
@@ -668,8 +703,8 @@
     try {
       const d = new Date(isoStr);
       if (isNaN(d.getTime())) return isoStr;
-      const day = d.toLocaleDateString("en-GB", { day: "numeric", month: "short" });
-      const time = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      const day = d.toLocaleDateString("en-GB", { timeZone: "Asia/Kolkata", day: "numeric", month: "short" });
+      const time = d.toLocaleTimeString("en-US", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
       return `${day} • ${time}`;
     } catch {
       return isoStr;
@@ -689,52 +724,282 @@
       .replace(/'/g, "&#039;");
   }
 
+  let inboxState = {
+    connected: false,
+    configured: false,
+    email: "garvmehta441@gmail.com",
+    mode: "none",
+    lastSynced: null,
+    items: [],
+  };
+
+  function updateEmailStatusUI() {
+    const dot = document.getElementById("emailStatusDot");
+    const label = document.getElementById("emailStatusLabel");
+    const badge = document.getElementById("emailStatusBadge");
+    const subTitle = document.getElementById("inboxSubTitle");
+
+    if (inboxState.connected) {
+      if (dot) dot.style.background = "#22c55e";
+      if (label) label.textContent = "Synced";
+      if (badge) badge.title = `Connected to ${inboxState.email} (${inboxState.mode.toUpperCase()})`;
+      if (subTitle) subTitle.textContent = `Event candidates detected from ${inboxState.email}`;
+    } else {
+      if (dot) dot.style.background = "var(--text-faint)";
+      if (label) label.textContent = "Inbox";
+      if (badge) badge.title = `Click to connect ${inboxState.email}`;
+      if (subTitle) subTitle.textContent = `Connect ${inboxState.email} to scan forwarded academic events`;
+    }
+  }
+
   function loadInboxCandidates() {
     fetch("/api/inbox")
       .then((r) => r.json())
       .then((data) => {
         if (!data || data.status !== "ok") return;
-        renderInboxPanel(data.items || []);
+        inboxState.connected = !!data.connected;
+        inboxState.configured = !!data.configured;
+        inboxState.email = data.email_address || "garvmehta441@gmail.com";
+        inboxState.mode = data.mode || "none";
+        inboxState.lastSynced = data.last_synced;
+        inboxState.items = data.items || [];
+
+        updateEmailStatusUI();
+        renderInboxPanel(inboxState.items);
       })
       .catch(() => {});
+  }
+
+  window.openEmailConfigModal = function () {
+    fetch("/api/inbox/config")
+      .then((r) => r.json())
+      .then((data) => {
+        if (data) {
+          inboxState.connected = !!data.connected;
+          inboxState.configured = !!data.configured;
+          inboxState.email = data.email_address || "garvmehta441@gmail.com";
+          inboxState.mode = data.mode || "none";
+          inboxState.lastSynced = data.last_synced;
+        }
+        renderModalState();
+      })
+      .catch(() => {
+        renderModalState();
+      });
+
+    function renderModalState() {
+      const emailInput = document.getElementById("emailConfigEmail");
+      const pwInput = document.getElementById("emailConfigPassword");
+      const dot = document.getElementById("modalEmailStatusDot");
+      const heading = document.getElementById("modalEmailStatusHeading");
+      const details = document.getElementById("modalEmailStatusDetails");
+      const disconnectBtn = document.getElementById("modalDisconnectBtn");
+      const feedback = document.getElementById("emailConfigFeedback");
+
+      if (emailInput) emailInput.value = inboxState.email;
+      if (pwInput) pwInput.value = "";
+      if (feedback) {
+        feedback.style.display = "none";
+        feedback.textContent = "";
+      }
+
+      if (inboxState.connected) {
+        if (dot) dot.style.background = "#22c55e";
+        if (heading) heading.textContent = `Connected (${inboxState.mode.toUpperCase()})`;
+        const syncText = inboxState.lastSynced ? ` • Synced: ${new Date(inboxState.lastSynced).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}` : "";
+        if (details) details.textContent = `${inboxState.email}${syncText}`;
+        if (disconnectBtn) disconnectBtn.style.display = "inline-block";
+      } else {
+        if (dot) dot.style.background = "var(--text-faint)";
+        if (heading) heading.textContent = "Not Connected";
+        if (details) details.textContent = `Target: ${inboxState.email}`;
+        if (disconnectBtn) disconnectBtn.style.display = "none";
+      }
+
+      if (typeof window.openModal === "function") {
+        window.openModal("emailConfigModal");
+      }
+    }
+  };
+
+  window.submitEmailConfig = function () {
+    const emailInput = document.getElementById("emailConfigEmail");
+    const pwInput = document.getElementById("emailConfigPassword");
+    const saveBtn = document.getElementById("modalSaveEmailBtn");
+    const feedback = document.getElementById("emailConfigFeedback");
+
+    const email = (emailInput ? emailInput.value : "").trim();
+    const appPassword = (pwInput ? pwInput.value : "").trim();
+
+    if (!appPassword) {
+      if (feedback) {
+        feedback.style.display = "block";
+        feedback.style.background = "rgba(239, 68, 68, 0.15)";
+        feedback.style.color = "#ef4444";
+        feedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+        feedback.textContent = "Please enter your 16-character Google App Password.";
+      }
+      return;
+    }
+
+    if (saveBtn) {
+      saveBtn.disabled = true;
+      saveBtn.textContent = "Verifying...";
+    }
+    if (feedback) {
+      feedback.style.display = "block";
+      feedback.style.background = "rgba(59, 130, 246, 0.15)";
+      feedback.style.color = "#60a5fa";
+      feedback.style.border = "1px solid rgba(59, 130, 246, 0.3)";
+      feedback.textContent = "Testing IMAP SSL connection to imap.gmail.com:993...";
+    }
+
+    fetch("/api/inbox/config", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: email, app_password: appPassword }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Connect & Test";
+        }
+        if (data.status === "ok") {
+          if (pwInput) pwInput.value = "";
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(34, 197, 94, 0.15)";
+            feedback.style.color = "#22c55e";
+            feedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
+            feedback.textContent = "✓ Connected successfully! Sync complete.";
+          }
+          loadInboxCandidates();
+          setTimeout(() => {
+            if (typeof window.closeModal === "function") {
+              window.closeModal("emailConfigModal");
+            }
+          }, 1200);
+        } else {
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(239, 68, 68, 0.15)";
+            feedback.style.color = "#ef4444";
+            feedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+            feedback.textContent = data.message || "Failed to connect to Gmail.";
+          }
+        }
+      })
+      .catch((err) => {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.textContent = "Connect & Test";
+        }
+        if (feedback) {
+          feedback.style.display = "block";
+          feedback.style.background = "rgba(239, 68, 68, 0.15)";
+          feedback.style.color = "#ef4444";
+          feedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+          feedback.textContent = `Connection error: ${err.message || err}`;
+        }
+      });
+  };
+
+  window.disconnectEmail = function () {
+    if (!confirm("Are you sure you want to disconnect this email account? Stored credentials will be removed.")) {
+      return;
+    }
+    fetch("/api/inbox/disconnect", { method: "POST" })
+      .then((r) => r.json())
+      .then((data) => {
+        loadInboxCandidates();
+        if (typeof window.openEmailConfigModal === "function") {
+          window.openEmailConfigModal();
+        }
+      })
+      .catch((err) => console.error("Disconnect email error:", err));
+  };
+
+  window.togglePasswordVisibility = function (inputId) {
+    const el = document.getElementById(inputId);
+    if (!el) return;
+    el.type = el.type === "password" ? "text" : "password";
+  };
+
+  let activePreviewItem = null;
+
+  function formatCandidateDateDisplay(dateStr) {
+    if (!dateStr) return "No date detected";
+    try {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return dateStr;
+      return d.toLocaleString("en-IN", {
+        timeZone: "Asia/Kolkata",
+        day: "numeric",
+        month: "short",
+        hour: "numeric",
+        minute: "numeric",
+        hour12: true,
+      }) + " IST";
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  function cleanSubjectForShortTitle(subj) {
+    if (!subj) return "Academic Event";
+    let s = subj.replace(/^(Fwd:\s*|Fw:\s*|Re:\s*|\[.*?\]\s*)+/gi, "").trim();
+    if (s.length > 60) {
+      s = s.substring(0, 57) + "...";
+    }
+    return s;
   }
 
   function renderInboxPanel(items) {
     const section = document.getElementById("section-inbox");
     if (!section) return;
 
+    section.style.display = "block";
+    const badge = document.getElementById("inboxBadgeCount");
+    const emptyState = document.getElementById("inboxEmptyState");
+    const container = document.getElementById("inboxListContainer");
+
     if (!items || items.length === 0) {
-      section.style.display = "none";
+      if (badge) badge.textContent = "0";
+      if (emptyState) emptyState.style.display = "block";
+      if (container) container.innerHTML = "";
       return;
     }
 
-    section.style.display = "block";
-    const badge = document.getElementById("inboxBadgeCount");
+    if (emptyState) emptyState.style.display = "none";
     if (badge) badge.textContent = items.length;
-
-    const container = document.getElementById("inboxListContainer");
     if (!container) return;
 
     container.innerHTML = items
       .map((item) => {
         const courseTag = item.course
-          ? `<span class="od-tag" style="background: var(--surface-2); font-weight: 600; color: var(--text);">${escapeHtml(item.course)}</span>`
+          ? `<span class="od-tag" style="background: var(--surface-2); font-weight: 600; color: var(--text); font-size: 11px; border-radius: 0;">${escapeHtml(item.course)}</span>`
           : "";
-        const formattedDate = item.guessed_date ? formatDueDate(item.guessed_date) : "No date";
+        const categoryTag = item.category && item.category !== "academic"
+          ? `<span class="od-tag" style="background: transparent; border: 1px solid var(--line); font-size: 10px; text-transform: uppercase; color: var(--accent); padding: 1px 5px; border-radius: 0;">${escapeHtml(item.category)}</span>`
+          : "";
+        const formattedDate = item.guessed_date ? `due ${escapeHtml(formatDueDate(item.guessed_date))}` : `<span style="color: var(--amber); font-weight: 500;">date required</span>`;
         return `
-          <div class="inbox-item-row od-panel--quiet" data-id="${item.id}" style="display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; gap: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line);">
-            <div style="min-width: 0; flex: 1;">
-              <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 2px;">
+          <div class="inbox-item-row od-panel--quiet" data-id="${item.id}">
+            <div style="min-width: 0; flex: 1; cursor: pointer;" onclick="previewInboxEmail('${item.id}', event)" title="Click to preview email">
+              <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 3px;">
                 ${courseTag}
-                <span style="font-weight: 500; font-size: var(--text-sm); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.subject)}">${escapeHtml(item.subject)}</span>
+                ${categoryTag}
+                <span style="font-weight: 600; font-size: 13px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="${escapeHtml(item.subject)}">${escapeHtml(item.subject)}</span>
               </div>
-              <div style="font-size: 11px; color: var(--text-dim); font-family: var(--font-mono);">
-                <span>${escapeHtml(item.sender || 'Email')}</span> · <span>due ${escapeHtml(formattedDate)}</span>
+              <div style="font-size: 11.5px; color: var(--text-dim); font-family: var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <span>${escapeHtml(item.sender || 'Email')}</span> · <span>${formattedDate}</span>
               </div>
             </div>
-            <div style="display: flex; gap: 6px; flex-shrink: 0;">
-              <button class="od-btn od-btn--primary" onclick="window.saveInboxItem('${item.id}')" title="Save to Schedule" style="min-height: 30px; padding: 0 10px; font-size: var(--text-xs);">Save to Schedule</button>
-              <button class="od-btn od-btn--ghost" onclick="window.dismissInboxItem('${item.id}')" title="Dismiss" style="min-height: 30px; padding: 0 8px; font-size: var(--text-xs);">✕</button>
+            <div style="display: flex; gap: 6px; flex-shrink: 0; align-items: center;">
+              <button class="od-btn od-btn--ghost" onclick="previewInboxEmail('${item.id}', event)" title="Preview Email" style="min-height: 26px; padding: 0 8px; font-size: 11px; border-radius: 0;">Preview</button>
+              <button class="od-btn od-btn--primary" onclick="openInboxEditModal('${item.id}', event)" title="Edit and Add to Schedule" style="min-height: 26px; padding: 0 10px; font-size: 11px; white-space: nowrap; border-radius: 0;">+ Schedule</button>
+              <button class="od-btn od-btn--ghost" onclick="window.dismissInboxItem('${item.id}', event)" title="Dismiss" style="min-height: 26px; padding: 0 6px; font-size: 11px; line-height: 1; border-radius: 0;">✕</button>
             </div>
           </div>
         `;
@@ -742,11 +1007,194 @@
       .join("");
   }
 
-  window.saveInboxItem = function (id) {
-    fetch(`/api/inbox/${id}/save`, { method: "POST" })
+  window.previewInboxEmail = function (id, evt) {
+    if (evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+    }
+    const localItem = (inboxState.items || []).find((x) => x.id === id);
+    if (localItem && localItem.body && localItem.body.length > 250) {
+      populateAndShowPreview(localItem);
+      return;
+    }
+    fetch(`/api/inbox/${id}`)
       .then((r) => r.json())
       .then((data) => {
+        if (data.status === "ok" && data.item) {
+          const idx = (inboxState.items || []).findIndex((x) => x.id === id);
+          if (idx !== -1) inboxState.items[idx] = data.item;
+          populateAndShowPreview(data.item);
+        } else if (localItem) {
+          populateAndShowPreview(localItem);
+        }
+      })
+      .catch(() => {
+        if (localItem) populateAndShowPreview(localItem);
+      });
+  };
+
+  function populateAndShowPreview(item) {
+    activePreviewItem = item;
+    const subEl = document.getElementById("inboxPreviewSubject");
+    const sndEl = document.getElementById("inboxPreviewSender");
+    const catEl = document.getElementById("inboxPreviewCategory");
+    const confEl = document.getElementById("inboxPreviewConfidence");
+    const crsEl = document.getElementById("inboxPreviewCourse");
+    const dueEl = document.getElementById("inboxPreviewDueDate");
+    const snpEl = document.getElementById("inboxPreviewSnippet");
+
+    if (subEl) subEl.textContent = item.subject || "No Subject";
+    if (sndEl) sndEl.textContent = item.sender || "Unknown Sender";
+    if (catEl) {
+      catEl.textContent = item.category || "academic";
+      catEl.style.display = item.category ? "inline-block" : "none";
+    }
+    if (confEl) {
+      confEl.textContent = `[${(item.confidence || "medium").toUpperCase()}]`;
+    }
+    if (crsEl) {
+      crsEl.textContent = item.course || "GENERAL";
+      crsEl.style.display = item.course ? "inline-block" : "none";
+    }
+    if (dueEl) dueEl.textContent = formatCandidateDateDisplay(item.guessed_date);
+    const fullContent = (item.body && item.body.trim()) ? item.body : (item.snippet || "(No email preview content available)");
+    if (snpEl) snpEl.textContent = fullContent;
+
+    openModal("inboxPreviewModal");
+  }
+
+  window.dismissInboxFromPreview = function () {
+    if (!activePreviewItem) return;
+    const id = activePreviewItem.id;
+    closeModal("inboxPreviewModal");
+    window.dismissInboxItem(id);
+  };
+
+  window.openEditScheduleFromPreview = function () {
+    if (!activePreviewItem) return;
+    const item = activePreviewItem;
+    closeModal("inboxPreviewModal");
+    window.openInboxEditModal(item.id);
+  };
+
+  window.openInboxEditModal = function (id, evt) {
+    if (evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+    }
+    let item = (inboxState.items || []).find((x) => x.id === id);
+    if (!item && activePreviewItem && activePreviewItem.id === id) {
+      item = activePreviewItem;
+    }
+
+    if (!item) {
+      fetch(`/api/inbox/${id}`)
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.status === "ok" && data.item) {
+            setupEditModalFields(data.item);
+          }
+        })
+        .catch(() => {});
+      return;
+    }
+
+    setupEditModalFields(item);
+  };
+
+  function setupEditModalFields(item) {
+    const idInput = document.getElementById("inboxEditItemId");
+    const titleInput = document.getElementById("inboxEditTitle");
+    const courseInput = document.getElementById("inboxEditCourse");
+    const dueInput = document.getElementById("inboxEditDueDate");
+    const origSubj = document.getElementById("inboxEditOriginalSubject");
+    const feedback = document.getElementById("inboxEditFeedback");
+
+    if (idInput) idInput.value = item.id;
+    if (titleInput) titleInput.value = cleanSubjectForShortTitle(item.subject);
+    if (courseInput) courseInput.value = item.course || "ACAD";
+    if (origSubj) origSubj.textContent = item.subject || "";
+    if (feedback) {
+      feedback.style.display = "none";
+      feedback.textContent = "";
+    }
+
+    if (dueInput) {
+      let val = "";
+      if (item.guessed_date) {
+        const d = new Date(item.guessed_date);
+        if (!isNaN(d.getTime())) {
+          const yr = d.getFullYear();
+          const mo = String(d.getMonth() + 1).padStart(2, "0");
+          const da = String(d.getDate()).padStart(2, "0");
+          const hr = String(d.getHours()).padStart(2, "0");
+          const mi = String(d.getMinutes()).padStart(2, "0");
+          val = `${yr}-${mo}-${da}T${hr}:${mi}`;
+        }
+      }
+      dueInput.value = val;
+    }
+
+    openModal("inboxEditScheduleModal");
+  }
+
+  window.submitInboxEditSchedule = function (evt) {
+    if (evt) evt.preventDefault();
+    const idInput = document.getElementById("inboxEditItemId");
+    const titleInput = document.getElementById("inboxEditTitle");
+    const courseInput = document.getElementById("inboxEditCourse");
+    const dueInput = document.getElementById("inboxEditDueDate");
+    const feedback = document.getElementById("inboxEditFeedback");
+    const btn = document.getElementById("btnConfirmInboxEdit");
+
+    if (!idInput || !idInput.value) return;
+    const id = idInput.value;
+    const title = titleInput ? titleInput.value.trim() : "";
+    const course = courseInput ? courseInput.value.trim().toUpperCase() : "ACAD";
+    const rawDueDate = dueInput ? dueInput.value : "";
+
+    if (!title) {
+      if (feedback) {
+        feedback.style.display = "block";
+        feedback.style.color = "#ff5555";
+        feedback.textContent = "Please provide an event title.";
+      }
+      return;
+    }
+
+    if (!rawDueDate) {
+      if (feedback) {
+        feedback.style.display = "block";
+        feedback.style.color = "#ff5555";
+        feedback.textContent = "Please select a due date and time.";
+      }
+      return;
+    }
+
+    const dueIso = rawDueDate.length === 16 ? `${rawDueDate}:00+05:30` : rawDueDate;
+
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = "Scheduling...";
+    }
+
+    fetch(`/api/inbox/${id}/save`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: title,
+        course: course,
+        due_date: dueIso,
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Confirm & Add Event";
+        }
         if (data.status === "ok") {
+          closeModal("inboxEditScheduleModal");
           loadInboxCandidates();
           fetch("/api/deadlines")
             .then((r) => r.json())
@@ -754,12 +1202,32 @@
               if (Array.isArray(dls)) renderDeadlines(dls);
             });
           if (typeof showToast === "function") showToast("Event saved to schedule");
+        } else {
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.color = "#ff5555";
+            feedback.textContent = data.message || "Failed to save event";
+          }
         }
       })
-      .catch((err) => console.error("Save inbox item failed", err));
+      .catch((err) => {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "Confirm & Add Event";
+        }
+        console.error("Save inbox item failed", err);
+      });
   };
 
-  window.dismissInboxItem = function (id) {
+  window.saveInboxItem = function (id) {
+    window.openInboxEditModal(id);
+  };
+
+  window.dismissInboxItem = function (id, evt) {
+    if (evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+    }
     fetch(`/api/inbox/${id}/dismiss`, { method: "POST" })
       .then((r) => r.json())
       .then((data) => {
@@ -773,24 +1241,68 @@
 
   window.syncInboxGmail = function () {
     const btn = document.getElementById("inboxSyncBtn");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Syncing...";
+    const spinner = document.getElementById("inboxSyncSpinner");
+    const label = document.getElementById("inboxSyncLabel");
+    const modalBtn = document.getElementById("modalSyncNowBtn");
+    const feedback = document.getElementById("emailConfigFeedback");
+
+    if (btn) btn.disabled = true;
+    if (spinner) spinner.style.display = "inline-block";
+    if (label) label.textContent = "Syncing...";
+    if (modalBtn) {
+      modalBtn.disabled = true;
+      modalBtn.textContent = "Syncing...";
     }
+
     fetch("/api/inbox/sync", { method: "POST" })
       .then((r) => r.json())
       .then((data) => {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "Sync";
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.style.display = "none";
+        if (label) label.textContent = "Sync";
+        if (modalBtn) {
+          modalBtn.disabled = false;
+          modalBtn.textContent = "Sync Now";
         }
-        loadInboxCandidates();
+        if (data.status === "ok") {
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(34, 197, 94, 0.15)";
+            feedback.style.color = "#22c55e";
+            feedback.style.border = "1px solid rgba(34, 197, 94, 0.3)";
+            feedback.textContent = `✓ ${data.message || "Synced successfully."}`;
+          }
+          loadInboxCandidates();
+          const count = (data.candidates && data.candidates.length) || (data.count !== undefined ? data.count : 0);
+          const msg = count > 0 ? `✓ Inbox synced: ${count} event candidates` : "✓ Inbox synced: up to date";
+          if (typeof showToast === "function") showToast(msg);
+        } else {
+          if (feedback) {
+            feedback.style.display = "block";
+            feedback.style.background = "rgba(239, 68, 68, 0.15)";
+            feedback.style.color = "#ef4444";
+            feedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+            feedback.textContent = data.message || "Email sync failed. Please check your credentials.";
+          }
+          if (typeof showToast === "function") showToast(data.message || "Email sync failed", "error");
+        }
       })
-      .catch(() => {
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = "Sync";
+      .catch((err) => {
+        if (btn) btn.disabled = false;
+        if (spinner) spinner.style.display = "none";
+        if (label) label.textContent = "Sync";
+        if (modalBtn) {
+          modalBtn.disabled = false;
+          modalBtn.textContent = "Sync Now";
         }
+        if (feedback) {
+          feedback.style.display = "block";
+          feedback.style.background = "rgba(239, 68, 68, 0.15)";
+          feedback.style.color = "#ef4444";
+          feedback.style.border = "1px solid rgba(239, 68, 68, 0.3)";
+          feedback.textContent = `Sync error: ${err.message || err}`;
+        }
+        if (typeof showToast === "function") showToast("Error connecting to email", "error");
       });
   };
 
@@ -1023,6 +1535,73 @@
     if (ccEl) ccEl.textContent = cc;
     if (acEl) acEl.textContent = ac;
   }
+
+  // Directly add contest to Event Manager (Deadlines)
+  window.addContestToDeadlines = function (btn, evt) {
+    if (evt) {
+      evt.preventDefault();
+      evt.stopPropagation();
+    }
+    const card = btn.closest(".contest-item");
+    if (!card) return;
+
+    const name = card.dataset.name || card.querySelector(".contest-link")?.textContent?.trim() || "Contest";
+    const plat = (card.dataset.platform || "CONTEST").toUpperCase();
+    const epochSec = parseInt(card.dataset.startEpoch, 10);
+
+    let dueIso = "";
+    if (epochSec && !isNaN(epochSec)) {
+      const dt = new Date(epochSec * 1000);
+      dueIso = dt.toISOString();
+    } else {
+      dueIso = new Date().toISOString();
+    }
+
+    btn.disabled = true;
+    btn.textContent = "Adding...";
+
+    fetch("/api/deadlines", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        title: name,
+        course: plat,
+        due_date: dueIso,
+      }),
+    })
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.status === "success" || data.deadline) {
+          btn.disabled = true;
+          btn.textContent = "✓ Added";
+          btn.classList.add("od-btn--success");
+          btn.title = "Already scheduled in Events";
+          if (Array.isArray(data.deadlines)) {
+            renderDeadlines(data.deadlines);
+          } else {
+            fetch("/api/deadlines")
+              .then((r) => r.json())
+              .then((dls) => {
+                if (Array.isArray(dls)) renderDeadlines(dls);
+              });
+          }
+          if (data.already_exists) {
+            if (typeof showToast === "function") showToast("Contest already in Events");
+          } else {
+            if (typeof showToast === "function") showToast(`Added ${plat} contest to Events`);
+          }
+        } else {
+          btn.disabled = false;
+          btn.textContent = "+ Event";
+          if (typeof showToast === "function") showToast(data.message || "Failed to add contest");
+        }
+      })
+      .catch((err) => {
+        btn.disabled = false;
+        btn.textContent = "+ Event";
+        console.error("Add contest to deadlines failed", err);
+      });
+  };
 
   // Modals
   window.openModal = function (modalId) {
@@ -1260,85 +1839,111 @@
       });
     }
 
-    const DAILY_QUOTES = [
-      { text: "Simplicity is prerequisite for reliability.", author: "Edsger W. Dijkstra" },
-      { text: "Talk is cheap. Show me the code.", author: "Linus Torvalds" },
-      { text: "Premature optimization is the root of all evil.", author: "Donald Knuth" },
-      { text: "In God we trust. All others must bring data.", author: "W. Edwards Deming" },
-      { text: "The purpose of computing is insight, not numbers.", author: "Richard Hamming" },
-      { text: "First, solve the problem. Then, write the code.", author: "John Johnson" },
-      { text: "Make it work, make it right, make it fast.", author: "Kent Beck" },
-      { text: "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.", author: "Martin Fowler" },
-      { text: "An algorithm must be seen to be believed.", author: "Donald Knuth" },
-      { text: "The fastest code is the code that never runs.", author: "Robert Galanakis" },
-      { text: "Details matter, it's worth waiting to get it right.", author: "Steve Jobs" },
-      { text: "Mathematical reasoning combines intuition and ingenuity.", author: "Alan Turing" },
-      { text: "The best way to predict the future is to invent it.", author: "Alan Kay" },
-      { text: "Information is the resolution of uncertainty.", author: "Claude Shannon" },
-      { text: "Discipline is choosing between what you want now and what you want most.", author: "Abraham Lincoln" },
-      { text: "Luck is what happens when preparation meets opportunity.", author: "Seneca" },
-      { text: "We are what we repeatedly do. Excellence is a habit.", author: "Will Durant" },
-      { text: "Latency is the mind-killer. Precision is the craft.", author: "HFT Proverb" },
-      { text: "Controlling complexity is the essence of computer programming.", author: "Brian W. Kernighan" }
-    ];
-
     function initDailyQuote() {
+      const quoteBlock = document.getElementById("countdownQuoteBlock");
       const quoteEl = document.getElementById("dailyQuoteText");
       const authorEl = document.getElementById("dailyQuoteAuthor");
       if (!quoteEl || !authorEl) return;
 
-      const now = new Date();
-      const start = new Date(now.getFullYear(), 0, 0);
-      const diff = now - start;
-      const oneDay = 1000 * 60 * 60 * 24;
-      const dayOfYear = Math.floor(diff / oneDay);
-      const selected = DAILY_QUOTES[dayOfYear % DAILY_QUOTES.length];
+      function updateQuoteDisplay(text, author, animate = false) {
+        if (!text) return;
+        const cleanText = text.replace(/^"|"$/g, "").trim();
+        const cleanAuthor = (author || "Unknown").replace(/^—\s*/, "").trim();
 
-      quoteEl.textContent = `"${selected.text}"`;
-      authorEl.textContent = `— ${selected.author}`;
+        if (animate && quoteBlock) {
+          quoteBlock.style.transition = "opacity 0.2s ease";
+          quoteBlock.style.opacity = "0.3";
+          setTimeout(() => {
+            quoteEl.textContent = `"${cleanText}"`;
+            authorEl.textContent = `— ${cleanAuthor}`;
+            quoteBlock.style.opacity = "1";
+          }, 180);
+        } else {
+          quoteEl.textContent = `"${cleanText}"`;
+          authorEl.textContent = `— ${cleanAuthor}`;
+        }
+      }
 
-      // Optionally attempt live fetch if online
-      if (navigator.onLine) {
-        fetch("https://api.quotable.io/quotes/random?tags=technology|wisdom|mathematics")
-          .then(r => r.ok ? r.json() : null)
-          .then(data => {
-            if (data && data[0] && data[0].content) {
-              quoteEl.textContent = `"${data[0].content}"`;
-              authorEl.textContent = `— ${data[0].author}`;
+      function fetchDailyQuote(forceRefresh = false) {
+        if (quoteBlock && forceRefresh) quoteBlock.classList.add("is-loading");
+        const url = forceRefresh ? "/api/quote/refresh" : "/api/quote";
+        const method = forceRefresh ? "POST" : "GET";
+
+        fetch(url, {
+          method: method,
+          headers: { "Accept": "application/json" }
+        })
+          .then((r) => r.ok ? r.json() : null)
+          .then((data) => {
+            if (data && data.text) {
+              updateQuoteDisplay(data.text, data.author, forceRefresh);
+              try {
+                localStorage.setItem("omnidash_cached_quote", JSON.stringify({
+                  text: data.text,
+                  author: data.author,
+                  date: data.date || new Date().toISOString().slice(0, 10)
+                }));
+              } catch (_) {}
             }
           })
-          .catch(() => {});
+          .catch(() => {
+            try {
+              const cached = JSON.parse(localStorage.getItem("omnidash_cached_quote"));
+              if (cached && cached.text && !quoteEl.textContent.trim()) {
+                updateQuoteDisplay(cached.text, cached.author, false);
+              }
+            } catch (_) {}
+          })
+          .finally(() => {
+            if (quoteBlock) quoteBlock.classList.remove("is-loading");
+          });
       }
+
+      // Sync with server daily quote
+      fetchDailyQuote(false);
+
+      // Interactive on-click refresh: clicking the quote block gets a brand new quote
+      if (quoteBlock && !quoteBlock._hasQuoteListener) {
+        quoteBlock._hasQuoteListener = true;
+        quoteBlock.style.cursor = "pointer";
+        quoteBlock.setAttribute("title", "Daily Quote • Click to get a new quote");
+        quoteBlock.addEventListener("click", () => {
+          fetchDailyQuote(true);
+        });
+        quoteBlock.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fetchDailyQuote(true);
+          }
+        });
+      }
+
+      window.refreshDailyQuote = () => fetchDailyQuote(true);
     }
 
-    // Lock right side column (Events + Contests) height to exact natural Timetable height on desktop
+    // Ensure comfortable scroll bounds for right side column lists on desktop
     function syncDashboardColumnHeights() {
-      const tt = document.getElementById("section-timetable");
       const sideCol = document.querySelector(".dashboard-side-column");
       const dlList = document.getElementById("deadlinesContainer");
       const cntList = document.getElementById("contestsListContainer");
-      if (!tt || !sideCol) return;
+      if (!sideCol) return;
+
+      sideCol.style.height = "";
+      sideCol.style.maxHeight = "";
 
       if (window.innerWidth <= 768) {
-        sideCol.style.height = "";
-        sideCol.style.maxHeight = "";
         if (dlList) dlList.style.maxHeight = "";
         if (cntList) cntList.style.maxHeight = "";
         return;
       }
 
-      const ttHeight = tt.offsetHeight;
-      if (ttHeight > 200) {
-        sideCol.style.height = `${ttHeight}px`;
-        sideCol.style.maxHeight = `${ttHeight}px`;
-        if (dlList) {
-          dlList.style.maxHeight = `${Math.round(ttHeight * 0.36)}px`;
-        }
-        if (cntList) {
-          cntList.style.maxHeight = "none";
-          cntList.style.flex = "1 1 0";
-          cntList.style.minHeight = "0";
-        }
+      if (dlList) {
+        dlList.style.maxHeight = "300px";
+        dlList.style.overflowY = "auto";
+      }
+      if (cntList) {
+        cntList.style.maxHeight = "480px";
+        cntList.style.overflowY = "auto";
       }
     }
 

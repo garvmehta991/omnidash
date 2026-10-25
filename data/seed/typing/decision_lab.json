@@ -25,7 +25,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Affect Heuristic",
-    "code": "The affect heuristic describes how rapid, subconscious emotional responses—such as gut feelings of goodness or badness—dictate subsequent evaluations of risk and reward. When we like a technology, we instinctively view its risks as low and its benefits as vast."
+    "code": "The affect heuristic describes how rapid, subconscious emotional responses - such as gut feelings of goodness or badness - dictate subsequent evaluations of risk and reward. When we like a technology, we instinctively view its risks as low and its benefits as vast."
   },
   {
     "id": "ambiguity_effect",
@@ -109,7 +109,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Bikeshedding",
-    "code": "Bikeshedding, or Parkinson's law of triviality, states that committees will spend disproportionate time debating trivial, easily grasped details—like the color of a bicycle shed—while rubber-stamping multimillion-dollar nuclear reactor blueprints without discussion."
+    "code": "Bikeshedding, or Parkinson's law of triviality, states that committees will spend disproportionate time debating trivial, easily grasped details - like the color of a bicycle shed - while rubber-stamping multimillion-dollar nuclear reactor blueprints without discussion."
   },
   {
     "id": "bottom_dollar_effect",
@@ -123,7 +123,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Bounded Rationality",
-    "code": "Bounded rationality acknowledges that human decision-makers are constrained by cognitive processing limits, imperfect information, and finite time, forcing us to satisfice—choosing satisfactory outcomes rather than optimizing exhaustively."
+    "code": "Bounded rationality acknowledges that human decision-makers are constrained by cognitive processing limits, imperfect information, and finite time, forcing us to satisfice - choosing satisfactory outcomes rather than optimizing exhaustively."
   },
   {
     "id": "bundling_bias",
@@ -151,7 +151,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Category Size Bias",
-    "code": "Category Size Bias explores why do we think we’re more likely to win at the big casino versus the small one? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Category Size Bias explores why do we think we're more likely to win at the big casino versus the small one? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "choice_overload_bias",
@@ -227,7 +227,7 @@
     "id": "dunning_kruger_effect",
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
-    "title": "Dunning–Kruger Effect",
+    "title": "Dunning - Kruger Effect",
     "code": "The Dunning-Kruger effect illustrates that individuals with low competence in a specific domain suffer from dual burdens: they arrive at erroneous conclusions and lack the metacognitive ability to recognize their own deficiency and incompetence."
   },
   {
@@ -256,7 +256,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Extrinsic Incentive Bias",
-    "code": "Extrinsic Incentive Bias explores why do we think others are in it for the money, but we’re in it for the experience? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Extrinsic Incentive Bias explores why do we think others are in it for the money, but we're in it for the experience? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "false_consensus_effect",
@@ -382,14 +382,14 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Illusory Correlation",
-    "code": "Illusory Correlation explores why do we think some things are related when they aren’t? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Illusory Correlation explores why do we think some things are related when they aren't? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "illusory_truth_effect",
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Illusory Truth Effect",
-    "code": "Illusory Truth Effect explores why do we believe misinformation more easily when it’s repeated many times? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Illusory Truth Effect explores why do we believe misinformation more easily when it's repeated many times? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "impact_bias",
@@ -438,7 +438,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Less-is-Better Effect",
-    "code": "The less-is-better effect occurs when a smaller, aesthetically complete gift—like an expensive scarf—is preferred over a more expensive but incomplete alternative—like an entry-level designer coat—when evaluated independently."
+    "code": "The less-is-better effect occurs when a smaller, aesthetically complete gift - like an expensive scarf - is preferred over a more expensive but incomplete alternative - like an entry-level designer coat - when evaluated independently."
   },
   {
     "id": "leveling_and_sharpening",
@@ -543,7 +543,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Observer Expectancy Effect",
-    "code": "Observer Expectancy Effect explores why do we change our behavior when we’re being watched? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Observer Expectancy Effect explores why do we change our behavior when we're being watched? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "omission_bias",
@@ -557,7 +557,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Optimism Bias",
-    "code": "The optimism bias causes individuals to believe that they are significantly less likely to experience negative events—such as illness, divorce, or financial distress—than their demographic peers. While it fosters resilience, it frequently discourages prudent precautionary behaviors."
+    "code": "The optimism bias causes individuals to believe that they are significantly less likely to experience negative events - such as illness, divorce, or financial distress - than their demographic peers. While it fosters resilience, it frequently discourages prudent precautionary behaviors."
   },
   {
     "id": "ostrich_effect",
@@ -599,7 +599,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Pessimism bias",
-    "code": "Pessimism bias explores why do we think we’re destined to fail? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Pessimism bias explores why do we think we're destined to fail? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "planning_fallacy",
@@ -781,7 +781,7 @@
     "category": "biases",
     "categoryLabel": "Cognitive Biases",
     "title": "Telescoping Effect",
-    "code": "Telescoping Effect explores why do some things “seem like they just happened yesterday?”? This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
+    "code": "Telescoping Effect explores why do some things \"seem like they just happened yesterday?\" This cognitive pattern reflects our brain's tendency to rely on mental shortcuts that simplify complex information, often prioritizing emotional comfort or rapid judgment over exhaustive statistical evaluation."
   },
   {
     "id": "the_illusion_of_explanatory_depth",

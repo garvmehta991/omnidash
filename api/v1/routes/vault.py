@@ -86,7 +86,8 @@ def api_vault_tree():
 
     tree = build_vault_tree()
     files = [f for f in tree if f.get("type") == "file"]
-    return jsonify({"status": "ok", "tree": tree, "files": files})
+    folders = [f for f in tree if f.get("type") == "folder"]
+    return jsonify({"status": "ok", "tree": tree, "files": files, "folders": folders})
 
 
 @vault_bp.route("/vault/files", methods=["GET"])

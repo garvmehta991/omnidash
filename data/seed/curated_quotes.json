@@ -1,0 +1,2812 @@
+[
+  {
+    "text": "Simplicity is prerequisite for reliability.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "architecture"
+  },
+  {
+    "text": "Talk is cheap. Show me the code.",
+    "author": "Linus Torvalds",
+    "topic": "systems"
+  },
+  {
+    "text": "Premature optimization is the root of all evil.",
+    "author": "Donald Knuth",
+    "topic": "optimization"
+  },
+  {
+    "text": "In God we trust. All others must bring data.",
+    "author": "W. Edwards Deming",
+    "topic": "data"
+  },
+  {
+    "text": "The purpose of computing is insight, not numbers.",
+    "author": "Richard Hamming",
+    "topic": "computing"
+  },
+  {
+    "text": "First, solve the problem. Then, write the code.",
+    "author": "John Johnson",
+    "topic": "problem-solving"
+  },
+  {
+    "text": "Make it work, make it right, make it fast.",
+    "author": "Kent Beck",
+    "topic": "engineering"
+  },
+  {
+    "text": "Any fool can write code that a computer can understand. Good programmers write code that humans can understand.",
+    "author": "Martin Fowler",
+    "topic": "clean-code"
+  },
+  {
+    "text": "An algorithm must be seen to be believed.",
+    "author": "Donald Knuth",
+    "topic": "algorithms"
+  },
+  {
+    "text": "The fastest code is the code that never runs.",
+    "author": "Robert Galanakis",
+    "topic": "performance"
+  },
+  {
+    "text": "Mathematical reasoning combines intuition and ingenuity.",
+    "author": "Alan Turing",
+    "topic": "mathematics"
+  },
+  {
+    "text": "The best way to predict the future is to invent it.",
+    "author": "Alan Kay",
+    "topic": "vision"
+  },
+  {
+    "text": "Information is the resolution of uncertainty.",
+    "author": "Claude Shannon",
+    "topic": "information-theory"
+  },
+  {
+    "text": "Latency is the mind-killer. Precision is the craft.",
+    "author": "HFT Proverb",
+    "topic": "hft"
+  },
+  {
+    "text": "Controlling complexity is the essence of computer programming.",
+    "author": "Brian W. Kernighan",
+    "topic": "complexity"
+  },
+  {
+    "text": "There are only two hard things in Computer Science: cache invalidation and naming things.",
+    "author": "Phil Karlton",
+    "topic": "systems"
+  },
+  {
+    "text": "Programs must be written for people to read, and only incidentally for machines to execute.",
+    "author": "Harold Abelson",
+    "topic": "clean-code"
+  },
+  {
+    "text": "Deleted code is debugged code.",
+    "author": "Jeff Sickel",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Simplicity is about subtracting the obvious and adding the meaningful.",
+    "author": "John Maeda",
+    "topic": "design"
+  },
+  {
+    "text": "Weeks of programming can save you hours of planning.",
+    "author": "Anonymous",
+    "topic": "planning"
+  },
+  {
+    "text": "A distributed system is one in which the failure of a computer you didn't even know existed can render your own computer unusable.",
+    "author": "Leslie Lamport",
+    "topic": "distributed-systems"
+  },
+  {
+    "text": "Beware of bugs in the above code; I have only proved it correct, not tried it.",
+    "author": "Donald Knuth",
+    "topic": "testing"
+  },
+  {
+    "text": "Debugging is twice as hard as writing the code in the first place.",
+    "author": "Brian W. Kernighan",
+    "topic": "debugging"
+  },
+  {
+    "text": "C is quirky, flawed, and an enormous success.",
+    "author": "Dennis Ritchie",
+    "topic": "systems"
+  },
+  {
+    "text": "UNIX was not designed to stop its users from doing stupid things, as that would also stop them from doing clever things.",
+    "author": "Doug Gwyn",
+    "topic": "unix"
+  },
+  {
+    "text": "Simplicity is the soul of efficiency.",
+    "author": "Austin Freeman",
+    "topic": "efficiency"
+  },
+  {
+    "text": "Good judgment comes from experience, and experience comes from bad judgment.",
+    "author": "Fred Brooks",
+    "topic": "wisdom"
+  },
+  {
+    "text": "The bearing of a child takes nine months, no matter how many women are assigned.",
+    "author": "Fred Brooks",
+    "topic": "management"
+  },
+  {
+    "text": "What one programmer can do in one month, two programmers can do in two months.",
+    "author": "Fred Brooks",
+    "topic": "engineering"
+  },
+  {
+    "text": "Adding manpower to a late software project makes it later.",
+    "author": "Fred Brooks",
+    "topic": "engineering"
+  },
+  {
+    "text": "The computer was born to solve problems that did not exist before.",
+    "author": "Bill Gates",
+    "topic": "computing"
+  },
+  {
+    "text": "Measuring programming progress by lines of code is like measuring aircraft building progress by weight.",
+    "author": "Bill Gates",
+    "topic": "metrics"
+  },
+  {
+    "text": "Nine people can't make a baby in a month.",
+    "author": "Warren Buffett",
+    "topic": "efficiency"
+  },
+  {
+    "text": "Price is what you pay. Value is what you get.",
+    "author": "Warren Buffett",
+    "topic": "finance"
+  },
+  {
+    "text": "Risk comes from not knowing what you're doing.",
+    "author": "Warren Buffett",
+    "topic": "risk"
+  },
+  {
+    "text": "The stock market is a device for transferring money from the impatient to the patient.",
+    "author": "Warren Buffett",
+    "topic": "investing"
+  },
+  {
+    "text": "In investing, what is comfortable is rarely profitable.",
+    "author": "Robert Arnott",
+    "topic": "investing"
+  },
+  {
+    "text": "We have two lives, and the second begins when we realize we only have one.",
+    "author": "Confucius",
+    "topic": "philosophy"
+  },
+  {
+    "text": "It is not that we have a short time to live, but that we waste a lot of it.",
+    "author": "Seneca",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Luck is what happens when preparation meets opportunity.",
+    "author": "Seneca",
+    "topic": "stoicism"
+  },
+  {
+    "text": "We suffer more often in imagination than in reality.",
+    "author": "Seneca",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Difficulties strengthen the mind, as labor does the body.",
+    "author": "Seneca",
+    "topic": "resilience"
+  },
+  {
+    "text": "You have power over your mind - not outside events. Realize this, and you will find strength.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "The impediment to action advances action. What stands in the way becomes the way.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Waste no more time arguing about what a good man should be. Be one.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Dwell on the beauty of life. Watch the stars, and see yourself running with them.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Very little is needed to make a happy life; it is all within yourself in your way of thinking.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "No man is free who is not master of himself.",
+    "author": "Epictetus",
+    "topic": "discipline"
+  },
+  {
+    "text": "First say to yourself what you would be; and then do what you have to do.",
+    "author": "Epictetus",
+    "topic": "discipline"
+  },
+  {
+    "text": "He who laughs at himself never runs out of things to laugh at.",
+    "author": "Epictetus",
+    "topic": "wisdom"
+  },
+  {
+    "text": "Wealth consists not in having great possessions, but in having few wants.",
+    "author": "Epictetus",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Small disciplines repeated with consistency every day lead to great achievements.",
+    "author": "John C. Maxwell",
+    "topic": "consistency"
+  },
+  {
+    "text": "We are what we repeatedly do. Excellence, then, is not an act, but a habit.",
+    "author": "Will Durant",
+    "topic": "habits"
+  },
+  {
+    "text": "Discipline is choosing between what you want now and what you want most.",
+    "author": "Abraham Lincoln",
+    "topic": "discipline"
+  },
+  {
+    "text": "Give me six hours to chop down a tree and I will spend the first four sharpening the axe.",
+    "author": "Abraham Lincoln",
+    "topic": "preparation"
+  },
+  {
+    "text": "The best way to destroy an enemy is to make him a friend.",
+    "author": "Abraham Lincoln",
+    "topic": "wisdom"
+  },
+  {
+    "text": "Science is what we understand well enough to explain to a computer. Art is everything else we do.",
+    "author": "Donald Knuth",
+    "topic": "computing"
+  },
+  {
+    "text": "If you optimize everything, you will always be unhappy.",
+    "author": "Donald Knuth",
+    "topic": "optimization"
+  },
+  {
+    "text": "We should forget about small efficiencies, say about 97% of the time: premature optimization is the root of all evil.",
+    "author": "Donald Knuth",
+    "topic": "optimization"
+  },
+  {
+    "text": "Every program has at least two bugs: it is too slow, and it is too large.",
+    "author": "Anonymous",
+    "topic": "systems"
+  },
+  {
+    "text": "Bad programmers worry about the code. Good programmers worry about data structures and their relationships.",
+    "author": "Linus Torvalds",
+    "topic": "data-structures"
+  },
+  {
+    "text": "Git was designed to be easy to use for people who think like Linus Torvalds.",
+    "author": "Scott Chacon",
+    "topic": "tools"
+  },
+  {
+    "text": "Most good programmers do programming not because they expect to get paid, but because it is fun.",
+    "author": "Linus Torvalds",
+    "topic": "passion"
+  },
+  {
+    "text": "Intelligence is the ability to avoid doing work, yet getting the work done.",
+    "author": "Linus Torvalds",
+    "topic": "efficiency"
+  },
+  {
+    "text": "Those who can imagine anything, can create the impossible.",
+    "author": "Alan Turing",
+    "topic": "creativity"
+  },
+  {
+    "text": "Sometimes it is the people no one can imagine anything of who do the things no one can imagine.",
+    "author": "Alan Turing",
+    "topic": "perseverance"
+  },
+  {
+    "text": "Machines take me by surprise with great frequency.",
+    "author": "Alan Turing",
+    "topic": "ai"
+  },
+  {
+    "text": "We can only see a short distance ahead, but we can see plenty there that needs to be done.",
+    "author": "Alan Turing",
+    "topic": "focus"
+  },
+  {
+    "text": "A computer would deserve to be called intelligent if it could deceive a human into believing that it was human.",
+    "author": "Alan Turing",
+    "topic": "ai"
+  },
+  {
+    "text": "The greatest enemy of knowledge is not ignorance, it is the illusion of knowledge.",
+    "author": "Daniel J. Boorstin",
+    "topic": "learning"
+  },
+  {
+    "text": "In mathematics you don't understand things. You just get used to them.",
+    "author": "John von Neumann",
+    "topic": "mathematics"
+  },
+  {
+    "text": "Anyone who considers arithmetical methods of producing random digits is, of course, in a state of sin.",
+    "author": "John von Neumann",
+    "topic": "randomness"
+  },
+  {
+    "text": "If people do not believe that mathematics is simple, it is only because they do not realize how complicated life is.",
+    "author": "John von Neumann",
+    "topic": "mathematics"
+  },
+  {
+    "text": "Young man, in mathematics you don't understand things. You just get used to them.",
+    "author": "John von Neumann",
+    "topic": "mathematics"
+  },
+  {
+    "text": "There's no sense in being precise when you don't even know what you're talking about.",
+    "author": "John von Neumann",
+    "topic": "precision"
+  },
+  {
+    "text": "Mathematics is the queen of the sciences and number theory is the queen of mathematics.",
+    "author": "Carl Friedrich Gauss",
+    "topic": "math"
+  },
+  {
+    "text": "It is not knowledge, but the act of learning, which grants the greatest enjoyment.",
+    "author": "Carl Friedrich Gauss",
+    "topic": "learning"
+  },
+  {
+    "text": "Few, but ripe.",
+    "author": "Carl Friedrich Gauss",
+    "topic": "quality"
+  },
+  {
+    "text": "I have had my results for a long time: but I do not yet know how I am to arrive at them.",
+    "author": "Carl Friedrich Gauss",
+    "topic": "discovery"
+  },
+  {
+    "text": "Read Euler, read Euler, he is the master of us all.",
+    "author": "Pierre-Simon Laplace",
+    "topic": "math"
+  },
+  {
+    "text": "Mathematicians have tried in vain to this day to discover some order in the sequence of prime numbers.",
+    "author": "Leonhard Euler",
+    "topic": "primes"
+  },
+  {
+    "text": "Logic will get you from A to B. Imagination will take you everywhere.",
+    "author": "Albert Einstein",
+    "topic": "imagination"
+  },
+  {
+    "text": "Everything should be made as simple as possible, but not simpler.",
+    "author": "Albert Einstein",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Pure mathematics is, in its way, the poetry of logical ideas.",
+    "author": "Albert Einstein",
+    "topic": "mathematics"
+  },
+  {
+    "text": "The important thing is not to stop questioning. Curiosity has its own reason for existing.",
+    "author": "Albert Einstein",
+    "topic": "curiosity"
+  },
+  {
+    "text": "It's not that I'm so smart, it's just that I stay with problems longer.",
+    "author": "Albert Einstein",
+    "topic": "grit"
+  },
+  {
+    "text": "We cannot solve our problems with the same thinking we used when we created them.",
+    "author": "Albert Einstein",
+    "topic": "problem-solving"
+  },
+  {
+    "text": "The measure of intelligence is the ability to change.",
+    "author": "Albert Einstein",
+    "topic": "adaptability"
+  },
+  {
+    "text": "I would rather have questions that can't be answered than answers that can't be questioned.",
+    "author": "Richard Feynman",
+    "topic": "inquiry"
+  },
+  {
+    "text": "The first principle is that you must not fool yourself and you are the easiest person to fool.",
+    "author": "Richard Feynman",
+    "topic": "truth"
+  },
+  {
+    "text": "What I cannot create, I do not understand.",
+    "author": "Richard Feynman",
+    "topic": "understanding"
+  },
+  {
+    "text": "Study hard what interests you the most in the most undisciplined, irreverent and original manner possible.",
+    "author": "Richard Feynman",
+    "topic": "learning"
+  },
+  {
+    "text": "Know how to solve every problem that has been solved.",
+    "author": "Richard Feynman",
+    "topic": "mastery"
+  },
+  {
+    "text": "Nature uses only the longest threads to weave her patterns, so that each small piece of her fabric reveals the organization of the entire tapestry.",
+    "author": "Richard Feynman",
+    "topic": "systems"
+  },
+  {
+    "text": "Nobody understands quantum mechanics.",
+    "author": "Richard Feynman",
+    "topic": "physics"
+  },
+  {
+    "text": "If you want to master something, teach it.",
+    "author": "Richard Feynman",
+    "topic": "mastery"
+  },
+  {
+    "text": "An equation for me has no meaning unless it expresses a thought of God.",
+    "author": "Srinivasa Ramanujan",
+    "topic": "math"
+  },
+  {
+    "text": "While asleep, I had an unusual experience. There was a red screen formed by flowing blood. Suddenly a hand began to write on the screen.",
+    "author": "Srinivasa Ramanujan",
+    "topic": "intuition"
+  },
+  {
+    "text": "A mathematician is a device for turning coffee into theorems.",
+    "author": "Alfréd Rényi",
+    "topic": "math"
+  },
+  {
+    "text": "Another roof, another proof.",
+    "author": "Paul Erdős",
+    "topic": "math"
+  },
+  {
+    "text": "Why are numbers beautiful? It's like asking why is Beethoven's Ninth Symphony beautiful.",
+    "author": "Paul Erdős",
+    "topic": "beauty"
+  },
+  {
+    "text": "God may not play dice with the universe, but Something strange is going on with the prime numbers.",
+    "author": "Paul Erdős",
+    "topic": "primes"
+  },
+  {
+    "text": "The only way to learn mathematics is to do mathematics.",
+    "author": "Paul Halmos",
+    "topic": "practice"
+  },
+  {
+    "text": "Don't just read it; fight it! Ask your own questions, look for your own examples, discover your own proofs.",
+    "author": "Paul Halmos",
+    "topic": "active-learning"
+  },
+  {
+    "text": "Mathematics is not a careful march down a well-cleared highway, but a journey into a strange wilderness.",
+    "author": "W. S. Anglin",
+    "topic": "math"
+  },
+  {
+    "text": "We must know. We will know.",
+    "author": "David Hilbert",
+    "topic": "determination"
+  },
+  {
+    "text": "No one shall expel us from the paradise that Cantor has created.",
+    "author": "David Hilbert",
+    "topic": "mathematics"
+  },
+  {
+    "text": "Physics is much too hard for physicists.",
+    "author": "David Hilbert",
+    "topic": "physics"
+  },
+  {
+    "text": "How can you think if you can't hear yourself think?",
+    "author": "Leslie Lamport",
+    "topic": "deep-work"
+  },
+  {
+    "text": "If you don't start with a spec, every piece of code you write is a bug.",
+    "author": "Leslie Lamport",
+    "topic": "correctness"
+  },
+  {
+    "text": "Writing is nature's way of letting you know how sloppy your thinking is.",
+    "author": "Dick Guindon",
+    "topic": "thinking"
+  },
+  {
+    "text": "The limits of my language mean the limits of my world.",
+    "author": "Ludwig Wittgenstein",
+    "topic": "philosophy"
+  },
+  {
+    "text": "Whereof one cannot speak, thereof one must be silent.",
+    "author": "Ludwig Wittgenstein",
+    "topic": "precision"
+  },
+  {
+    "text": "Computer science is no more about computers than astronomy is about telescopes.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "computing"
+  },
+  {
+    "text": "The question of whether machines can think is about as relevant as the question of whether submarines can swim.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "ai"
+  },
+  {
+    "text": "If debugging is the process of removing software bugs, then programming must be the process of putting them in.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "debugging"
+  },
+  {
+    "text": "Simplicity is a great virtue but it requires hard work to achieve it and education to appreciate it.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Elegance is not a dispensable luxury but a factor that decides between success and failure.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "elegance"
+  },
+  {
+    "text": "Software testing can be used to show the presence of bugs, but never to show their absence!",
+    "author": "Edsger W. Dijkstra",
+    "topic": "testing"
+  },
+  {
+    "text": "Do only what only you can do.",
+    "author": "Edsger W. Dijkstra",
+    "topic": "focus"
+  },
+  {
+    "text": "Perfection is achieved, not when there is nothing more to add, but when there is nothing left to take away.",
+    "author": "Antoine de Saint-Exupéry",
+    "topic": "design"
+  },
+  {
+    "text": "A designer knows he has achieved perfection not when there is nothing more to add, but when there is nothing left to take away.",
+    "author": "Antoine de Saint-Exupéry",
+    "topic": "design"
+  },
+  {
+    "text": "The market can remain irrational longer than you can remain solvent.",
+    "author": "John Maynard Keynes",
+    "topic": "markets"
+  },
+  {
+    "text": "When the facts change, I change my mind. What do you do, sir?",
+    "author": "John Maynard Keynes",
+    "topic": "open-mindedness"
+  },
+  {
+    "text": "I like to ponder, and I like to build models. It's a marvelous thing to sit down and try to model something.",
+    "author": "Jim Simons",
+    "topic": "quant"
+  },
+  {
+    "text": "We search through historical data looking for anomalous patterns that we would not expect to occur at random.",
+    "author": "Jim Simons",
+    "topic": "quant"
+  },
+  {
+    "text": "Past performance is the best predictor of success.",
+    "author": "Jim Simons",
+    "topic": "hiring"
+  },
+  {
+    "text": "Everything's quantified. We don't override the models.",
+    "author": "Jim Simons",
+    "topic": "discipline"
+  },
+  {
+    "text": "Be guided by beauty. If a math idea is beautiful, it's probably right.",
+    "author": "Jim Simons",
+    "topic": "math"
+  },
+  {
+    "text": "In this business, you're either good or you're dead.",
+    "author": "Jim Simons",
+    "topic": "quant"
+  },
+  {
+    "text": "One good idea can pay for ten years of hard work.",
+    "author": "Jim Simons",
+    "topic": "insight"
+  },
+  {
+    "text": "In the game of life, and in financial markets, the winning edge comes from discipline and probability.",
+    "author": "Edward O. Thorp",
+    "topic": "probability"
+  },
+  {
+    "text": "The Kelly criterion maximizes the expected value of the logarithm of wealth.",
+    "author": "Edward O. Thorp",
+    "topic": "quant"
+  },
+  {
+    "text": "Betting more than Kelly increases variance and lowers long-run compounding.",
+    "author": "Edward O. Thorp",
+    "topic": "risk-management"
+  },
+  {
+    "text": "Overconfidence is the single biggest cause of financial ruin.",
+    "author": "Edward O. Thorp",
+    "topic": "risk"
+  },
+  {
+    "text": "Markets are not normal distributions. Fat tails dominate reality.",
+    "author": "Benoit Mandelbrot",
+    "topic": "probability"
+  },
+  {
+    "text": "Clouds are not spheres, mountains are not cones, coastlines are not circles.",
+    "author": "Benoit Mandelbrot",
+    "topic": "fractals"
+  },
+  {
+    "text": "A system that survives shocks is robust; a system that gets better from shocks is antifragile.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "antifragility"
+  },
+  {
+    "text": "Don't tell me what you think, tell me what you have in your portfolio.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "skin-in-the-game"
+  },
+  {
+    "text": "Skin in the game is necessary to reduce systemic fragility.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "risk"
+  },
+  {
+    "text": "Missing a train is only painful if you run after it.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "stoicism"
+  },
+  {
+    "text": "If you see fraud and do not say fraud, you are a fraud.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "integrity"
+  },
+  {
+    "text": "Ergodicity means the time probability equals the ensemble probability. In ruin, it does not.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "ergodicity"
+  },
+  {
+    "text": "Never cross a river that is on average four feet deep.",
+    "author": "Nassim Nicholas Taleb",
+    "topic": "risk"
+  },
+  {
+    "text": "In a world of noise, signal is scarce. Protect your attention.",
+    "author": "Anonymous",
+    "topic": "focus"
+  },
+  {
+    "text": "Focus is a muscle. If you do not practice deep concentration, you will lose the ability to think.",
+    "author": "Cal Newport",
+    "topic": "deep-work"
+  },
+  {
+    "text": "Deep work is the ability to focus without distraction on a cognitively demanding task.",
+    "author": "Cal Newport",
+    "topic": "productivity"
+  },
+  {
+    "text": "Clarity about what matters provides clarity about what does not.",
+    "author": "Cal Newport",
+    "topic": "clarity"
+  },
+  {
+    "text": "The ability to perform deep work is becoming increasingly rare at exactly the same time it is becoming increasingly valuable in our economy.",
+    "author": "Cal Newport",
+    "topic": "career"
+  },
+  {
+    "text": "Action expresses priorities.",
+    "author": "Mahatma Gandhi",
+    "topic": "action"
+  },
+  {
+    "text": "Live as if you were to die tomorrow. Learn as if you were to live forever.",
+    "author": "Mahatma Gandhi",
+    "topic": "learning"
+  },
+  {
+    "text": "Speed is irrelevant if you are going in the wrong direction.",
+    "author": "Mahatma Gandhi",
+    "topic": "direction"
+  },
+  {
+    "text": "The soul should always stand ajar, ready to welcome the ecstatic experience.",
+    "author": "Emily Dickinson",
+    "topic": "inspiration"
+  },
+  {
+    "text": "Opportunity is missed by most people because it is dressed in overalls and looks like work.",
+    "author": "Thomas A. Edison",
+    "topic": "hard-work"
+  },
+  {
+    "text": "Genius is one percent inspiration and ninety-nine percent perspiration.",
+    "author": "Thomas A. Edison",
+    "topic": "grit"
+  },
+  {
+    "text": "I have not failed. I've just found 10,000 ways that won't work.",
+    "author": "Thomas A. Edison",
+    "topic": "resilience"
+  },
+  {
+    "text": "The true sign of intelligence is not knowledge but imagination.",
+    "author": "Albert Einstein",
+    "topic": "imagination"
+  },
+  {
+    "text": "If you can't explain it simply, you don't understand it well enough.",
+    "author": "Albert Einstein",
+    "topic": "clarity"
+  },
+  {
+    "text": "A person who never made a mistake never tried anything new.",
+    "author": "Albert Einstein",
+    "topic": "growth"
+  },
+  {
+    "text": "Out of clutter, find simplicity. From discord, find harmony. In the middle of difficulty lies opportunity.",
+    "author": "Albert Einstein",
+    "topic": "simplicity"
+  },
+  {
+    "text": "We do not rise to the level of our expectations, we fall to the level of our training.",
+    "author": "Archilochus",
+    "topic": "training"
+  },
+  {
+    "text": "You do not rise to the level of your goals. You fall to the level of your systems.",
+    "author": "James Clear",
+    "topic": "systems"
+  },
+  {
+    "text": "Every action you take is a vote for the type of person you wish to become.",
+    "author": "James Clear",
+    "topic": "identity"
+  },
+  {
+    "text": "Habits are the compound interest of self-improvement.",
+    "author": "James Clear",
+    "topic": "habits"
+  },
+  {
+    "text": "Be the designer of your world and not merely the consumer of it.",
+    "author": "James Clear",
+    "topic": "proactivity"
+  },
+  {
+    "text": "The greatest threat to success is not failure but boredom.",
+    "author": "James Clear",
+    "topic": "consistency"
+  },
+  {
+    "text": "Hard choices, easy life. Easy choices, hard life.",
+    "author": "Jerzy Gregorek",
+    "topic": "discipline"
+  },
+  {
+    "text": "He who has a why to live can bear almost any how.",
+    "author": "Friedrich Nietzsche",
+    "topic": "purpose"
+  },
+  {
+    "text": "That which does not kill us makes us stronger.",
+    "author": "Friedrich Nietzsche",
+    "topic": "resilience"
+  },
+  {
+    "text": "No price is too high to pay for the privilege of owning yourself.",
+    "author": "Friedrich Nietzsche",
+    "topic": "autonomy"
+  },
+  {
+    "text": "To live is to suffer, to survive is to find some meaning in the suffering.",
+    "author": "Friedrich Nietzsche",
+    "topic": "meaning"
+  },
+  {
+    "text": "Do not pray for an easy life, pray for the strength to endure a difficult one.",
+    "author": "Bruce Lee",
+    "topic": "resilience"
+  },
+  {
+    "text": "I fear not the man who has practiced 10,000 kicks once, but I fear the man who has practiced one kick 10,000 times.",
+    "author": "Bruce Lee",
+    "topic": "deliberate-practice"
+  },
+  {
+    "text": "Absorb what is useful, discard what is not, add what is uniquely your own.",
+    "author": "Bruce Lee",
+    "topic": "learning"
+  },
+  {
+    "text": "Empty your mind, be formless. Shapeless, like water.",
+    "author": "Bruce Lee",
+    "topic": "adaptability"
+  },
+  {
+    "text": "Simplicity is the key to brilliance.",
+    "author": "Bruce Lee",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Knowing is not enough, we must apply. Willing is not enough, we must do.",
+    "author": "Johann Wolfgang von Goethe",
+    "topic": "execution"
+  },
+  {
+    "text": "Whatever you can do, or dream you can do, begin it. Boldness has genius, power, and magic in it.",
+    "author": "Johann Wolfgang von Goethe",
+    "topic": "initiative"
+  },
+  {
+    "text": "Magic is believing in yourself, if you can do that, you can make anything happen.",
+    "author": "Johann Wolfgang von Goethe",
+    "topic": "confidence"
+  },
+  {
+    "text": "In the middle of difficulty lies opportunity.",
+    "author": "Albert Einstein",
+    "topic": "opportunity"
+  },
+  {
+    "text": "The warrior who trusts his path doesn't need to prove the other is wrong.",
+    "author": "Paulo Coelho",
+    "topic": "confidence"
+  },
+  {
+    "text": "There is only one thing that makes a dream impossible to achieve: the fear of failure.",
+    "author": "Paulo Coelho",
+    "topic": "courage"
+  },
+  {
+    "text": "When we strive to become better than we are, everything around us becomes better too.",
+    "author": "Paulo Coelho",
+    "topic": "improvement"
+  },
+  {
+    "text": "It is our choices that show what we truly are, far more than our abilities.",
+    "author": "J.K. Rowling",
+    "topic": "choices"
+  },
+  {
+    "text": "It takes a great deal of bravery to stand up to our enemies, but just as much to stand up to our friends.",
+    "author": "J.K. Rowling",
+    "topic": "courage"
+  },
+  {
+    "text": "The greatest glory in living lies not in never falling, but in rising every time we fall.",
+    "author": "Nelson Mandela",
+    "topic": "perseverance"
+  },
+  {
+    "text": "It always seems impossible until it's done.",
+    "author": "Nelson Mandela",
+    "topic": "determination"
+  },
+  {
+    "text": "May your choices reflect your hopes, not your fears.",
+    "author": "Nelson Mandela",
+    "topic": "hope"
+  },
+  {
+    "text": "Education is the most powerful weapon which you can use to change the world.",
+    "author": "Nelson Mandela",
+    "topic": "education"
+  },
+  {
+    "text": "I never lose. I either win or learn.",
+    "author": "Nelson Mandela",
+    "topic": "mindset"
+  },
+  {
+    "text": "Courage is resistance to fear, mastery of fear - not absence of fear.",
+    "author": "Mark Twain",
+    "topic": "courage"
+  },
+  {
+    "text": "The secret of getting ahead is getting started.",
+    "author": "Mark Twain",
+    "topic": "action"
+  },
+  {
+    "text": "Continuous improvement is better than delayed perfection.",
+    "author": "Mark Twain",
+    "topic": "iteration"
+  },
+  {
+    "text": "Whenever you find yourself on the side of the majority, it is time to pause and reflect.",
+    "author": "Mark Twain",
+    "topic": "independent-thinking"
+  },
+  {
+    "text": "It's not the size of the dog in the fight, it's the size of the fight in the dog.",
+    "author": "Mark Twain",
+    "topic": "spirit"
+  },
+  {
+    "text": "The man who does not read has no advantage over the man who cannot read.",
+    "author": "Mark Twain",
+    "topic": "reading"
+  },
+  {
+    "text": "The two most important days in your life are the day you are born and the day you find out why.",
+    "author": "Mark Twain",
+    "topic": "purpose"
+  },
+  {
+    "text": "Stay hungry, stay foolish.",
+    "author": "Steve Jobs",
+    "topic": "ambition"
+  },
+  {
+    "text": "Your time is limited, so don't waste it living someone else's life.",
+    "author": "Steve Jobs",
+    "topic": "autonomy"
+  },
+  {
+    "text": "The only way to do great work is to love what you do.",
+    "author": "Steve Jobs",
+    "topic": "passion"
+  },
+  {
+    "text": "Have the courage to follow your heart and intuition. They somehow already know what you truly want to become.",
+    "author": "Steve Jobs",
+    "topic": "intuition"
+  },
+  {
+    "text": "Quality is more important than quantity. One home run is much better than two doubles.",
+    "author": "Steve Jobs",
+    "topic": "excellence"
+  },
+  {
+    "text": "Simplicity can be harder than complexity: You have to work hard to get your thinking clean to make it simple.",
+    "author": "Steve Jobs",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Things don't have to change the world to be important.",
+    "author": "Steve Jobs",
+    "topic": "impact"
+  },
+  {
+    "text": "Focusing is about saying No.",
+    "author": "Steve Jobs",
+    "topic": "focus"
+  },
+  {
+    "text": "Deciding what not to do is as important as deciding what to do.",
+    "author": "Steve Jobs",
+    "topic": "strategy"
+  },
+  {
+    "text": "Innovation distinguishes between a leader and a follower.",
+    "author": "Steve Jobs",
+    "topic": "innovation"
+  },
+  {
+    "text": "You can't connect the dots looking forward; you can only connect them looking backwards.",
+    "author": "Steve Jobs",
+    "topic": "perspective"
+  },
+  {
+    "text": "The people who are crazy enough to think they can change the world are the ones who do.",
+    "author": "Rob Siltanen",
+    "topic": "audacity"
+  },
+  {
+    "text": "Do not go where the path may lead, go instead where there is no path and leave a trail.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "originality"
+  },
+  {
+    "text": "To be yourself in a world that is constantly trying to make you something else is the greatest accomplishment.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "authenticity"
+  },
+  {
+    "text": "What lies behind us and what lies before us are tiny matters compared to what lies within us.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "inner-strength"
+  },
+  {
+    "text": "Adopt the pace of nature: her secret is patience.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "patience"
+  },
+  {
+    "text": "The only person you are destined to become is the person you decide to be.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "destiny"
+  },
+  {
+    "text": "Self-reliance is the basis of true genius.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "self-reliance"
+  },
+  {
+    "text": "Nothing great was ever achieved without enthusiasm.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "enthusiasm"
+  },
+  {
+    "text": "The ancestor of every action is a thought.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "thought"
+  },
+  {
+    "text": "In the depth of winter, I finally learned that within me there lay an invincible summer.",
+    "author": "Albert Camus",
+    "topic": "resilience"
+  },
+  {
+    "text": "The only way to deal with an unfree world is to become so absolutely free that your very existence is an act of rebellion.",
+    "author": "Albert Camus",
+    "topic": "freedom"
+  },
+  {
+    "text": "You will never be happy if you continue to search for what happiness consists of.",
+    "author": "Albert Camus",
+    "topic": "happiness"
+  },
+  {
+    "text": "Should I kill myself, or have a cup of coffee?",
+    "author": "Albert Camus",
+    "topic": "absurdism"
+  },
+  {
+    "text": "Man is condemned to be free; because once thrown into the world, he is responsible for everything he does.",
+    "author": "Jean-Paul Sartre",
+    "topic": "responsibility"
+  },
+  {
+    "text": "We are our choices.",
+    "author": "Jean-Paul Sartre",
+    "topic": "responsibility"
+  },
+  {
+    "text": "Freedom is what we do with what is done to us.",
+    "author": "Jean-Paul Sartre",
+    "topic": "agency"
+  },
+  {
+    "text": "Hell is other people.",
+    "author": "Jean-Paul Sartre",
+    "topic": "philosophy"
+  },
+  {
+    "text": "The unexamined life is not worth living.",
+    "author": "Socrates",
+    "topic": "introspection"
+  },
+  {
+    "text": "I know that I know nothing.",
+    "author": "Socrates",
+    "topic": "humility"
+  },
+  {
+    "text": "Wonder is the beginning of wisdom.",
+    "author": "Socrates",
+    "topic": "curiosity"
+  },
+  {
+    "text": "Strong minds discuss ideas, average minds discuss events, weak minds discuss people.",
+    "author": "Socrates",
+    "topic": "intellect"
+  },
+  {
+    "text": "Know thyself.",
+    "author": "Socrates",
+    "topic": "self-awareness"
+  },
+  {
+    "text": "He who is not contented with what he has, would not be contented with what he would like to have.",
+    "author": "Socrates",
+    "topic": "contentment"
+  },
+  {
+    "text": "Be kind, for everyone you meet is fighting a hard battle.",
+    "author": "Plato",
+    "topic": "compassion"
+  },
+  {
+    "text": "The beginning is the most important part of the work.",
+    "author": "Plato",
+    "topic": "initiative"
+  },
+  {
+    "text": "Wise men speak because they have something to say; fools because they have to say something.",
+    "author": "Plato",
+    "topic": "restraint"
+  },
+  {
+    "text": "Courage is knowing what not to fear.",
+    "author": "Plato",
+    "topic": "courage"
+  },
+  {
+    "text": "Ignorance, the root and stem of all evil.",
+    "author": "Plato",
+    "topic": "knowledge"
+  },
+  {
+    "text": "There are two things a person should never be angry at: what they can help, and what they cannot.",
+    "author": "Plato",
+    "topic": "equanimity"
+  },
+  {
+    "text": "It is the mark of an educated mind to be able to entertain a thought without accepting it.",
+    "author": "Aristotle",
+    "topic": "critical-thinking"
+  },
+  {
+    "text": "Knowing yourself is the beginning of all wisdom.",
+    "author": "Aristotle",
+    "topic": "self-knowledge"
+  },
+  {
+    "text": "Patience is bitter, but its fruit is sweet.",
+    "author": "Aristotle",
+    "topic": "patience"
+  },
+  {
+    "text": "Quality is not an act, it is a habit.",
+    "author": "Aristotle",
+    "topic": "habits"
+  },
+  {
+    "text": "The more you know, the more you know you don't know.",
+    "author": "Aristotle",
+    "topic": "humility"
+  },
+  {
+    "text": "Happiness depends upon ourselves.",
+    "author": "Aristotle",
+    "topic": "happiness"
+  },
+  {
+    "text": "He who has overcome his fears will truly be free.",
+    "author": "Aristotle",
+    "topic": "freedom"
+  },
+  {
+    "text": "The energy of the mind is the essence of life.",
+    "author": "Aristotle",
+    "topic": "energy"
+  },
+  {
+    "text": "Mastering others is strength. Mastering yourself is true power.",
+    "author": "Lao Tzu",
+    "topic": "self-mastery"
+  },
+  {
+    "text": "A journey of a thousand miles begins with a single step.",
+    "author": "Lao Tzu",
+    "topic": "action"
+  },
+  {
+    "text": "Nature does not hurry, yet everything is accomplished.",
+    "author": "Lao Tzu",
+    "topic": "patience"
+  },
+  {
+    "text": "When you are content to be simply yourself and don't compare or compete, everyone will respect you.",
+    "author": "Lao Tzu",
+    "topic": "authenticity"
+  },
+  {
+    "text": "Silence is a source of great strength.",
+    "author": "Lao Tzu",
+    "topic": "calm"
+  },
+  {
+    "text": "Knowing others is intelligence; knowing yourself is true wisdom.",
+    "author": "Lao Tzu",
+    "topic": "wisdom"
+  },
+  {
+    "text": "Do the difficult things while they are easy and do the great things while they are small.",
+    "author": "Lao Tzu",
+    "topic": "timing"
+  },
+  {
+    "text": "Act without expectation.",
+    "author": "Lao Tzu",
+    "topic": "detachment"
+  },
+  {
+    "text": "In the midst of chaos, there is also opportunity.",
+    "author": "Sun Tzu",
+    "topic": "strategy"
+  },
+  {
+    "text": "Victorious warriors win first and then go to war, while defeated warriors go to war first and then seek to win.",
+    "author": "Sun Tzu",
+    "topic": "preparation"
+  },
+  {
+    "text": "The supreme art of war is to subdue the enemy without fighting.",
+    "author": "Sun Tzu",
+    "topic": "strategy"
+  },
+  {
+    "text": "If you know the enemy and know yourself, you need not fear the result of a hundred battles.",
+    "author": "Sun Tzu",
+    "topic": "intel"
+  },
+  {
+    "text": "Let your plans be dark and impenetrable as night, and when you move, fall like a thunderbolt.",
+    "author": "Sun Tzu",
+    "topic": "execution"
+  },
+  {
+    "text": "Move swift as the Wind and closely-formed as the Wood. Attack like the Fire and be still as the Mountain.",
+    "author": "Sun Tzu",
+    "topic": "tactics"
+  },
+  {
+    "text": "Opportunities multiply as they are seized.",
+    "author": "Sun Tzu",
+    "topic": "momentum"
+  },
+  {
+    "text": "There is nothing outside of yourself that can ever enable you to get better, stronger, richer, quicker, or smarter. Everything is within.",
+    "author": "Miyamoto Musashi",
+    "topic": "self-reliance"
+  },
+  {
+    "text": "Think lightly of yourself and deeply of the world.",
+    "author": "Miyamoto Musashi",
+    "topic": "humility"
+  },
+  {
+    "text": "Do nothing that is of no use.",
+    "author": "Miyamoto Musashi",
+    "topic": "efficiency"
+  },
+  {
+    "text": "Today is victory over yourself of yesterday; tomorrow is your victory over lesser men.",
+    "author": "Miyamoto Musashi",
+    "topic": "improvement"
+  },
+  {
+    "text": "Step by step walk the thousand-mile road.",
+    "author": "Miyamoto Musashi",
+    "topic": "discipline"
+  },
+  {
+    "text": "Perception is strong and sight weak. In strategy it is important to see distant things as if they were close and to take a distanced view of close things.",
+    "author": "Miyamoto Musashi",
+    "topic": "strategy"
+  },
+  {
+    "text": "Fix your eyes on the goal, not on the obstacle.",
+    "author": "Miyamoto Musashi",
+    "topic": "focus"
+  },
+  {
+    "text": "You must understand that there is more than one path to the top of the mountain.",
+    "author": "Miyamoto Musashi",
+    "topic": "adaptability"
+  },
+  {
+    "text": "The ultimate aim of martial arts is not having to use them.",
+    "author": "Miyamoto Musashi",
+    "topic": "mastery"
+  },
+  {
+    "text": "Once you understand the way broadly, you can see it in all things.",
+    "author": "Miyamoto Musashi",
+    "topic": "broad-mastery"
+  },
+  {
+    "text": "Focus on the core. Everything else is secondary.",
+    "author": "John Carmack",
+    "topic": "focus"
+  },
+  {
+    "text": "Programming is not a zero-sum game. Teaching something to a fellow programmer doesn't take it away from you.",
+    "author": "John Carmack",
+    "topic": "generosity"
+  },
+  {
+    "text": "You can do an enormous amount of work in a small amount of time if you just sit down and do it.",
+    "author": "John Carmack",
+    "topic": "deep-work"
+  },
+  {
+    "text": "The cost of adding a feature isn't just the time it takes to code it. The cost also includes the addition of an obstacle to future expansion.",
+    "author": "John Carmack",
+    "topic": "technical-debt"
+  },
+  {
+    "text": "Sometimes, the elegant implementation is just a function. Not a method. Not a class. Not a framework. Just a function.",
+    "author": "John Carmack",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Low latency is the ultimate feature.",
+    "author": "John Carmack",
+    "topic": "low-latency"
+  },
+  {
+    "text": "If you don't fail at least 90 percent of the time, you're not aiming high enough.",
+    "author": "Alan Kay",
+    "topic": "ambition"
+  },
+  {
+    "text": "Simple things should be simple, complex things should be possible.",
+    "author": "Alan Kay",
+    "topic": "design"
+  },
+  {
+    "text": "Perspective is worth 80 IQ points.",
+    "author": "Alan Kay",
+    "topic": "perspective"
+  },
+  {
+    "text": "A point of view is worth 80 IQ points.",
+    "author": "Alan Kay",
+    "topic": "insight"
+  },
+  {
+    "text": "Technology is anything that wasn't around when you were born.",
+    "author": "Alan Kay",
+    "topic": "technology"
+  },
+  {
+    "text": "I didn't invent the term Object-Oriented, and I can tell you I did not have C++ in mind.",
+    "author": "Alan Kay",
+    "topic": "oop"
+  },
+  {
+    "text": "C++ is designed to allow you to express ideas, but if you don't have any, it won't help you.",
+    "author": "Bjarne Stroustrup",
+    "topic": "cpp"
+  },
+  {
+    "text": "Within C++, there is a much smaller and cleaner language struggling to get out.",
+    "author": "Bjarne Stroustrup",
+    "topic": "cpp"
+  },
+  {
+    "text": "There are only two kinds of languages: the ones people complain about and the ones nobody uses.",
+    "author": "Bjarne Stroustrup",
+    "topic": "languages"
+  },
+  {
+    "text": "Make your code so clean that bugs have nowhere to hide.",
+    "author": "Bjarne Stroustrup",
+    "topic": "clean-code"
+  },
+  {
+    "text": "Resource management should be tied to the lifetime of objects: RAII is C++'s greatest gift.",
+    "author": "Bjarne Stroustrup",
+    "topic": "systems"
+  },
+  {
+    "text": "Leave nothing behind except clean abstractions and zero overhead.",
+    "author": "Bjarne Stroustrup",
+    "topic": "performance"
+  },
+  {
+    "text": "Zero-overhead principle: What you don't use, you don't pay for. And further: What you do use, you couldn't hand code any better.",
+    "author": "Bjarne Stroustrup",
+    "topic": "zero-overhead"
+  },
+  {
+    "text": "Simplicity is hard work. But complex systems fail in complex ways.",
+    "author": "Ken Thompson",
+    "topic": "systems"
+  },
+  {
+    "text": "You can't trust code that you did not totally create yourself.",
+    "author": "Ken Thompson",
+    "topic": "security"
+  },
+  {
+    "text": "One of my most productive days was throwing away 1,000 lines of code.",
+    "author": "Ken Thompson",
+    "topic": "refactoring"
+  },
+  {
+    "text": "When in doubt, use brute force.",
+    "author": "Ken Thompson",
+    "topic": "problem-solving"
+  },
+  {
+    "text": "You don't need a formal verification system; you need clean invariants.",
+    "author": "Ken Thompson",
+    "topic": "invariants"
+  },
+  {
+    "text": "Fancy algorithms are slow when n is small, and n is usually small.",
+    "author": "Rob Pike",
+    "topic": "algorithms"
+  },
+  {
+    "text": "Data dominates. If you've chosen the right data structures and organized things well, the algorithms will almost always be self-evident.",
+    "author": "Rob Pike",
+    "topic": "data-structures"
+  },
+  {
+    "text": "Rule 1: You can't tell where a program is going to spend its time.",
+    "author": "Rob Pike",
+    "topic": "profiling"
+  },
+  {
+    "text": "Rule 2: Measure. Don't tune for speed until you've measured, and even then don't unless one part of the code overwhelms the rest.",
+    "author": "Rob Pike",
+    "topic": "profiling"
+  },
+  {
+    "text": "Rule 3: Fancy algorithms are buggier than simple ones, and they're much harder to implement.",
+    "author": "Rob Pike",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Rule 4: Fancy algorithms are slow when n is small, and n is usually small.",
+    "author": "Rob Pike",
+    "topic": "algorithms"
+  },
+  {
+    "text": "Rule 5: Data dominates. If you've chosen the right data structures, the algorithms will be self-evident.",
+    "author": "Rob Pike",
+    "topic": "architecture"
+  },
+  {
+    "text": "Clear is better than clever.",
+    "author": "Rob Pike",
+    "topic": "clarity"
+  },
+  {
+    "text": "Concurrency is not parallelism.",
+    "author": "Rob Pike",
+    "topic": "concurrency"
+  },
+  {
+    "text": "Don't communicate by sharing memory, share memory by communicating.",
+    "author": "Rob Pike",
+    "topic": "concurrency"
+  },
+  {
+    "text": "A little copying is better than a little dependency.",
+    "author": "Rob Pike",
+    "topic": "dependencies"
+  },
+  {
+    "text": "The key to building large systems is to keep the components as simple as possible.",
+    "author": "Jeff Dean",
+    "topic": "scalability"
+  },
+  {
+    "text": "Design for 10x growth, plan for 100x, but implement for today's scale.",
+    "author": "Jeff Dean",
+    "topic": "distributed-systems"
+  },
+  {
+    "text": "Numbers every engineer should know: L1 cache reference is 0.5 ns, branch mispredict is 5 ns, mutex lock is 25 ns, main memory reference is 100 ns.",
+    "author": "Jeff Dean",
+    "topic": "latency"
+  },
+  {
+    "text": "Send 1MB over 1Gbps network: 10 ms. Read 1MB sequentially from memory: 250 us. Disk seek: 10 ms.",
+    "author": "Jeff Dean",
+    "topic": "hardware-limits"
+  },
+  {
+    "text": "In distributed systems, tail latency is what kills user experience.",
+    "author": "Jeff Dean",
+    "topic": "tail-latency"
+  },
+  {
+    "text": "Hardware will fail. Network will partition. Software must be resilient by default.",
+    "author": "Sanjay Ghemawat",
+    "topic": "resilience"
+  },
+  {
+    "text": "Write code that does one thing and does it exceptionally well.",
+    "author": "Dennis Ritchie",
+    "topic": "unix-philosophy"
+  },
+  {
+    "text": "The only way to learn a new programming language is by writing programs in it.",
+    "author": "Dennis Ritchie",
+    "topic": "learning"
+  },
+  {
+    "text": "Computer science is fundamentally about managing complexity with elegance.",
+    "author": "Barbara Liskov",
+    "topic": "abstraction"
+  },
+  {
+    "text": "Subtypes must be substitutable for their base types without altering correctness.",
+    "author": "Barbara Liskov",
+    "topic": "lsp"
+  },
+  {
+    "text": "Modularity based on abstraction is the only way to build systems that scale.",
+    "author": "Barbara Liskov",
+    "topic": "architecture"
+  },
+  {
+    "text": "The most effective debugging tool is still careful thought, coupled with judiciously placed print statements.",
+    "author": "Brian W. Kernighan",
+    "topic": "debugging"
+  },
+  {
+    "text": "Don't comment bad code — rewrite it.",
+    "author": "Brian W. Kernighan",
+    "topic": "refactoring"
+  },
+  {
+    "text": "Everyone knows that debugging is twice as hard as writing a program in the first place. So if you're as clever as you can be when you write it, how will you ever debug it?",
+    "author": "Brian W. Kernighan",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Testing leads to failure, and failure leads to understanding.",
+    "author": "Burt Rutan",
+    "topic": "failure"
+  },
+  {
+    "text": "Failure is simply the opportunity to begin again, this time more intelligently.",
+    "author": "Henry Ford",
+    "topic": "learning"
+  },
+  {
+    "text": "Whether you think you can, or you think you can't – you're right.",
+    "author": "Henry Ford",
+    "topic": "mindset"
+  },
+  {
+    "text": "Don't find fault, find a remedy; anybody can complain.",
+    "author": "Henry Ford",
+    "topic": "solutions"
+  },
+  {
+    "text": "Obstacles are those frightful things you see when you take your eyes off your goal.",
+    "author": "Henry Ford",
+    "topic": "focus"
+  },
+  {
+    "text": "If I had asked people what they wanted, they would have said faster horses.",
+    "author": "Henry Ford",
+    "topic": "innovation"
+  },
+  {
+    "text": "Coming together is a beginning, staying together is progress, and working together is success.",
+    "author": "Henry Ford",
+    "topic": "collaboration"
+  },
+  {
+    "text": "Vision without execution is just hallucination.",
+    "author": "Thomas A. Edison",
+    "topic": "execution"
+  },
+  {
+    "text": "We don't need more ideas; we need more execution.",
+    "author": "Anonymous",
+    "topic": "execution"
+  },
+  {
+    "text": "An idea is a point of departure and no more. As soon as you elaborate it, it becomes transformed by thought.",
+    "author": "Pablo Picasso",
+    "topic": "iteration"
+  },
+  {
+    "text": "Action is the foundational key to all success.",
+    "author": "Pablo Picasso",
+    "topic": "action"
+  },
+  {
+    "text": "Learn the rules like a pro, so you can break them like an artist.",
+    "author": "Pablo Picasso",
+    "topic": "mastery"
+  },
+  {
+    "text": "In theory, there is no difference between theory and practice. In practice, there is.",
+    "author": "Jan L. A. van de Snepscheut",
+    "topic": "reality"
+  },
+  {
+    "text": "The greatest performance improvement is when a system goes from not working to working.",
+    "author": "John Ousterhout",
+    "topic": "pragmatism"
+  },
+  {
+    "text": "Deep modules have simple interfaces and powerful implementations.",
+    "author": "John Ousterhout",
+    "topic": "software-design"
+  },
+  {
+    "text": "Working code isn't enough; complexity is the real enemy.",
+    "author": "John Ousterhout",
+    "topic": "complexity"
+  },
+  {
+    "text": "Tactical programming makes short-term gains at long-term expense. Strategic programming invests in design.",
+    "author": "John Ousterhout",
+    "topic": "strategy"
+  },
+  {
+    "text": "Code is written once, but read hundreds of times. Optimize for reading.",
+    "author": "Robert C. Martin",
+    "topic": "readability"
+  },
+  {
+    "text": "Always leave the campground cleaner than you found it.",
+    "author": "The Boy Scout Rule",
+    "topic": "maintenance"
+  },
+  {
+    "text": "Truth can only be found in one place: the code.",
+    "author": "Robert C. Martin",
+    "topic": "code"
+  },
+  {
+    "text": "The only way to go fast is to go well.",
+    "author": "Robert C. Martin",
+    "topic": "craftsmanship"
+  },
+  {
+    "text": "A good software architect defers decisions as long as possible to maximize options.",
+    "author": "Robert C. Martin",
+    "topic": "architecture"
+  },
+  {
+    "text": "Good architecture makes the system easy to understand, easy to develop, easy to maintain, and easy to deploy.",
+    "author": "Robert C. Martin",
+    "topic": "architecture"
+  },
+  {
+    "text": "Legacy code is simply code without tests.",
+    "author": "Michael Feathers",
+    "topic": "testing"
+  },
+  {
+    "text": "It's not what you don't know that gets you into trouble. It's what you know for sure that just ain't so.",
+    "author": "Mark Twain",
+    "topic": "humility"
+  },
+  {
+    "text": "The goal of competitive programming is not just getting accepted; it is training the mind to see algorithmic structure instantly.",
+    "author": "Petr Mitrichev",
+    "topic": "competitive-programming"
+  },
+  {
+    "text": "Think first, then implement. Changing code is expensive; changing thoughts on paper is free.",
+    "author": "Tourist (Gennady Korotkevich)",
+    "topic": "cp-mindset"
+  },
+  {
+    "text": "When you encounter a hard problem, reduce it to a problem you already know how to solve.",
+    "author": "Algorithmist Creed",
+    "topic": "reduction"
+  },
+  {
+    "text": "Every complex algorithm is a composition of simpler invariants.",
+    "author": "Robert Sedgewick",
+    "topic": "algorithms"
+  },
+  {
+    "text": "The tree of knowledge grows by pruning branches that don't produce fruit.",
+    "author": "Claude Shannon",
+    "topic": "focus"
+  },
+  {
+    "text": "A great mathematician does not just solve a problem; they reveal a new landscape.",
+    "author": "Henri Poincaré",
+    "topic": "mathematics"
+  },
+  {
+    "text": "Mathematics is the art of giving the same name to different things.",
+    "author": "Henri Poincaré",
+    "topic": "abstraction"
+  },
+  {
+    "text": "Thought is only a flash between two long nights, but this flash is everything.",
+    "author": "Henri Poincaré",
+    "topic": "intellect"
+  },
+  {
+    "text": "It is by logic that we prove, but by intuition that we discover.",
+    "author": "Henri Poincaré",
+    "topic": "discovery"
+  },
+  {
+    "text": "To doubt everything or to believe everything are two equally convenient solutions; both dispense with the necessity of reflection.",
+    "author": "Henri Poincaré",
+    "topic": "critical-thinking"
+  },
+  {
+    "text": "The mathematician does not study pure mathematics because it is useful; he studies it because he delights in it.",
+    "author": "Henri Poincaré",
+    "topic": "joy"
+  },
+  {
+    "text": "Chance favors only the prepared mind.",
+    "author": "Louis Pasteur",
+    "topic": "preparation"
+  },
+  {
+    "text": "Science knows no country, because knowledge belongs to humanity, and is the torch which illuminates the world.",
+    "author": "Louis Pasteur",
+    "topic": "science"
+  },
+  {
+    "text": "Let me tell you the secret that has led me to my goal: my strength lies solely in my tenacity.",
+    "author": "Louis Pasteur",
+    "topic": "tenacity"
+  },
+  {
+    "text": "Perseverance is failing 19 times and succeeding the 20th.",
+    "author": "Julie Andrews",
+    "topic": "grit"
+  },
+  {
+    "text": "The harder you work, the harder it is to surrender.",
+    "author": "Vince Lombardi",
+    "topic": "grit"
+  },
+  {
+    "text": "Perfection is not attainable, but if we chase perfection we can catch excellence.",
+    "author": "Vince Lombardi",
+    "topic": "excellence"
+  },
+  {
+    "text": "It's not whether you get knocked down, it's whether you get up.",
+    "author": "Vince Lombardi",
+    "topic": "resilience"
+  },
+  {
+    "text": "Winning is not a sometime thing; it's an all the time thing.",
+    "author": "Vince Lombardi",
+    "topic": "standard"
+  },
+  {
+    "text": "The price of success is hard work, dedication to the job at hand.",
+    "author": "Vince Lombardi",
+    "topic": "dedication"
+  },
+  {
+    "text": "The secret of change is to focus all of your energy not on fighting the old, but on building the new.",
+    "author": "Dan Millman",
+    "topic": "growth"
+  },
+  {
+    "text": "There are no ordinary moments.",
+    "author": "Dan Millman",
+    "topic": "presence"
+  },
+  {
+    "text": "The journey is what brings us happiness, not the destination.",
+    "author": "Dan Millman",
+    "topic": "presence"
+  },
+  {
+    "text": "You do not need to be great to start, but you must start to be great.",
+    "author": "Zig Ziglar",
+    "topic": "starting"
+  },
+  {
+    "text": "Your attitude, not your aptitude, will determine your altitude.",
+    "author": "Zig Ziglar",
+    "topic": "attitude"
+  },
+  {
+    "text": "Lack of direction, not lack of time, is the problem. We all have twenty-four hour days.",
+    "author": "Zig Ziglar",
+    "topic": "direction"
+  },
+  {
+    "text": "Don't count the days, make the days count.",
+    "author": "Muhammad Ali",
+    "topic": "urgency"
+  },
+  {
+    "text": "I hated every minute of training, but I said, 'Don't quit. Suffer now and live the rest of your life as a champion.'",
+    "author": "Muhammad Ali",
+    "topic": "discipline"
+  },
+  {
+    "text": "Champions aren't made in gyms. Champions are made from something they have deep inside them — a desire, a dream, a vision.",
+    "author": "Muhammad Ali",
+    "topic": "vision"
+  },
+  {
+    "text": "He who is not courageous enough to take risks will accomplish nothing in life.",
+    "author": "Muhammad Ali",
+    "topic": "courage"
+  },
+  {
+    "text": "Service to others is the rent you pay for your room here on earth.",
+    "author": "Muhammad Ali",
+    "topic": "service"
+  },
+  {
+    "text": "The mind is everything. What you think you become.",
+    "author": "Buddha",
+    "topic": "mind"
+  },
+  {
+    "text": "Peace comes from within. Do not seek it without.",
+    "author": "Buddha",
+    "topic": "peace"
+  },
+  {
+    "text": "Drop by drop is the water pot filled. Likewise, the wise man, gathering it little by little, fills himself with good.",
+    "author": "Buddha",
+    "topic": "compounding"
+  },
+  {
+    "text": "Better than a thousand hollow words, is one word that brings peace.",
+    "author": "Buddha",
+    "topic": "clarity"
+  },
+  {
+    "text": "Purity or impurity depends on oneself, No one can purify another.",
+    "author": "Buddha",
+    "topic": "responsibility"
+  },
+  {
+    "text": "It does not matter how slowly you go as long as you do not stop.",
+    "author": "Confucius",
+    "topic": "persistence"
+  },
+  {
+    "text": "The man who moves a mountain begins by carrying away small stones.",
+    "author": "Confucius",
+    "topic": "compounding"
+  },
+  {
+    "text": "Real knowledge is to know the extent of one's ignorance.",
+    "author": "Confucius",
+    "topic": "humility"
+  },
+  {
+    "text": "I hear and I forget. I see and I remember. I do and I understand.",
+    "author": "Confucius",
+    "topic": "practice"
+  },
+  {
+    "text": "The superior man is modest in his speech, but exceeds in his actions.",
+    "author": "Confucius",
+    "topic": "action"
+  },
+  {
+    "text": "He who learns but does not think, is lost! He who thinks but does not learn is in great danger.",
+    "author": "Confucius",
+    "topic": "reflection"
+  },
+  {
+    "text": "Attack the evil that is within yourself, rather than attacking the evil that is in others.",
+    "author": "Confucius",
+    "topic": "self-reflection"
+  },
+  {
+    "text": "Silence is the true friend that never betrays.",
+    "author": "Confucius",
+    "topic": "silence"
+  },
+  {
+    "text": "Before you embark on a journey of revenge, dig two graves.",
+    "author": "Confucius",
+    "topic": "wisdom"
+  },
+  {
+    "text": "Don't wish it were easier, wish you were better.",
+    "author": "Jim Rohn",
+    "topic": "growth"
+  },
+  {
+    "text": "Discipline is the bridge between goals and accomplishment.",
+    "author": "Jim Rohn",
+    "topic": "discipline"
+  },
+  {
+    "text": "We must all suffer one of two things: the pain of discipline or the pain of regret.",
+    "author": "Jim Rohn",
+    "topic": "discipline"
+  },
+  {
+    "text": "Motivation is what gets you started. Habit is what keeps you going.",
+    "author": "Jim Rohn",
+    "topic": "habits"
+  },
+  {
+    "text": "If you don't design your own life plan, chances are you'll fall into someone else's plan.",
+    "author": "Jim Rohn",
+    "topic": "autonomy"
+  },
+  {
+    "text": "Success is neither magical nor mysterious. Success is the natural consequence of consistently applying basic fundamentals.",
+    "author": "Jim Rohn",
+    "topic": "fundamentals"
+  },
+  {
+    "text": "Either you run the day or the day runs you.",
+    "author": "Jim Rohn",
+    "topic": "agency"
+  },
+  {
+    "text": "Days are expensive. When you spend a day you have one less day to spend. So make sure you spend each one wisely.",
+    "author": "Jim Rohn",
+    "topic": "urgency"
+  },
+  {
+    "text": "To accomplish great things, we must not only act, but also dream; not only plan, but also believe.",
+    "author": "Anatole France",
+    "topic": "vision"
+  },
+  {
+    "text": "It is good to have an end to journey toward; but it is the journey that matters, in the end.",
+    "author": "Ursula K. Le Guin",
+    "topic": "journey"
+  },
+  {
+    "text": "Belief creates the actual fact.",
+    "author": "William James",
+    "topic": "mindset"
+  },
+  {
+    "text": "Act as if what you do makes a difference. It does.",
+    "author": "William James",
+    "topic": "impact"
+  },
+  {
+    "text": "The greatest weapon against stress is our ability to choose one thought over another.",
+    "author": "William James",
+    "topic": "mental-control"
+  },
+  {
+    "text": "Human beings, by changing the inner attitudes of their minds, can change the outer aspects of their lives.",
+    "author": "William James",
+    "topic": "attitude"
+  },
+  {
+    "text": "Begin to be now what you will be hereafter.",
+    "author": "William James",
+    "topic": "identity"
+  },
+  {
+    "text": "The art of being wise is the art of knowing what to overlook.",
+    "author": "William James",
+    "topic": "focus"
+  },
+  {
+    "text": "Most people never run far enough on their first wind to find out they've got a second.",
+    "author": "William James",
+    "topic": "endurance"
+  },
+  {
+    "text": "Keep your face always toward the sunshine—and shadows will fall behind you.",
+    "author": "Walt Whitman",
+    "topic": "optimism"
+  },
+  {
+    "text": "Do I contradict myself? Very well then I contradict myself, (I am large, I contain multitudes.)",
+    "author": "Walt Whitman",
+    "topic": "humanity"
+  },
+  {
+    "text": "Re-examine all that you have been told... dismiss that which insults your soul.",
+    "author": "Walt Whitman",
+    "topic": "authenticity"
+  },
+  {
+    "text": "Nothing is impossible, the word itself says 'I'm possible'!",
+    "author": "Audrey Hepburn",
+    "topic": "optimism"
+  },
+  {
+    "text": "The most important thing is to enjoy your life—to be happy—it's all that matters.",
+    "author": "Audrey Hepburn",
+    "topic": "happiness"
+  },
+  {
+    "text": "You can never plan the future by the past.",
+    "author": "Edmund Burke",
+    "topic": "future"
+  },
+  {
+    "text": "The only thing necessary for the triumph of evil is for good men to do nothing.",
+    "author": "Edmund Burke",
+    "topic": "duty"
+  },
+  {
+    "text": "Nobody made a greater mistake than he who did nothing because he could do only a little.",
+    "author": "Edmund Burke",
+    "topic": "small-steps"
+  },
+  {
+    "text": "What we think, or what we know, or what we believe is, in the end, of little consequence. The only consequence is what we do.",
+    "author": "John Ruskin",
+    "topic": "action"
+  },
+  {
+    "text": "Quality is never an accident; it is always the result of intelligent effort.",
+    "author": "John Ruskin",
+    "topic": "quality"
+  },
+  {
+    "text": "Skill is the unified force of experience, intellect and passion in their operation.",
+    "author": "John Ruskin",
+    "topic": "mastery"
+  },
+  {
+    "text": "There is no wealth but life.",
+    "author": "John Ruskin",
+    "topic": "life"
+  },
+  {
+    "text": "In three words I can sum up everything I've learned about life: it goes on.",
+    "author": "Robert Frost",
+    "topic": "resilience"
+  },
+  {
+    "text": "Two roads diverged in a wood, and I—I took the one less traveled by, And that has made all the difference.",
+    "author": "Robert Frost",
+    "topic": "originality"
+  },
+  {
+    "text": "The only way around is through.",
+    "author": "Robert Frost",
+    "topic": "courage"
+  },
+  {
+    "text": "Freedom lies in being bold.",
+    "author": "Robert Frost",
+    "topic": "courage"
+  },
+  {
+    "text": "Don't ever take a fence down until you know why it was put up.",
+    "author": "Robert Frost",
+    "topic": "chestertons-fence"
+  },
+  {
+    "text": "Never explain: your friends do not need it and your enemies will not believe you anyway.",
+    "author": "Elbert Hubbard",
+    "topic": "equanimity"
+  },
+  {
+    "text": "A little more persistence, a little more effort, and what seemed hopeless failure may turn to glorious success.",
+    "author": "Elbert Hubbard",
+    "topic": "persistence"
+  },
+  {
+    "text": "Positive anything is better than negative nothing.",
+    "author": "Elbert Hubbard",
+    "topic": "action"
+  },
+  {
+    "text": "The final test of a leader is that he leaves behind him in other men the conviction and the will to carry on.",
+    "author": "Walter Lippmann",
+    "topic": "leadership"
+  },
+  {
+    "text": "Where all think alike, no one thinks very much.",
+    "author": "Walter Lippmann",
+    "topic": "independent-thinking"
+  },
+  {
+    "text": "You cannot be a leader, and ask other people to follow you, unless you know how to follow, too.",
+    "author": "Sam Rayburn",
+    "topic": "leadership"
+  },
+  {
+    "text": "Any jackass can kick down a barn, but it takes a good carpenter to build one.",
+    "author": "Sam Rayburn",
+    "topic": "construction"
+  },
+  {
+    "text": "A problem well stated is a problem half solved.",
+    "author": "Charles Kettering",
+    "topic": "problem-solving"
+  },
+  {
+    "text": "My interest is in the future because I am going to spend the rest of my life there.",
+    "author": "Charles Kettering",
+    "topic": "future"
+  },
+  {
+    "text": "You can't have a better tomorrow if you are thinking about yesterday all the time.",
+    "author": "Charles Kettering",
+    "topic": "focus"
+  },
+  {
+    "text": "Failures are finger posts on the road to achievement.",
+    "author": "Charles Kettering",
+    "topic": "failure"
+  },
+  {
+    "text": "High achievement always takes place in the framework of high expectation.",
+    "author": "Charles Kettering",
+    "topic": "expectations"
+  },
+  {
+    "text": "The greatest danger for most of us is not that our aim is too high and we miss it, but that it is too low and we reach it.",
+    "author": "Michelangelo",
+    "topic": "standards"
+  },
+  {
+    "text": "If people knew how hard I worked to get my mastery, it wouldn't seem so wonderful at all.",
+    "author": "Michelangelo",
+    "topic": "mastery"
+  },
+  {
+    "text": "I saw the angel in the marble and carved until I set him free.",
+    "author": "Michelangelo",
+    "topic": "craft"
+  },
+  {
+    "text": "I am still learning.",
+    "author": "Michelangelo (at age 87)",
+    "topic": "lifelong-learning"
+  },
+  {
+    "text": "Genius is eternal patience.",
+    "author": "Michelangelo",
+    "topic": "patience"
+  },
+  {
+    "text": "Simplicity is the ultimate sophistication.",
+    "author": "Leonardo da Vinci",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Learning never exhausts the mind.",
+    "author": "Leonardo da Vinci",
+    "topic": "learning"
+  },
+  {
+    "text": "It had long since come to my attention that people of accomplishment rarely sat back and let things happen to them. They went out and happened to things.",
+    "author": "Leonardo da Vinci",
+    "topic": "proactivity"
+  },
+  {
+    "text": "Iron rusts from disuse; water loses its purity from stagnation... even so does inaction sap the vigor of the mind.",
+    "author": "Leonardo da Vinci",
+    "topic": "action"
+  },
+  {
+    "text": "Art is never finished, only abandoned.",
+    "author": "Leonardo da Vinci",
+    "topic": "craft"
+  },
+  {
+    "text": "Obstacles cannot crush me; every obstacle yields to stern resolve.",
+    "author": "Leonardo da Vinci",
+    "topic": "resolve"
+  },
+  {
+    "text": "As a well-spent day brings happy sleep, so a life well used brings happy death.",
+    "author": "Leonardo da Vinci",
+    "topic": "fulfillment"
+  },
+  {
+    "text": "Details make perfection, and perfection is not a detail.",
+    "author": "Leonardo da Vinci",
+    "topic": "craft"
+  },
+  {
+    "text": "The noblest pleasure is the joy of understanding.",
+    "author": "Leonardo da Vinci",
+    "topic": "understanding"
+  },
+  {
+    "text": "He who possesses most must be most afraid of loss.",
+    "author": "Leonardo da Vinci",
+    "topic": "risk"
+  },
+  {
+    "text": "Common sense is genius dressed in its work clothes.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "pragmatism"
+  },
+  {
+    "text": "Character is higher than intellect.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "character"
+  },
+  {
+    "text": "Do the thing and you shall have the power.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "action"
+  },
+  {
+    "text": "What you do speaks so loudly that I cannot hear what you say.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "action"
+  },
+  {
+    "text": "Every artist was first an amateur.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "growth"
+  },
+  {
+    "text": "Finish each day and be done with it. You have done what you could.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "peace"
+  },
+  {
+    "text": "To be great is to be misunderstood.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "greatness"
+  },
+  {
+    "text": "Nothing can bring you peace but yourself.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "inner-peace"
+  },
+  {
+    "text": "The only reward of virtue is virtue; the only way to have a friend is to be one.",
+    "author": "Ralph Waldo Emerson",
+    "topic": "virtue"
+  },
+  {
+    "text": "Knowledge is of no value unless you put it into practice.",
+    "author": "Anton Chekhov",
+    "topic": "execution"
+  },
+  {
+    "text": "Wisdom... comes not from age, but from education and learning.",
+    "author": "Anton Chekhov",
+    "topic": "learning"
+  },
+  {
+    "text": "Man is what he believes.",
+    "author": "Anton Chekhov",
+    "topic": "mindset"
+  },
+  {
+    "text": "Don't tell me the moon is shining; show me the glint of light on broken glass.",
+    "author": "Anton Chekhov",
+    "topic": "concreteness"
+  },
+  {
+    "text": "If you want to work on your art, work on your life.",
+    "author": "Anton Chekhov",
+    "topic": "life"
+  },
+  {
+    "text": "Any idiot can face a crisis; it's day-to-day living that wears you out.",
+    "author": "Anton Chekhov",
+    "topic": "consistency"
+  },
+  {
+    "text": "The best revenge is not to be like your enemy.",
+    "author": "Marcus Aurelius",
+    "topic": "virtue"
+  },
+  {
+    "text": "Reject your sense of injury and the injury itself disappears.",
+    "author": "Marcus Aurelius",
+    "topic": "mental-control"
+  },
+  {
+    "text": "When you arise in the morning think of what a privilege it is to be alive, to think, to enjoy, to love.",
+    "author": "Marcus Aurelius",
+    "topic": "gratitude"
+  },
+  {
+    "text": "Accept the things to which fate binds you, and love the people with whom fate brings you together, but do so with all your heart.",
+    "author": "Marcus Aurelius",
+    "topic": "acceptance"
+  },
+  {
+    "text": "Look well into thyself; there is a source of strength which will always spring up if thou wilt always look.",
+    "author": "Marcus Aurelius",
+    "topic": "inner-strength"
+  },
+  {
+    "text": "Never let the future disturb you. You will meet it, if you have to, with the same weapons of reason which today arm you against the present.",
+    "author": "Marcus Aurelius",
+    "topic": "reason"
+  },
+  {
+    "text": "Because a thing seems difficult for you, do not think it impossible for anyone to accomplish.",
+    "author": "Marcus Aurelius",
+    "topic": "perspective"
+  },
+  {
+    "text": "Be tolerant with others and strict with yourself.",
+    "author": "Marcus Aurelius",
+    "topic": "discipline"
+  },
+  {
+    "text": "Life is neither good or evil, but only a place for good and evil.",
+    "author": "Marcus Aurelius",
+    "topic": "stoicism"
+  },
+  {
+    "text": "Loss is nothing else but change, and change is Nature's delight.",
+    "author": "Marcus Aurelius",
+    "topic": "change"
+  },
+  {
+    "text": "If it is not right do not do it; if it is not true do not say it.",
+    "author": "Marcus Aurelius",
+    "topic": "integrity"
+  },
+  {
+    "text": "How much more grievous are the consequences of anger than the causes of it.",
+    "author": "Marcus Aurelius",
+    "topic": "temperance"
+  },
+  {
+    "text": "Do every act of your life as though it were the very last act of your life.",
+    "author": "Marcus Aurelius",
+    "topic": "presence"
+  },
+  {
+    "text": "True happiness is to enjoy the present, without anxious dependence upon the future.",
+    "author": "Seneca",
+    "topic": "presence"
+  },
+  {
+    "text": "A gem cannot be polished without friction, nor a man perfected without trials.",
+    "author": "Seneca",
+    "topic": "trials"
+  },
+  {
+    "text": "He suffers more than necessary, who suffers before it is necessary.",
+    "author": "Seneca",
+    "topic": "anxiety"
+  },
+  {
+    "text": "As is a tale, so is life: not how long it is, but how good it is, is what matters.",
+    "author": "Seneca",
+    "topic": "quality"
+  },
+  {
+    "text": "Begin at once to live, and count each separate day as a separate life.",
+    "author": "Seneca",
+    "topic": "presence"
+  },
+  {
+    "text": "Every new beginning comes from some other beginning's end.",
+    "author": "Seneca",
+    "topic": "change"
+  },
+  {
+    "text": "To be everywhere is to be nowhere.",
+    "author": "Seneca",
+    "topic": "focus"
+  },
+  {
+    "text": "If a man knows not to which port he sails, no wind is favorable.",
+    "author": "Seneca",
+    "topic": "direction"
+  },
+  {
+    "text": "Associate with people who are likely to improve you.",
+    "author": "Seneca",
+    "topic": "peers"
+  },
+  {
+    "text": "No tree becomes rooted and sturdy unless many a wind assails it.",
+    "author": "Seneca",
+    "topic": "resilience"
+  },
+  {
+    "text": "You learn to speak by speaking, to study by studying, to run by running, to work by working.",
+    "author": "Francis de Sales",
+    "topic": "practice"
+  },
+  {
+    "text": "Have patience with all things, but, first of all with yourself.",
+    "author": "Francis de Sales",
+    "topic": "patience"
+  },
+  {
+    "text": "Great occasions for serving God come seldom, but little ones surround us daily.",
+    "author": "Francis de Sales",
+    "topic": "daily-effort"
+  },
+  {
+    "text": "A quarrel between friends, when made up, adds a new tie to friendship.",
+    "author": "Francis de Sales",
+    "topic": "friendship"
+  },
+  {
+    "text": "Half of the troubles of this life can be traced to saying yes too quickly and not saying no soon enough.",
+    "author": "Josh Billings",
+    "topic": "boundaries"
+  },
+  {
+    "text": "Be like a postage stamp—stick to one thing until you get there.",
+    "author": "Josh Billings",
+    "topic": "persistence"
+  },
+  {
+    "text": "Life consists not in holding good cards, but in playing those you hold well.",
+    "author": "Josh Billings",
+    "topic": "strategy"
+  },
+  {
+    "text": "Silence is one of the hardest arguments to refute.",
+    "author": "Josh Billings",
+    "topic": "silence"
+  },
+  {
+    "text": "Wisdom doesn't consist in knowing more that is new, but in knowing less that is false.",
+    "author": "Josh Billings",
+    "topic": "inversion"
+  },
+  {
+    "text": "Patience, persistence and perspiration make an unbeatable combination for success.",
+    "author": "Napoleon Hill",
+    "topic": "grit"
+  },
+  {
+    "text": "A goal is a dream with a deadline.",
+    "author": "Napoleon Hill",
+    "topic": "goals"
+  },
+  {
+    "text": "Whatever the mind can conceive and believe, it can achieve.",
+    "author": "Napoleon Hill",
+    "topic": "belief"
+  },
+  {
+    "text": "Strength and growth come only through continuous effort and struggle.",
+    "author": "Napoleon Hill",
+    "topic": "growth"
+  },
+  {
+    "text": "Don't wait. The time will never be just right.",
+    "author": "Napoleon Hill",
+    "topic": "timing"
+  },
+  {
+    "text": "Definiteness of purpose is the starting point of all achievement.",
+    "author": "Napoleon Hill",
+    "topic": "purpose"
+  },
+  {
+    "text": "If you cannot do great things, do small things in a great way.",
+    "author": "Napoleon Hill",
+    "topic": "excellence"
+  },
+  {
+    "text": "Action is the real measure of intelligence.",
+    "author": "Napoleon Hill",
+    "topic": "action"
+  },
+  {
+    "text": "Every adversity carries with it the seed of an equivalent or greater benefit.",
+    "author": "Napoleon Hill",
+    "topic": "adversity"
+  },
+  {
+    "text": "Tell me what you read and I'll tell you who you are.",
+    "author": "Martin Heidegger",
+    "topic": "reading"
+  },
+  {
+    "text": "He who thinks great thoughts often makes great errors.",
+    "author": "Martin Heidegger",
+    "topic": "audacity"
+  },
+  {
+    "text": "Why are there beings at all, instead of nothing?",
+    "author": "Martin Heidegger",
+    "topic": "metaphysics"
+  },
+  {
+    "text": "Man acts as though he were the shaper and master of language, while in fact language remains the master of man.",
+    "author": "Martin Heidegger",
+    "topic": "language"
+  },
+  {
+    "text": "I can calculate the motion of heavenly bodies, but not the madness of people.",
+    "author": "Isaac Newton",
+    "topic": "markets"
+  },
+  {
+    "text": "If I have seen further it is by standing on the shoulders of Giants.",
+    "author": "Isaac Newton",
+    "topic": "humility"
+  },
+  {
+    "text": "Truth is ever to be found in simplicity, and not in the multiplicity and confusion of things.",
+    "author": "Isaac Newton",
+    "topic": "simplicity"
+  },
+  {
+    "text": "To every action there is always opposed an equal reaction.",
+    "author": "Isaac Newton",
+    "topic": "physics"
+  },
+  {
+    "text": "What we know is a drop, what we don't know is an ocean.",
+    "author": "Isaac Newton",
+    "topic": "humility"
+  },
+  {
+    "text": "Tact is the knack of making a point without making an enemy.",
+    "author": "Isaac Newton",
+    "topic": "diplomacy"
+  },
+  {
+    "text": "I keep the subject constantly before me and wait till the first dawnings open slowly, by little and little, into a full and clear light.",
+    "author": "Isaac Newton",
+    "topic": "deep-thinking"
+  },
+  {
+    "text": "Live your life as an exclamation rather than an explanation.",
+    "author": "Isaac Newton",
+    "topic": "action"
+  },
+  {
+    "text": "God created the integers, all else is the work of man.",
+    "author": "Leopold Kronecker",
+    "topic": "integers"
+  },
+  {
+    "text": "A mathematician who is not also something of a poet will never be a complete mathematician.",
+    "author": "Karl Weierstrass",
+    "topic": "creativity"
+  },
+  {
+    "text": "Mathematics knows no races or geographic boundaries; for mathematics, the cultural world is one country.",
+    "author": "David Hilbert",
+    "topic": "universality"
+  },
+  {
+    "text": "One must always invert.",
+    "author": "Carl Gustav Jacob Jacobi",
+    "topic": "inversion"
+  },
+  {
+    "text": "Invert, always invert: Turn a problem upside down. What happens if all our assumptions are false?",
+    "author": "Charlie Munger",
+    "topic": "inversion"
+  },
+  {
+    "text": "The best thing a human being can do is to help another human being know more.",
+    "author": "Charlie Munger",
+    "topic": "teaching"
+  },
+  {
+    "text": "Spend each day trying to be a little wiser than you were when you woke up.",
+    "author": "Charlie Munger",
+    "topic": "wisdom"
+  },
+  {
+    "text": "Take a simple idea and take it seriously.",
+    "author": "Charlie Munger",
+    "topic": "focus"
+  },
+  {
+    "text": "It is remarkable how much long-term advantage people like us have gotten by trying to be consistently not stupid, instead of trying to be very intelligent.",
+    "author": "Charlie Munger",
+    "topic": "rationality"
+  },
+  {
+    "text": "Knowing what you don't know is more useful than being brilliant.",
+    "author": "Charlie Munger",
+    "topic": "circle-of-competence"
+  },
+  {
+    "text": "The big money is not in the buying and the selling, but in the waiting.",
+    "author": "Charlie Munger",
+    "topic": "patience"
+  },
+  {
+    "text": "You must force yourself to consider opposing arguments. Especially when they challenge your best-loved ideas.",
+    "author": "Charlie Munger",
+    "topic": "open-mindedness"
+  },
+  {
+    "text": "To the man with only a hammer, every problem looks pretty much like a nail.",
+    "author": "Charlie Munger",
+    "topic": "multidisciplinary"
+  },
+  {
+    "text": "Acquire worldly wisdom and adjust your behavior accordingly. If your new behavior gives you a little temporary unpopularity... then to heck with them.",
+    "author": "Charlie Munger",
+    "topic": "independent-thinking"
+  },
+  {
+    "text": "A great mental model is worth a thousand data points.",
+    "author": "Charlie Munger",
+    "topic": "models"
+  },
+  {
+    "text": "Opportunity comes to the prepared mind.",
+    "author": "Charlie Munger",
+    "topic": "preparation"
+  },
+  {
+    "text": "Three rules for a career: 1) Don't sell anything you wouldn't buy yourself, 2) Don't work for anyone you don't respect and admire, 3) Work only with people you enjoy.",
+    "author": "Charlie Munger",
+    "topic": "career"
+  },
+  {
+    "text": "Those who keep learning will keep rising in life.",
+    "author": "Charlie Munger",
+    "topic": "compounding"
+  },
+  {
+    "text": "Go to bed smarter than when you woke up.",
+    "author": "Charlie Munger",
+    "topic": "daily-growth"
+  },
+  {
+    "text": "The greatest investment you can make is an investment in yourself.",
+    "author": "Warren Buffett",
+    "topic": "self-investment"
+  },
+  {
+    "text": "It takes 20 years to build a reputation and five minutes to ruin it. If you think about that, you'll do things differently.",
+    "author": "Warren Buffett",
+    "topic": "reputation"
+  },
+  {
+    "text": "Someone's sitting in the shade today because someone planted a tree a long time ago.",
+    "author": "Warren Buffett",
+    "topic": "long-term"
+  },
+  {
+    "text": "The difference between successful people and really successful people is that really successful people say no to almost everything.",
+    "author": "Warren Buffett",
+    "topic": "focus"
+  },
+  {
+    "text": "Rule No. 1: Never lose money. Rule No. 2: Never forget rule No. 1.",
+    "author": "Warren Buffett",
+    "topic": "capital-preservation"
+  },
+  {
+    "text": "If you aren't willing to own a stock for ten years, don't even think about owning it for ten minutes.",
+    "author": "Warren Buffett",
+    "topic": "long-term"
+  },
+  {
+    "text": "You only have to do a very few things right in your life so long as you don't do too many things wrong.",
+    "author": "Warren Buffett",
+    "topic": "decision-making"
+  },
+  {
+    "text": "Chains of habit are too light to be felt until they are too heavy to be broken.",
+    "author": "Warren Buffett",
+    "topic": "habits"
+  },
+  {
+    "text": "Intensity is the price of excellence.",
+    "author": "Anonymous",
+    "topic": "intensity"
+  },
+  {
+    "text": "If you don't sacrifice for what you want, what you want becomes the sacrifice.",
+    "author": "Anonymous",
+    "topic": "sacrifice"
+  },
+  {
+    "text": "The pain you feel today will be the strength you feel tomorrow.",
+    "author": "Anonymous",
+    "topic": "resilience"
+  },
+  {
+    "text": "Small daily improvements over time lead to stunning results.",
+    "author": "Robin Sharma",
+    "topic": "compounding"
+  },
+  {
+    "text": "The mind is like a parachute: it doesn't work if it's not open.",
+    "author": "Frank Zappa",
+    "topic": "mindset"
+  },
+  {
+    "text": "The secret to getting ahead is getting started.",
+    "author": "Agatha Christie",
+    "topic": "action"
+  },
+  {
+    "text": "Write while the heat is in you. The writer who postpones the recording of his thoughts uses an iron which has cooled.",
+    "author": "Henry David Thoreau",
+    "topic": "urgency"
+  },
+  {
+    "text": "Our life is frittered away by detail. Simplify, simplify.",
+    "author": "Henry David Thoreau",
+    "topic": "simplicity"
+  },
+  {
+    "text": "Go confidently in the direction of your dreams! Live the life you've imagined.",
+    "author": "Henry David Thoreau",
+    "topic": "courage"
+  },
+  {
+    "text": "It's not what you look at that matters, it's what you see.",
+    "author": "Henry David Thoreau",
+    "topic": "perception"
+  },
+  {
+    "text": "Rather than love, than money, than fame, give me truth.",
+    "author": "Henry David Thoreau",
+    "topic": "truth"
+  },
+  {
+    "text": "The cost of a thing is the amount of what I will call life which is required to be exchanged for it.",
+    "author": "Henry David Thoreau",
+    "topic": "time-value"
+  },
+  {
+    "text": "I went to the woods because I wished to live deliberately.",
+    "author": "Henry David Thoreau",
+    "topic": "intention"
+  },
+  {
+    "text": "Never look back unless you are planning to go that way.",
+    "author": "Henry David Thoreau",
+    "topic": "forward-motion"
+  },
+  {
+    "text": "As if you could kill time without injuring eternity.",
+    "author": "Henry David Thoreau",
+    "topic": "time"
+  },
+  {
+    "text": "Things do not change; we change.",
+    "author": "Henry David Thoreau",
+    "topic": "growth"
+  },
+  {
+    "text": "Live in each season as it passes; breathe the air, drink the drink, taste the fruit, and resign yourself to the influence of the earth.",
+    "author": "Henry David Thoreau",
+    "topic": "presence"
+  }
+]

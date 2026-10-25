@@ -72,7 +72,7 @@ def is_vault_mounted(path: Optional[str] = None) -> bool:
 
     # Check accessibility (unmounted or offline drives can raise OSError / EIO)
     try:
-        with os.scandir(target) as entries:
+        with os.scandir(target):
             pass
     except OSError:
         return False
@@ -216,15 +216,15 @@ IMAGE_EXTENSIONS = {"png", "jpg", "jpeg", "gif", "webp", "svg"}
 def get_safe_vault_path(rel_path: str) -> Optional[str]:
     """
     Resolves relative path inside the active vault directory.
-    Prevents path traversal attacks (e.g. '../', absolute paths, prefix bypass).
+    Prevents path traversal attacks (e.g. '../', absolute paths, prefix bypass, symlink traversal).
     """
-    vault_root = get_vault_dir()
+    vault_root = os.path.realpath(get_vault_dir())
     if not rel_path:
         return vault_root
     norm = os.path.normpath(rel_path.strip().lstrip("/\\"))
     if norm.startswith("..") or os.path.isabs(norm):
         return None
-    full_path = os.path.abspath(os.path.join(vault_root, norm))
+    full_path = os.path.realpath(os.path.join(vault_root, norm))
     if not (full_path == vault_root or full_path.startswith(vault_root + os.sep)):
         return None
     return full_path

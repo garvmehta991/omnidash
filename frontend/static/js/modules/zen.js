@@ -20,8 +20,12 @@
       const target = activeTab ? activeTab.dataset.target : 'timer-view';
       if (target === 'typing-view') {
         document.body.classList.add('zen-typing-active');
-        const hiddenInput = document.getElementById('typeHiddenInput');
-        if (hiddenInput) hiddenInput.focus();
+        if (typeof window.focusTypeInput === 'function') {
+          window.focusTypeInput();
+        } else {
+          const hiddenInput = document.getElementById('typeHiddenInput');
+          if (hiddenInput) hiddenInput.focus();
+        }
       } else if (target === 'zetamac-view') {
         document.body.classList.add('zen-math');
         if (typeof window.startZetamacGame === 'function' && (!window.isZetamacActive || !window.isZetamacActive())) {
@@ -41,6 +45,12 @@
       document.body.classList.remove('zen-mode-active', 'zen-typing-active', 'zen-math', 'zen-puzzles', 'zen-timer');
       if (zenFloatingExit) zenFloatingExit.style.display = 'none';
       if (zenBtn) zenBtn.classList.remove('active');
+      if (typeof window.markTypingInactive === 'function') {
+        window.markTypingInactive();
+      }
+      if (typeof window.setTypingFocusState === 'function') {
+        window.setTypingFocusState(window.isTypingFocused || false);
+      }
     }
 
     if (zenBtn) zenBtn.addEventListener('click', toggleZenMode);

@@ -3,7 +3,7 @@ Courses API Endpoints.
 """
 
 from flask import Blueprint, jsonify, request
-from backend.services import load_courses, save_courses
+from backend.services import load_courses, save_courses, delete_course
 from api.v1.schemas import require_json_dict
 
 courses_bp = Blueprint("courses", __name__)
@@ -37,3 +37,11 @@ def api_courses():
         save_courses(courses)
         return jsonify({"status": "success", "courses": courses})
     return jsonify(load_courses())
+
+
+@courses_bp.route("/courses/<course_code>", methods=["DELETE"])
+def api_delete_course(course_code):
+    ok = delete_course(course_code)
+    if not ok:
+        return jsonify({"status": "error", "message": f"Course '{course_code}' not found"}), 404
+    return jsonify({"status": "success", "message": f"Course '{course_code}' removed", "courses": load_courses()})

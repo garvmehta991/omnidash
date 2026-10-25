@@ -105,8 +105,9 @@ html, body {
     font-size: var(--text-xs);
   }
 
-  .od-nav__palette-btn .od-kbd {
-    display: none; /* Hide Ctrl+K shortcut pill on touch screen, keep icon */
+  .od-nav__palette-btn .od-kbd,
+  .od-nav__palette-btn .od-nav__palette-text {
+    display: none; /* Hide Ctrl+K shortcut pill and text on touch screen, keep icon */
   }
 
   .od-nav__stats #navVitalUptime,
@@ -415,7 +416,34 @@ html, body {
     display: flex;
     flex-direction: column;
     align-items: stretch;
-    gap: var(--space-4);
+    gap: var(--space-2);
+  }
+
+  .war-room-countdown-col {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    gap: var(--space-2);
+    padding: 10px 12px;
+  }
+
+  .countdown-panel-header {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .countdown-quote-block {
+    max-width: 100%;
+    text-align: center;
+    justify-content: center;
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+    width: 100%;
+    white-space: normal;
+  }
+
+  .countdown-quote-block .quote-text {
+    max-width: 100%;
+    white-space: normal;
   }
 
   .war-room-info {
@@ -424,7 +452,7 @@ html, body {
 
   .intern-war-room-panel {
     max-width: 100%;
-    margin: var(--space-3) 0 var(--space-4) 0;
+    margin: var(--space-2) 0 var(--space-3) 0;
   }
 
   .dashboard-container {
@@ -807,26 +835,25 @@ html, body {
     height: 4px;
   }
 
-  /* Intern War Room: Countdown Monument */
+  /* Intern War Room: Heroic Bento Countdown Instrument */
   .intern-war-room-panel {
-    margin: 28px auto var(--page-section-gap) auto;
+    margin: 0 auto var(--space-3) auto;
   }
 
   .war-room-inner.war-room-2col {
-    padding: 28px 32px;
-    gap: 40px;
+    padding: 0;
   }
 
   .countdown-digits-large,
   .countdown-digits-wrap {
     gap: 14px;
-    padding: 20px 24px;
+    padding: 8px 16px;
   }
 
   .digit-box-large,
   .digit-box {
-    min-width: 116px;
-    padding: 20px 26px;
+    min-width: 110px;
+    padding: 8px 14px;
   }
 
   .digit-num-large,
@@ -842,8 +869,8 @@ html, body {
 
   .digit-label-large,
   .digit-label {
-    font-size: 0.7rem;
-    margin-top: 10px;
+    font-size: 0.72rem;
+    margin-top: 6px;
   }
 
   /* Intern War Room: Daily Quant Execution Ritual */
@@ -885,12 +912,12 @@ html, body {
 
   /* Dashboard Bento Grid */
   .dashboard-container {
-    padding: 0 32px 64px 32px;
-    gap: 20px;
+    padding: 0 var(--space-4) var(--space-5) var(--space-4);
+    gap: var(--space-4);
   }
 
   .panel-header {
-    padding: 18px 28px;
+    padding: 16px 20px;
   }
 
   .panel-title {
@@ -908,7 +935,7 @@ html, body {
   }
 
   .time-slot-label {
-    padding: 10px 6px;
+    padding: 8px 6px;
   }
 
   .time-range {
@@ -916,8 +943,15 @@ html, body {
   }
 
   .tt-cell {
-    height: 64px;
-    padding: 8px 11px;
+    min-height: 58px;
+    height: auto;
+    padding: 8px 12px;
+  }
+
+  .tt-cell.cell-lunch {
+    min-height: 34px;
+    height: auto;
+    padding: 6px 12px;
   }
 
   .cell-top {
@@ -990,20 +1024,19 @@ html, body {
   }
 
   .war-room-inner.war-room-2col {
-    padding: 32px 36px;
-    gap: 48px;
+    padding: 0;
   }
 
   .countdown-digits-large,
   .countdown-digits-wrap {
-    gap: 16px;
-    padding: 24px 32px;
+    gap: 18px;
+    padding: 10px 20px;
   }
 
   .digit-box-large,
   .digit-box {
-    min-width: 128px;
-    padding: 22px 28px;
+    min-width: 124px;
+    padding: 10px 18px;
   }
 
   .digit-num-large,
@@ -1013,12 +1046,14 @@ html, body {
 
   .digit-colon-large,
   .digit-colon {
-    font-size: 2.5rem;
+    font-size: 2.4rem;
+    margin: 0 4px;
   }
 
   .digit-label-large,
   .digit-label {
-    font-size: 0.74rem;
+    font-size: 0.75rem;
+    margin-top: 6px;
   }
 
   .commitment-item,
@@ -1032,8 +1067,15 @@ html, body {
   }
 
   .tt-cell {
-    height: 68px;
+    min-height: 60px;
+    height: auto;
     padding: 9px 12px;
+  }
+
+  .tt-cell.cell-lunch {
+    min-height: 36px;
+    height: auto;
+    padding: 6px 12px;
   }
 
   .cell-course {
@@ -1059,13 +1101,13 @@ html, body {
 
   .deadlines-list-container,
   .deadlines-list {
-    max-height: 225px;
+    max-height: 260px;
   }
 
   .contests-scroll-container,
   .contests-list-scroll {
     flex: 1 1 0;
-    min-height: 190px;
-    max-height: 340px;
+    min-height: 220px;
+    max-height: 360px;
   }
 }

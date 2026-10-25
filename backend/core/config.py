@@ -78,6 +78,7 @@ class Settings:
 
     # Seed read-only fixtures (version-controlled)
     PUZZLES_FILE = _resolve_data_path("quant_puzzles.json", prefer_seed=True)
+    CURATED_QUOTES_FILE = _resolve_data_path("curated_quotes.json", prefer_seed=True)
     TYPING_DIR = TYPING_DIR
     TYPING_SNIPPETS_FILE = _resolve_data_path(os.path.join("typing", "snippets.json"), prefer_seed=True)
     TYPING_STATS_FILE = _resolve_data_path(os.path.join("typing", "stats.json"), prefer_seed=False)
@@ -91,7 +92,7 @@ class Settings:
     ADMIN_PASSWORD = _admin_pw
     ADMIN_PASSWORD_HASH = generate_password_hash(_admin_pw)
     EVENT_RETENTION_DAYS = int(os.environ.get("OMNIDASH_EVENT_RETENTION_DAYS", "120"))
-    ASSET_VERSION = os.environ.get("OMNIDASH_ASSET_VERSION", "2.7")
+    ASSET_VERSION = os.environ.get("OMNIDASH_ASSET_VERSION", "3.7")
     IST = IST
     ALLOWED_NETWORKS = ALLOWED_NETWORKS
 

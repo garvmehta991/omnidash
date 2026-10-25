@@ -27,12 +27,60 @@
       totalEl.textContent = `${summary.total_hours || 0}h`;
     }
 
+    // Update telemetry sidebar widgets if present
+    const activeDaysEl = document.getElementById('focusActiveDays');
+    const dailyAvgEl = document.getElementById('focusDailyAvg');
+    const totalSessionsEl = document.getElementById('focusTotalSessions');
+    const bestStreakEl = document.getElementById('focusBestStreak');
+    const goalTextEl = document.getElementById('focusWeeklyGoalText');
+    const goalFillEl = document.getElementById('focusWeeklyGoalFill');
+
+    let activeDays = 0;
+    let totalMinutesFromDays = 0;
+    let curStreak = 0;
+    let maxStreak = 0;
+
+    if (Array.isArray(summary.days)) {
+      summary.days.forEach((d) => {
+        const mins = d ? (d.minutes || 0) : 0;
+        if (mins > 0) {
+          activeDays++;
+          totalMinutesFromDays += mins;
+          curStreak++;
+          if (curStreak > maxStreak) maxStreak = curStreak;
+        } else {
+          curStreak = 0;
+        }
+      });
+    }
+
+    if (activeDaysEl) activeDaysEl.textContent = `${activeDays}`;
+    if (dailyAvgEl) {
+      const avg = activeDays > 0 ? Math.round(totalMinutesFromDays / activeDays) : 0;
+      dailyAvgEl.textContent = avg >= 60 ? `${Math.floor(avg / 60)}h ${avg % 60}m` : `${avg}m`;
+    }
+    if (totalSessionsEl) {
+      totalSessionsEl.textContent = `${summary.total_sessions || 0}`;
+    }
+    if (bestStreakEl) {
+      bestStreakEl.textContent = `${Math.max(maxStreak, summary.streak_days || 0)}d`;
+    }
+    if (goalTextEl && goalFillEl) {
+      const targetHours = 20;
+      const targetMins = targetHours * 60;
+      const currentMins = summary.this_week_minutes || 0;
+      const currentHours = (currentMins / 60).toFixed(1);
+      const pct = Math.min(100, Math.round((currentMins / targetMins) * 100));
+      goalTextEl.textContent = `${currentHours}h / ${targetHours}h (${pct}%)`;
+      goalFillEl.style.width = `${pct}%`;
+    }
+
     // Days data
     const days = summary.days;
     if (days.length === 0) return;
 
     // Dimensions
-    const cellSize = 11;
+    const cellSize = 12;
     const cellGap = 3;
     const leftPad = 28;
     const topPad = 18;
@@ -68,8 +116,8 @@
 
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${svgWidth} ${svgHeight}`);
-    svg.setAttribute('width', `${svgWidth}`);
-    svg.setAttribute('height', `${svgHeight}`);
+    svg.setAttribute('width', '100%');
+    svg.setAttribute('height', 'auto');
     svg.setAttribute('class', 'heatmap-svg');
 
     // Day labels on left (Mon, Wed, Fri)

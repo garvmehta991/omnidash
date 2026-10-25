@@ -3,7 +3,7 @@
    ========================================================================== */
 
 .reference-page-body {
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   min-height: 100vh;
 }

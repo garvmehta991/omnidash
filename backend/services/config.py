@@ -72,6 +72,7 @@ def save_config(new_cfg: Dict[str, Any]) -> bool:
 from .db import (
     db_load_courses,
     db_save_courses,
+    db_delete_course,
     db_load_deadlines,
     db_save_deadlines,
     db_toggle_deadline,
@@ -109,6 +110,16 @@ def save_courses(courses: Dict[str, Any]) -> bool:
             return True
         except Exception as e:
             logger.error("Failed to save courses to SQLite: %s", e)
+            return False
+
+
+def delete_course(course_code: str) -> bool:
+    """Deletes a course from SQLite database."""
+    with _config_lock:
+        try:
+            return db_delete_course(course_code)
+        except Exception as e:
+            logger.error("Failed to delete course %s from SQLite: %s", course_code, e)
             return False
 
 

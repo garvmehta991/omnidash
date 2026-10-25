@@ -32,6 +32,24 @@ _last_typing_mtime: float = 0.0
 _typing_lock = threading.Lock()
 
 
+def sanitize_typing_snippet_text(text: str) -> str:
+    """
+    Normalizes un-typable unicode characters to standard ASCII for typing practice.
+    Replaces em-dashes and en-dashes with ' - ', smart quotes with standard quotes,
+    and common accented letters with unaccented equivalents.
+    """
+    if not text:
+        return ""
+    text = re.sub(r"\s*[\u2014\u2013]\s*", " - ", text)
+    text = text.replace("\u2018", "'").replace("\u2019", "'")
+    text = text.replace("\u201c", '"').replace("\u201d", '"')
+    text = text.replace("á", "a").replace("é", "e").replace("í", "i").replace("ó", "o").replace("ú", "u")
+    text = text.replace("Á", "A").replace("É", "E").replace("Í", "I").replace("Ó", "O").replace("Ú", "U")
+    text = text.replace("å", "a").replace("ä", "a").replace("ø", "o")
+    text = text.replace('?"?', '?"')
+    return text
+
+
 def load_typing_snippets(category: Optional[str] = None) -> List[Dict[str, Any]]:
     """
     Loads all typing snippets from JSON files in data/typing/.
@@ -79,8 +97,8 @@ def load_typing_snippets(category: Optional[str] = None) -> List[Dict[str, Any]]
                                 "id": sid,
                                 "category": cat,
                                 "categoryLabel": item.get("categoryLabel") or CATEGORY_LABELS.get(cat, cat.title()),
-                                "title": item["title"],
-                                "code": item["code"],
+                                "title": sanitize_typing_snippet_text(item["title"]),
+                                "code": sanitize_typing_snippet_text(item["code"]),
                             })
                 except Exception:
                     continue
@@ -132,8 +150,8 @@ def add_typing_snippet(
     if not verify_typing_admin_password(password):
         return False, 401, {"status": "error", "message": "Invalid admin password"}
 
-    title_clean = str(title or "").strip()
-    code_clean = str(code or "").replace("\r\n", "\n").strip("\n")
+    title_clean = sanitize_typing_snippet_text(str(title or "").strip())
+    code_clean = sanitize_typing_snippet_text(str(code or "").replace("\r\n", "\n").strip("\n"))
     cat_clean = str(category or "algebra").strip().lower()
 
     if not title_clean or not code_clean:
@@ -183,6 +201,8 @@ DEFAULT_TYPING_STATS: Dict[str, Any] = {
     "snippetPbs": {},
     "completedIds": [],
     "lastSnippetId": "",
+    "history": [],
+    "historyCleared": False,
 }
 
 

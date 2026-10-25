@@ -7,20 +7,20 @@
 <link rel="icon" type="image/svg+xml" href="/static/logo.svg">
 <link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json">
-<link rel="stylesheet" href="/static/fonts/fonts.css?v={{ asset_version|default('2.7') }}">
-<link rel="stylesheet" href="/static/css/style.css?v={{ asset_version|default('2.7') }}">
-<script src="/static/js/utils/api.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/storage.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/dom.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/time.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/bus.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/keys.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/audio.js?v={{ asset_version|default('2.7') }}"></script>
-<script src="/static/js/utils/ticker.js?v={{ asset_version|default('2.7') }}"></script>
+<link rel="stylesheet" href="/static/fonts/fonts.css?v={{ asset_version|default('3.0') }}">
+<link rel="stylesheet" href="/static/css/style.css?v={{ asset_version|default('3.0') }}">
+<script src="/static/js/utils/api.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/storage.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/dom.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/time.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/bus.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/keys.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/audio.js?v={{ asset_version|default('3.0') }}"></script>
+<script src="/static/js/utils/ticker.js?v={{ asset_version|default('3.0') }}"></script>
 <script>
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('/sw.js?v={{ asset_version|default("2.7") }}', { scope: '/' }).catch(err => {
+      navigator.serviceWorker.register('/sw.js?v={{ asset_version|default("3.0") }}', { scope: '/' }).catch(err => {
         console.warn('[SW] Registration failed:', err);
       });
     });

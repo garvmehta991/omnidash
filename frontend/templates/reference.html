@@ -29,6 +29,7 @@
       <a href="#pwa-install" class="ref-jump-btn">[ pwa-offline ]</a>
       <a href="#calendar-sync" class="ref-jump-btn">[ calendar-feed ]</a>
       <a href="#quick-capture-docs" class="ref-jump-btn">[ quick-capture ]</a>
+      <a href="#email-sync-docs" class="ref-jump-btn">[ email-sync ]</a>
       <a href="#vault-specs" class="ref-jump-btn">[ vault-specs ]</a>
       <a href="#level-matrix" class="ref-jump-btn">[ level-matrix ]</a>
       <a href="#focus-protocols" class="ref-jump-btn">[ focus-protocols ]</a>
@@ -158,11 +159,42 @@
         </div>
         <div class="guide-item">
           <span class="guide-item-k">Capture Syntax</span>
-          <span class="guide-item-v"><code>dl: Operating Systems Lab due Friday 11:59pm</code> → creates academic deadline.<br><code>note: Buy graph paper for lab</code> → appends to Vault <code>Quick Notes.md</code>.</span>
+          <span class="guide-item-v"><code>dl: Operating Systems Lab due Friday 11:59pm</code> → creates academic deadline.<br><code>note: Buy graph paper for lab</code> → saves to Quick Notes database.</span>
         </div>
         <div class="guide-item" style="grid-column: 1 / -1;">
           <span class="guide-item-k">Sunday Weekly Digest</span>
           <span class="guide-item-v">Automated Sunday evening ntfy dispatch delivering weekly XP, active solve streaks, focus hours logged, problem count, and upcoming deadlines. Trigger preview anytime via <code>POST /api/digest/send?force=true</code>.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         3.5. Email & Forwarded Inbox Connector
+         ====================================================================== -->
+    <section class="ref-section" id="email-sync-docs">
+      <div class="ref-section-header">
+        <h2 class="ref-section-title">Email &amp; Forwarded Inbox Connector</h2>
+        <span class="ref-section-tag">Gmail IMAP • Auto-Event Detection</span>
+      </div>
+      <div class="ref-section-desc">
+        Connects to <code>garvmehta441@gmail.com</code> with direct Google IMAP SSL (or OAuth 2.0). Automatically extracts deadlines and events from forwarded university and departmental notices.
+      </div>
+      <div class="guide-grid">
+        <div class="guide-item">
+          <span class="guide-item-k">Forwarding Protocol</span>
+          <span class="guide-item-v">Forward college notices to <code>garvmehta441@gmail.com</code>. OmniDash parses <code>---------- Forwarded message ---------</code> to identify the original professor or academic department and strip <code>Fwd:</code> clutter.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Heuristic NLP Event Parsing</span>
+          <span class="guide-item-v">Matches course codes (e.g. <code>CST-107</code>, <code>TOC</code>, <code>OS</code>) and scans for submission dates, exam slots, quizzes, and internship deadlines.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">Google App Password (Recommended)</span>
+          <span class="guide-item-v">Requires 2-Step Verification enabled. Generate a 16-character password at <a href="https://myaccount.google.com/apppasswords" target="_blank" rel="noopener" style="color: var(--accent); text-decoration: underline;">myaccount.google.com/apppasswords</a>. Zero Google Cloud project required.</span>
+        </div>
+        <div class="guide-item">
+          <span class="guide-item-k">1-Tap Schedule Addition</span>
+          <span class="guide-item-v">Candidates appear in the dashboard Inbox panel. Tap <strong>Save to Schedule</strong> to convert to an active academic deadline or <strong>✕</strong> to dismiss.</span>
         </div>
       </div>
     </section>
@@ -433,7 +465,7 @@
 
   </main>
 
-  <script src="/static/js/timer-global.js?v={{ asset_version|default('2.7') }}"></script>
+  <script src="/static/js/timer-global.js?v={{ asset_version|default('3.0') }}"></script>
   <script>
     (function() {
       let deferredPrompt = null;

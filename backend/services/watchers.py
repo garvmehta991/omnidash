@@ -53,6 +53,32 @@ def start_watchers():
         digest_thread = threading.Thread(target=_digest_worker, daemon=True)
         digest_thread.start()
 
+        def _inbox_worker():
+            while not _stop_event.is_set():
+                try:
+                    from backend.services.inbox import is_inbox_connected, sync_email_inbox
+                    if is_inbox_connected():
+                        ok, res = sync_email_inbox(days_back=3)
+                        new_count = res.get("new", 0) if ok and isinstance(res, dict) else 0
+                        if new_count > 0:
+                            logger.info("Background inbox sync detected %d new candidate(s).", new_count)
+                            from backend.services.notify import send_notification
+                            send_notification(
+                                title=f"Inbox: {new_count} new event candidate(s)",
+                                message="Academic/career deadlines detected from forwarded emails.",
+                                category="general",
+                                priority=3,
+                                tags=["email", "incoming_envelope"],
+                            )
+                except Exception as e:
+                    logger.debug("Scheduled inbox sync error: %s", e)
+                # Check every 15 minutes
+                if _stop_event.wait(900):
+                    break
+
+        inbox_thread = threading.Thread(target=_inbox_worker, daemon=True)
+        inbox_thread.start()
+
         _watchers_started = True
         logger.info("Background watchers successfully started.")
 

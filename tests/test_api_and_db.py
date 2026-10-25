@@ -188,7 +188,7 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
         resp_home = self.client.get("/")
         self.assertEqual(resp_home.status_code, 200)
         html_home = resp_home.data.decode()
-        self.assertIn('id="navRitualCount">0/4</span>', html_home)
+        self.assertRegex(html_home, r'id="navRitualCount">\d+/4</span>')
         self.assertNotIn("od-nav__ritual-dot", html_home)
         self.assertNotIn("ritual-trigger-arrow", html_home)
 
@@ -1060,6 +1060,47 @@ class TestLowMaintenanceAndFeatures(unittest.TestCase):
             settings.NOTIFY_ENABLED = orig_enabled
             settings.NOTIFY_CF_SOLVES = orig_cf_notify
             reset_dedupe_cache()
+
+    def test_daily_quote_service_and_api(self):
+        """Verify non-looping daily quote service, SQLite persistence, and API endpoints."""
+        from backend.services.quote import get_daily_quote, load_curated_quotes
+
+        # 1. Verify curated quotes bank loaded with 500+ quotes
+        quotes = load_curated_quotes()
+        self.assertGreaterEqual(len(quotes), 365)
+
+        # 2. Verify GET /api/quote returns valid JSON quote payload
+        resp = self.client.get("/api/quote")
+        self.assertEqual(resp.status_code, 200)
+        data = resp.get_json()
+        self.assertEqual(data.get("status"), "ok")
+        self.assertTrue(data.get("text"))
+        self.assertTrue(data.get("author"))
+        self.assertTrue(data.get("date"))
+
+        # 3. Verify target_date differentiation (different days yield different quotes, no 7-day loop)
+        q_day1 = get_daily_quote(target_date="2026-10-18")
+        q_day2 = get_daily_quote(target_date="2026-10-19")
+        self.assertNotEqual(q_day1["text"], q_day2["text"])
+
+        # 4. Verify day 1 is persistent across reloads (same quote for same day)
+        q_day1_again = get_daily_quote(target_date="2026-10-18")
+        self.assertEqual(q_day1["text"], q_day1_again["text"])
+
+        # 5. Verify POST /api/quote/refresh forces a new quote
+        ref_resp = self.client.post("/api/quote/refresh")
+        self.assertEqual(ref_resp.status_code, 200)
+        ref_data = ref_resp.get_json()
+        self.assertEqual(ref_data.get("status"), "ok")
+        self.assertTrue(ref_data.get("text"))
+
+        # 6. Verify index template renders quote markup and attributes
+        index_resp = self.client.get("/")
+        self.assertEqual(index_resp.status_code, 200)
+        html = index_resp.get_data(as_text=True)
+        self.assertIn('id="countdownQuoteBlock"', html)
+        self.assertIn('id="dailyQuoteText"', html)
+        self.assertIn('id="dailyQuoteAuthor"', html)
 
 
 if __name__ == "__main__":

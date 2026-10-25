@@ -33,10 +33,10 @@
   --red-alarm:  var(--danger);
   --amber-alarm: var(--warn);
 
-  /* ---- Section Hues (wayfinding ONLY — muted to sit in the clean palette) ---- */
-  --sec-dashboard: #b98cf0;  /* dashboard purple/lavender */
+  /* ---- Section Hues (wayfinding & page themes) ---- */
+  --sec-dashboard: #00ff88;  /* dashboard vivid terminal green */
   --sec-profile:   #6ea8fe;  /* profile calm blue */
-  --sec-arena:     #e0a45e;  /* arena warm amber/copper */
+  --sec-arena:     #9d4edd;  /* arena violent shadow monarch purple */
   --sec-vault:     #eab308;  /* vault golden yellow */
 
   /* Backward-compatible section aliases */
@@ -55,7 +55,7 @@
   /* ---- Typography (Inter for UI, JetBrains Mono for data) ---- */
   --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
-  --font-digital: 'JetBrains Mono', ui-monospace, monospace;
+  --font-digital: 'Share Tech Mono', 'JetBrains Mono', monospace;
 
   /* Type scale */
   --text-2xs:     12px;

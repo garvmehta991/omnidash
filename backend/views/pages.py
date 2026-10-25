@@ -27,7 +27,10 @@ def format_due(value: str) -> str:
     if not value:
         return ""
     try:
-        d = datetime.fromisoformat(value)
+        clean_val = value.replace("Z", "+00:00")
+        d = datetime.fromisoformat(clean_val)
+        if d.tzinfo is not None:
+            d = d.astimezone(IST)
         return d.strftime("%d %b • %I:%M %p")
     except Exception:
         return value
@@ -52,6 +55,15 @@ def index():
         "title": cfg.get("intern_target_title", "Day-1 IIT Roorkee Intern Season (August 1, 2027)"),
         "compensation": cfg.get("intern_target_compensation", "₹30L PIO • ₹80-90L PPO"),
     }
+
+    # Cross-reference active deadlines with contests to flag already scheduled contests
+    active_deadline_titles = {
+        d.get("title", "").strip().lower()
+        for d in deadlines
+        if not d.get("completed")
+    }
+    for c in contest_info.get("contests", []):
+        c["is_scheduled"] = c.get("name", "").strip().lower() in active_deadline_titles
 
     return render_template(
         "index.html",

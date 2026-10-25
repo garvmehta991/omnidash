@@ -11,7 +11,8 @@
       totalKeysTyped: 0,
       snippetPbs: {}, // { [snippetId]: wpm }
       completedIds: [],
-      lastSnippetId: ''
+      lastSnippetId: '',
+      history: [] // [{ date, timestamp, id, title, category, wpm, acc, timeSecs }]
     };
 
     function mergeTypingStats(remote) {
@@ -25,6 +26,47 @@
         ...(Array.isArray(typeStats.completedIds) ? typeStats.completedIds : [])
       ]));
       const remoteHasMoreRuns = (remote.runs || 0) > (typeStats.runs || 0);
+
+      // Merge run history
+      let mergedHistory = Array.isArray(typeStats.history) ? [...typeStats.history] : [];
+      if (Array.isArray(remote.history) && remote.history.length > 0) {
+        const seenKeys = new Set(mergedHistory.map(h => h.timestamp || `${h.date}_${h.id}`));
+        for (const rh of remote.history) {
+          const key = rh.timestamp || `${rh.date}_${rh.id}`;
+          if (!seenKeys.has(key)) {
+            seenKeys.add(key);
+            mergedHistory.push(rh);
+          }
+        }
+        mergedHistory.sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        if (mergedHistory.length > 50) mergedHistory = mergedHistory.slice(-50);
+      }
+
+      if (typeStats.historyCleared && !remote.historyCleared && (typeStats.runs || 0) === 0) {
+        // Local user explicitly cleared history; persist clean slate to server instead of reviving old remote runs
+        saveTypingStorage();
+        return;
+      }
+      if (remote.historyCleared && (remote.runs || 0) === 0) {
+        typeStats = {
+          bestWpm: 0,
+          totalWpmSum: 0,
+          runs: 0,
+          totalCorrectKeys: 0,
+          totalKeysTyped: 0,
+          snippetPbs: {},
+          completedIds: [],
+          lastSnippetId: '',
+          history: [],
+          historyCleared: true
+        };
+        try {
+          if (window.storage) window.storage.set(TYPE_STORAGE_V2, typeStats);
+          else localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
+        } catch (e) {}
+        return;
+      }
+
       typeStats = {
         bestWpm: Math.max(typeStats.bestWpm || 0, remote.bestWpm || 0),
         totalWpmSum: remoteHasMoreRuns ? (remote.totalWpmSum || 0) : Math.max(typeStats.totalWpmSum || 0, remote.totalWpmSum || 0),
@@ -33,12 +75,42 @@
         totalKeysTyped: remoteHasMoreRuns ? (remote.totalKeysTyped || 0) : Math.max(typeStats.totalKeysTyped || 0, remote.totalKeysTyped || 0),
         snippetPbs: mergedPbs,
         completedIds: mergedCompleted,
-        lastSnippetId: typeStats.lastSnippetId || remote.lastSnippetId || ''
+        lastSnippetId: typeStats.lastSnippetId || remote.lastSnippetId || '',
+        history: mergedHistory,
+        historyCleared: !!(typeStats.historyCleared && remote.runs === 0)
       };
+      if (!typeStats.historyCleared) {
+        backfillTypingHistoryIfEmpty();
+      }
       try {
         if (window.storage) window.storage.set(TYPE_STORAGE_V2, typeStats);
         else localStorage.setItem(TYPE_STORAGE_V2, JSON.stringify(typeStats));
       } catch (e) {}
+    }
+
+    function backfillTypingHistoryIfEmpty() {
+      if (typeStats.historyCleared) return;
+      if (Array.isArray(typeStats.history) && typeStats.history.length > 0) return;
+      const pbs = typeStats.snippetPbs || {};
+      const entries = Object.entries(pbs);
+      if (entries.length === 0) return;
+
+      typeStats.history = [];
+      entries.forEach(([id, wpm], idx) => {
+        const snip = cpAlgorithmsLibrary.find(s => s.id === id);
+        const title = snip ? snip.title : id.replace(/_/g, ' ');
+        const category = snip ? (snip.categoryLabel || snip.category) : 'Drill';
+        typeStats.history.push({
+          date: `Drill #${idx + 1}`,
+          timestamp: Date.now() - (entries.length - idx) * 3600000,
+          id,
+          title,
+          category,
+          wpm: Number(wpm) || 0,
+          acc: 98,
+          timeSecs: 14.2
+        });
+      });
     }
 
     function loadTypingStorage() {
@@ -53,9 +125,15 @@
             totalKeysTyped: 0,
             snippetPbs: {},
             completedIds: [],
-            lastSnippetId: ''
+            lastSnippetId: '',
+            history: [],
+            historyCleared: false
           }, parsed);
           if (!Array.isArray(typeStats.completedIds)) typeStats.completedIds = [];
+          if (!Array.isArray(typeStats.history)) typeStats.history = [];
+          if (!typeStats.historyCleared) {
+            backfillTypingHistoryIfEmpty();
+          }
         }
       } catch (e) {}
       renderTypingProfileStats();
@@ -87,7 +165,85 @@
       }
     }
 
+    function renderTypingSparkline() {
+      const chartArea = document.getElementById('typeSparklineChart');
+      const trendEl = document.getElementById('typeSparklineTrend');
+      if (!chartArea) return;
 
+      const history = typeStats.history || [];
+      if (history.length === 0) {
+        chartArea.innerHTML = `<span class="sparkline-empty-text">Zero sessions recorded. Complete a snippet to map cadence &amp; velocity.</span>`;
+        if (trendEl) {
+          trendEl.textContent = 'Awaiting baseline';
+          trendEl.className = 'sparkline-trend text-dim';
+        }
+        return;
+      }
+
+      const recent = history.slice(-10);
+      const wpms = recent.map(r => r.wpm || 0);
+      const maxWpm = Math.max(...wpms, 60);
+      const minWpm = Math.min(...wpms, 0);
+      const range = Math.max(20, maxWpm - minWpm);
+
+      let barsHtml = '<div class="sparkline-bars-row">';
+      recent.forEach((item) => {
+        const w = item.wpm || 0;
+        const heightPct = w > 0 ? Math.max(14, Math.round(((w - minWpm) / range) * 86 + 14)) : 8;
+        const isPeak = w === typeStats.bestWpm && w > 0;
+        const barClass = isPeak ? 'spark-bar is-best' : 'spark-bar';
+
+        barsHtml += `
+          <div class="spark-col" title="${escapeHtml(item.title || 'Snippet')}: ${w} WPM • ${item.acc || 100}% • ${item.timeSecs ? Number(item.timeSecs).toFixed(1) + 's' : ''}">
+            <span class="spark-val">${w}</span>
+            <div class="${barClass}" style="height: ${heightPct}%;"></div>
+          </div>
+        `;
+      });
+      barsHtml += '</div>';
+      chartArea.innerHTML = barsHtml;
+
+      if (trendEl) {
+        if (recent.length >= 2) {
+          const first = recent[0].wpm || 0;
+          const last = recent[recent.length - 1].wpm || 0;
+          const diff = last - first;
+          if (diff > 0) {
+            trendEl.textContent = `▲ +${diff} WPM`;
+            trendEl.className = 'sparkline-trend text-emerald';
+          } else if (diff < 0) {
+            trendEl.textContent = `▼ ${diff} WPM`;
+            trendEl.className = 'sparkline-trend text-amber';
+          } else {
+            trendEl.textContent = `Steady cadence`;
+            trendEl.className = 'sparkline-trend text-dim';
+          }
+        } else if (recent.length === 1) {
+          trendEl.textContent = `${recent[0].wpm} WPM baseline`;
+          trendEl.className = 'sparkline-trend text-dim';
+        }
+      }
+    }
+
+    function renderTypingHistoryTable() {
+      const tbody = document.getElementById('typeHistoryTableBody');
+      if (!tbody) return;
+      const history = (typeStats.history || []).slice().reverse();
+      if (history.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-dim">No typing history recorded yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = history.map(item => `
+        <tr>
+          <td>${escapeHtml(item.date || '--')}</td>
+          <td><strong>${escapeHtml(item.title || 'Snippet')}</strong></td>
+          <td><span class="typing-snippet-category-pill" style="font-size: 11px;">${escapeHtml(item.category || '--')}</span></td>
+          <td class="text-cyan font-bold">${item.wpm || 0} WPM</td>
+          <td>${item.acc || 100}%</td>
+          <td>${item.timeSecs ? Number(item.timeSecs).toFixed(1) + 's' : '--'}</td>
+        </tr>
+      `).join('');
+    }
 
     function renderTypingProfileStats() {
       const topWpm = document.getElementById('typeTopWpmVal');
@@ -119,6 +275,8 @@
         if (overallAcc) overallAcc.textContent = '--%';
         setTileEmptyState(overallAcc, true, 'Not tested yet — keystroke accuracy calculates on input');
       }
+
+      renderTypingSparkline();
     }
 
     // Comprehensive CP-Algorithms C++ Practice Library
@@ -311,7 +469,11 @@
       }
     ];
 
-    let currentCategory = 'all';
+    const CODE_CATEGORIES = ['algebra', 'data_structures', 'graphs', 'dp', 'strings', 'geometry', 'combinatorics', 'numerical', 'algorithms'];
+    const PROSE_CATEGORIES = ['biases', 'complexity', 'concepts'];
+
+    let currentDomain = 'code';
+    let currentCategory = 'algorithms';
     let currentSnippet = cpAlgorithmsLibrary[0];
     let targetCode = '';
     let typedCode = '';
@@ -331,17 +493,39 @@
     const typeAccuracy = document.getElementById('typeAccuracy');
     const typeTime = document.getElementById('typeTime');
     const typeRefreshBtn = document.getElementById('typeRefreshBtn');
+    const typeRestartBtn = document.getElementById('typeRestartBtn');
     const typingDisplayBox = document.getElementById('typingDisplayBox');
     const typeAlgoSelect = document.getElementById('typeAlgoSelect');
 
+    function syncCategoryPillsVisibility() {
+      const pills = document.querySelectorAll('#typeCategoryTabs .type-preset-btn');
+      pills.forEach(pill => {
+        const pDomain = pill.getAttribute('data-domain');
+        if (!pDomain || pDomain === 'all' || currentDomain === 'all' || pDomain === currentDomain) {
+          pill.classList.remove('is-hidden');
+        } else {
+          pill.classList.add('is-hidden');
+        }
+      });
+    }
+
     function getFilteredSnippets() {
-      if (currentCategory === 'all') return cpAlgorithmsLibrary;
-      if (currentCategory === 'algorithms') {
-        return cpAlgorithmsLibrary.filter(s => 
-          ['algebra', 'data_structures', 'graphs', 'dp', 'strings', 'geometry', 'combinatorics', 'numerical', 'algorithms'].includes(s.category)
-        );
+      let list = cpAlgorithmsLibrary;
+      if (currentDomain === 'code') {
+        list = list.filter(s => CODE_CATEGORIES.includes(s.category));
+      } else if (currentDomain === 'prose') {
+        list = list.filter(s => PROSE_CATEGORIES.includes(s.category));
       }
-      return cpAlgorithmsLibrary.filter(s => s.category === currentCategory);
+
+      if (currentCategory === 'all') return list;
+      if (currentCategory === 'algorithms') {
+        return list.filter(s => CODE_CATEGORIES.includes(s.category));
+      }
+      if (currentCategory === 'concepts') {
+        return list.filter(s => PROSE_CATEGORIES.includes(s.category));
+      }
+      const match = list.filter(s => s.category === currentCategory);
+      return match.length > 0 ? match : list;
     }
 
     function selectFirstUncompletedSnippet() {
@@ -410,12 +594,48 @@
 
     let pendingIndentSpaces = 0;
 
+    function sanitizeTypingTarget(str) {
+      if (!str) return '';
+      return str
+        .replace(/\s*[\u2014\u2013]\s*/g, ' - ')
+        .replace(/[\u2018\u2019]/g, "'")
+        .replace(/[\u201c\u201d]/g, '"')
+        .replace(/\u00e1/g, 'a')
+        .replace(/\u00e9/g, 'e')
+        .replace(/\u00e5/g, 'a')
+        .replace(/\u00e4/g, 'a')
+        .replace(/\u00f8/g, 'o')
+        .replace(/\u00c1/g, 'A')
+        .replace(/\u00c9/g, 'E')
+        .replace(/\?\"\?/g, '?"');
+    }
+
+    function areCharsEquivalent(typed, target) {
+      if (typed === target) return true;
+      if (!typed || !target) return false;
+      // Map smart dashes and hyphens
+      if ((typed === '-' || typed === '—' || typed === '–') && (target === '-' || target === '—' || target === '–')) return true;
+      // Map smart quotes and apostrophes
+      if ((typed === "'" || typed === '’' || typed === '‘' || typed === '`') && (target === "'" || target === '’' || target === '‘' || target === '`')) return true;
+      if ((typed === '"' || typed === '“' || typed === '”') && (target === '"' || target === '“' || target === '”')) return true;
+      return false;
+    }
+
+    let symbolKeysTotal = 0;
+    let symbolKeysCorrect = 0;
+
+    function isCodeSymbol(char) {
+      return /[{}\[\]();:<>,.+=*/%&|^!~?#\-]/.test(char);
+    }
+
     function loadSnippet() {
-      targetCode = currentSnippet.code;
+      targetCode = sanitizeTypingTarget(currentSnippet.code);
       typedCode = '';
       typeStartTime = null;
       totalKeysTypedInSnippet = 0;
       correctKeysInSnippet = 0;
+      symbolKeysTotal = 0;
+      symbolKeysCorrect = 0;
       pendingIndentSpaces = 0;
       if (unsubscribeTypeTicker) {
         unsubscribeTypeTicker();
@@ -423,16 +643,29 @@
       }
       if (typeTimerInterval) clearInterval(typeTimerInterval);
 
+      const isProse = currentDomain === 'prose' || currentSnippet.category === 'biases' || currentSnippet.category === 'complexity';
+      if (typingCard) {
+        typingCard.classList.toggle('domain-prose', isProse);
+      }
+
       if (typeSnippetTitle) typeSnippetTitle.textContent = currentSnippet.title;
       if (typeSnippetCat) typeSnippetCat.textContent = currentSnippet.categoryLabel;
       if (typeHiddenInput) {
         typeHiddenInput.value = '';
         typeHiddenInput.disabled = false;
-        typeHiddenInput.focus();
+        if (typeof isTypingFocused !== 'undefined' && isTypingFocused) {
+          typeHiddenInput.focus();
+        }
       }
       if (typeWpm) typeWpm.textContent = '0';
       if (typeAccuracy) typeAccuracy.textContent = '100%';
       if (typeTime) typeTime.textContent = '0s';
+
+      totalPausedDuration = 0;
+      isTypingPaused = false;
+      pauseStartTime = 0;
+
+      if (typeof markTypingInactive === 'function') markTypingInactive();
 
       const resultsModal = document.getElementById('typingResultsModal');
       if (resultsModal) resultsModal.style.display = 'none';
@@ -442,20 +675,144 @@
       populateAlgoDropdown();
       buildTypingSpans();
       renderTyping();
+      if (typeof isTypingFocused !== 'undefined' && isTypingFocused && typeof focusTypeInput === 'function') {
+        focusTypeInput();
+      }
+    }
+
+    function classifyCodeTokens(text, isProse) {
+      const tokens = new Array(text.length).fill('');
+      if (isProse) {
+        return tokens;
+      }
+
+      const keywords = new Set([
+        'struct', 'class', 'public', 'private', 'protected', 'template', 'typename',
+        'typedef', 'using', 'namespace', 'for', 'while', 'do', 'if', 'else', 'switch',
+        'case', 'default', 'break', 'continue', 'return', 'const', 'static', 'auto',
+        'sizeof', 'nullptr', 'true', 'false', 'inline', 'constexpr', 'friend'
+      ]);
+
+      const types = new Set([
+        'int', 'long', 'short', 'char', 'float', 'double', 'bool', 'void',
+        'unsigned', 'signed', 'size_t', 'int64_t', 'uint64_t', 'vector', 'string',
+        'pair', 'map', 'unordered_map', 'set', 'unordered_set', 'queue', 'deque',
+        'priority_queue', 'stack', 'bitset', 'll', 'pii', 'vll', 'vi'
+      ]);
+
+      const symbolChars = new Set([
+        '{', '}', '[', ']', '(', ')', ';', ':', ',', '.', '<', '>',
+        '+', '-', '*', '/', '%', '&', '|', '^', '!', '=', '~', '?', '#'
+      ]);
+
+      let i = 0;
+      while (i < text.length) {
+        const c = text[i];
+
+        // Line comment //
+        if (c === '/' && text[i + 1] === '/') {
+          while (i < text.length && text[i] !== '\n') {
+            tokens[i] = 'tok-comment';
+            i++;
+          }
+          continue;
+        }
+
+        // Block comment /*
+        if (c === '/' && text[i + 1] === '*') {
+          tokens[i] = 'tok-comment';
+          tokens[i + 1] = 'tok-comment';
+          i += 2;
+          while (i < text.length && !(text[i - 1] === '*' && text[i] === '/')) {
+            tokens[i] = 'tok-comment';
+            i++;
+          }
+          if (i < text.length) {
+            tokens[i] = 'tok-comment';
+            i++;
+          }
+          continue;
+        }
+
+        // String or char literal
+        if (c === '"' || c === "'") {
+          const quote = c;
+          tokens[i] = 'tok-str';
+          i++;
+          while (i < text.length && text[i] !== quote && text[i] !== '\n') {
+            if (text[i] === '\\' && i + 1 < text.length) {
+              tokens[i] = 'tok-str';
+              tokens[i + 1] = 'tok-str';
+              i += 2;
+            } else {
+              tokens[i] = 'tok-str';
+              i++;
+            }
+          }
+          if (i < text.length && text[i] === quote) {
+            tokens[i] = 'tok-str';
+            i++;
+          }
+          continue;
+        }
+
+        // Numbers
+        if (/[0-9]/.test(c) && (i === 0 || /[^a-zA-Z0-9_]/.test(text[i - 1]))) {
+          while (i < text.length && /[0-9a-fA-FxX.]/.test(text[i])) {
+            tokens[i] = 'tok-num';
+            i++;
+          }
+          continue;
+        }
+
+        // Word (identifiers, keywords, types)
+        if (/[a-zA-Z_]/.test(c)) {
+          const start = i;
+          while (i < text.length && /[a-zA-Z0-9_]/.test(text[i])) {
+            i++;
+          }
+          const word = text.slice(start, i);
+          let tok = '';
+          if (keywords.has(word)) tok = 'tok-kw';
+          else if (types.has(word)) tok = 'tok-type';
+
+          if (tok) {
+            for (let j = start; j < i; j++) tokens[j] = tok;
+          }
+          continue;
+        }
+
+        // Symbols
+        if (symbolChars.has(c)) {
+          tokens[i] = 'tok-sym';
+          i++;
+          continue;
+        }
+
+        i++;
+      }
+
+      return tokens;
     }
 
     let charSpanNodes = [];
+    let cachedTokens = [];
 
     function buildTypingSpans() {
       if (!typeCodeRender) return;
       typeCodeRender.textContent = '';
       charSpanNodes = [];
+      const isProse = currentDomain === 'prose' || currentSnippet.category === 'biases' || currentSnippet.category === 'complexity';
+      cachedTokens = classifyCodeTokens(targetCode, isProse);
+
       const frag = document.createDocumentFragment();
       for (let i = 0; i < targetCode.length; i++) {
         const char = targetCode[i];
         const span = document.createElement('span');
-        span.className = i === 0 ? 'char-cursor' : 'char-pending';
+        const tok = cachedTokens[i] || '';
+        span.className = i === 0 ? 'char-cursor' : ('char-pending' + (tok ? ` ${tok}` : ''));
         span.textContent = char === '\n' ? '↵\n' : char;
+        if (tok) span.dataset.tok = tok;
         frag.appendChild(span);
         charSpanNodes.push(span);
       }
@@ -473,9 +830,12 @@
         const targetChar = targetCode[i];
         let cls = 'char-pending';
         if (i < typedLen) {
-          cls = typedCode[i] === targetChar ? 'char-correct' : 'char-error';
+          cls = areCharsEquivalent(typedCode[i], targetChar) ? 'char-correct' : 'char-error';
         } else if (i === typedLen) {
           cls = 'char-cursor';
+        } else {
+          const tok = span.dataset.tok;
+          cls = tok ? `char-pending ${tok}` : 'char-pending';
         }
         if (span.className !== cls) {
           span.className = cls;
@@ -484,9 +844,13 @@
 
       if (charSpanNodes[typedLen] && typeCodeRender) {
         const cursorSpan = charSpanNodes[typedLen];
-        const spanTop = cursorSpan.offsetTop;
+        const spanRelTop = cursorSpan.getBoundingClientRect().top - typeCodeRender.getBoundingClientRect().top + typeCodeRender.scrollTop;
+        const isZen = document.body.classList.contains('zen-mode-active') && document.body.classList.contains('zen-typing-active');
         const lineHeight = parseFloat(getComputedStyle(typeCodeRender).lineHeight) || 32;
-        const targetScroll = Math.max(0, spanTop - lineHeight);
+        const renderHeight = typeCodeRender.clientHeight || 300;
+        // In Zen mode, anchor the active typing line around 42% of the viewport container for eye-level reading
+        const anchorOffset = isZen ? (renderHeight * 0.42) : lineHeight;
+        const targetScroll = Math.max(0, spanRelTop - anchorOffset);
         if (Math.abs(typeCodeRender.scrollTop - targetScroll) > 4) {
           typeCodeRender.scrollTop = targetScroll;
         }
@@ -505,12 +869,49 @@
       playBeep(220, 0.04, 'sawtooth', 0.08); // Subtle error thud
     }
 
+    let typingIdleTimer = null;
+
+    function markTypingActive() {
+      const typingCardEl = document.getElementById('typingCard');
+      if (typingCardEl) typingCardEl.classList.add('is-typing-active');
+      if (typingDisplayBox && isTypingFocused) {
+        typingDisplayBox.classList.add('is-typing');
+      }
+      if (typingIdleTimer) clearTimeout(typingIdleTimer);
+      typingIdleTimer = setTimeout(() => {
+        markTypingInactive();
+      }, 1600);
+    }
+
+    function markTypingInactive() {
+      if (typingIdleTimer) {
+        clearTimeout(typingIdleTimer);
+        typingIdleTimer = null;
+      }
+      const typingCardEl = document.getElementById('typingCard');
+      if (typingCardEl) typingCardEl.classList.remove('is-typing-active');
+      if (typingDisplayBox) {
+        typingDisplayBox.classList.remove('is-typing');
+      }
+    }
+
+    window.markTypingInactive = markTypingInactive;
+    window.addEventListener('mousemove', markTypingInactive, { passive: true });
+
     if (typeHiddenInput) {
       typeHiddenInput.addEventListener('keydown', (e) => {
+        // Intercept Escape to toggle pause and release focus
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          blurTypeInput();
+          return;
+        }
         // Intercept Tab to restart
         if (e.key === 'Tab') {
           e.preventDefault();
           loadSnippet();
+          focusTypeInput();
           return;
         }
         // Auto-indent leading spaces on Enter when at a newline in targetCode
@@ -541,6 +942,7 @@
       });
 
       typeHiddenInput.addEventListener('input', (e) => {
+        markTypingActive();
         const prevLength = typedCode.length;
         const newText = typeHiddenInput.value;
 
@@ -550,7 +952,13 @@
           totalKeysTypedInSnippet += delta;
           let allMatch = true;
           for (let idx = prevLength; idx < newText.length; idx++) {
-            if (newText[idx] === targetCode[idx]) {
+            const targetChar = targetCode[idx];
+            const isMatch = areCharsEquivalent(newText[idx], targetChar);
+            if (isCodeSymbol(targetChar)) {
+              symbolKeysTotal++;
+              if (isMatch) symbolKeysCorrect++;
+            }
+            if (isMatch) {
               correctKeysInSnippet++;
             } else {
               allMatch = false;
@@ -571,10 +979,12 @@
           let lastNetWpm = -1;
 
           const tickTyping = () => {
-            const elapsedSecs = Math.max(0.1, (Date.now() - typeStartTime) / 1000);
+            const pausedAdd = (typeof isTypingPaused !== 'undefined' && isTypingPaused && pauseStartTime > 0) ? (Date.now() - pauseStartTime) : 0;
+            const elapsedSecs = Math.max(0.1, (Date.now() - typeStartTime - (totalPausedDuration || 0) - pausedAdd) / 1000);
             const curSecs = Math.floor(elapsedSecs);
             if (typeTime && curSecs !== lastTimeSecs) {
-              typeTime.textContent = `${curSecs}s`;
+              const pausedLabel = (typeof isTypingPaused !== 'undefined' && isTypingPaused) ? ' (PAUSED)' : '';
+              typeTime.textContent = `${curSecs}s${pausedLabel}`;
               lastTimeSecs = curSecs;
             }
 
@@ -583,7 +993,7 @@
               const mins = elapsedSecs / 60;
               let errors = 0;
               for (let i = 0; i < typedCode.length; i++) {
-                if (typedCode[i] !== targetCode[i]) errors++;
+                if (!areCharsEquivalent(typedCode[i], targetCode[i])) errors++;
               }
               const netWpm = Math.max(0, Math.round((words - errors) / mins));
               if (typeWpm && netWpm !== lastNetWpm) {
@@ -618,19 +1028,23 @@
           if (typeTimerInterval) clearInterval(typeTimerInterval);
           playAlertChime();
 
-          const totalTimeSecs = Math.max(0.2, (Date.now() - (typeStartTime || Date.now())) / 1000);
+          const totalTimeSecs = Math.max(0.2, (Date.now() - (typeStartTime || Date.now()) - (totalPausedDuration || 0)) / 1000);
           const words = targetCode.length / 5;
           const mins = totalTimeSecs / 60;
           let errors = 0;
           for (let i = 0; i < targetCode.length; i++) {
-            if (typedCode[i] !== targetCode[i]) errors++;
+            if (!areCharsEquivalent(typedCode[i], targetCode[i])) errors++;
           }
           const finalNetWpm = Math.max(0, Math.round((words - errors) / mins));
           const finalAcc = totalKeysTypedInSnippet > 0 
             ? Math.max(0, Math.min(100, Math.round((correctKeysInSnippet / totalKeysTypedInSnippet) * 100)))
             : 100;
+          const finalSymbolAcc = symbolKeysTotal > 0
+            ? Math.max(0, Math.min(100, Math.round((symbolKeysCorrect / symbolKeysTotal) * 100)))
+            : 100;
 
           // Update storage stats & mark snippet completed
+          typeStats.historyCleared = false;
           typeStats.runs++;
           typeStats.totalWpmSum += finalNetWpm;
           typeStats.totalCorrectKeys += correctKeysInSnippet;
@@ -651,42 +1065,92 @@
             typeStats.snippetPbs[currentSnippet.id] = finalNetWpm;
           }
 
+          // Record run in history
+          if (!Array.isArray(typeStats.history)) typeStats.history = [];
+          typeStats.history.push({
+            date: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            timestamp: Date.now(),
+            id: currentSnippet.id,
+            title: currentSnippet.title,
+            category: currentSnippet.categoryLabel || currentSnippet.category,
+            wpm: finalNetWpm,
+            acc: finalAcc,
+            timeSecs: totalTimeSecs
+          });
+          if (typeStats.history.length > 50) {
+            typeStats.history = typeStats.history.slice(-50);
+          }
+
           saveTypingStorage();
           renderTypingProfileStats();
 
           // Show Completion Results Card
-          showCompletionCard(finalNetWpm, finalAcc, totalTimeSecs, prevPb, isSnippetPb);
+          showCompletionCard(finalNetWpm, finalAcc, totalTimeSecs, prevPb, isSnippetPb, finalSymbolAcc);
         }
       });
     }
 
-    function showCompletionCard(wpm, acc, timeSecs, prevPb, isPb) {
+    function showCompletionCard(wpm, acc, timeSecs, prevPb, isPb, symbolAcc) {
       const modal = document.getElementById('typingResultsModal');
       const algoTitle = document.getElementById('resultsAlgoTitle');
       const rWpm = document.getElementById('resultsWpm');
       const rAcc = document.getElementById('resultsAccuracy');
       const rTime = document.getElementById('resultsTime');
       const rPb = document.getElementById('resultsPbComparison');
+      const extraLbl = document.getElementById('resultsExtraMetricLbl');
       const badge = document.getElementById('resultsBadge');
+      const takeawayBox = document.getElementById('resultsTakeawayBox');
+      const takeawayTitle = document.getElementById('resultsTakeawayTitle');
+      const takeawayText = document.getElementById('resultsTakeawayText');
 
       if (algoTitle) algoTitle.textContent = currentSnippet.title;
       if (rWpm) rWpm.textContent = wpm;
       if (rAcc) rAcc.textContent = `${acc}%`;
       if (rTime) rTime.textContent = `${timeSecs.toFixed(1)}s`;
 
+      const isProse = currentDomain === 'prose' || currentSnippet.category === 'biases' || currentSnippet.category === 'complexity';
+
       if (rPb) {
-        if (isPb) {
-          rPb.textContent = `New Record! (${wpm} WPM)`;
-          if (badge) badge.textContent = 'NEW PERSONAL RECORD!';
-        } else if (prevPb > 0) {
-          rPb.textContent = `Record: ${prevPb} WPM`;
-          if (badge) badge.textContent = 'SNIPPET COMPLETED';
+        if (isProse) {
+          const completedCognitive = (typeStats.completedIds || []).filter(id => {
+            const snip = cpAlgorithmsLibrary.find(s => s.id === id);
+            return snip && (snip.category === 'biases' || snip.category === 'complexity');
+          }).length;
+          const totalCognitive = cpAlgorithmsLibrary.filter(s => s.category === 'biases' || s.category === 'complexity').length || 159;
+          rPb.textContent = `${completedCognitive} / ${totalCognitive}`;
+          if (extraLbl) extraLbl.textContent = 'Concepts Mastered';
         } else {
-          rPb.textContent = `${wpm} WPM`;
-          if (badge) badge.textContent = 'SNIPPET COMPLETED';
+          if (typeof symbolAcc === 'number') {
+            rPb.textContent = `${symbolAcc}%`;
+            if (extraLbl) extraLbl.textContent = 'Syntax Symbol Acc';
+          } else if (isPb) {
+            rPb.textContent = `PB: ${wpm} WPM`;
+            if (extraLbl) extraLbl.textContent = 'Snippet Record';
+          } else {
+            rPb.textContent = prevPb > 0 ? `PB: ${prevPb} WPM` : `${wpm} WPM`;
+            if (extraLbl) extraLbl.textContent = 'Snippet Record';
+          }
         }
       }
 
+      if (badge) {
+        badge.textContent = isPb ? 'NEW PERSONAL RECORD!' : (isProse ? 'CONCEPT MASTERED' : 'SNIPPET COMPLETED');
+      }
+
+      if (takeawayBox) {
+        if (isProse && currentSnippet.code) {
+          if (takeawayTitle) takeawayTitle.textContent = currentSnippet.title;
+          if (takeawayText) {
+            const sentences = currentSnippet.code.split(/(?<=[.?!])\s+/);
+            takeawayText.textContent = sentences.slice(0, 2).join(' ');
+          }
+          takeawayBox.style.display = 'block';
+        } else {
+          takeawayBox.style.display = 'none';
+        }
+      }
+
+      if (typeof markTypingInactive === 'function') markTypingInactive();
       if (modal) modal.style.display = 'flex';
       if (typeHiddenInput) typeHiddenInput.disabled = true;
     }
@@ -720,13 +1184,295 @@
     if (resultsNextBtn) resultsNextBtn.addEventListener('click', nextSnippet);
     if (resultsRetryBtn) resultsRetryBtn.addEventListener('click', loadSnippet);
 
-    if (typingDisplayBox) {
-      typingDisplayBox.addEventListener('click', () => {
-        if (typeHiddenInput) typeHiddenInput.focus();
+    let isTypingFocused = false;
+    let isTypingPaused = false;
+    let pauseStartTime = 0;
+    let totalPausedDuration = 0;
+
+    function setTypingFocusState(focused) {
+      isTypingFocused = !!focused;
+      if (typingDisplayBox) {
+        typingDisplayBox.classList.toggle('is-focused', isTypingFocused);
+        typingDisplayBox.classList.toggle('is-unfocused', !isTypingFocused);
+        if (!isTypingFocused) {
+          typingDisplayBox.classList.remove('is-typing');
+        }
+      }
+      const banner = document.getElementById('typingFocusBanner');
+      const bannerText = document.getElementById('typingFocusBannerText');
+      if (banner) {
+        if (!isTypingFocused) {
+          banner.style.display = 'inline-flex';
+          if (bannerText) {
+            bannerText.textContent = isTypingPaused ? 'Paused — click or press any key to resume' : 'Click or press any key to focus';
+          }
+        } else {
+          banner.style.display = 'none';
+        }
+      }
+      const escBadge = document.getElementById('typingEscBadge');
+      const escLbl = document.getElementById('typingEscLbl');
+      const isZen = document.body.classList.contains('zen-mode-active') && document.body.classList.contains('zen-typing-active');
+      if (escBadge) {
+        escBadge.classList.toggle('active', isTypingFocused);
+        escBadge.classList.toggle('paused', !isTypingFocused && isTypingPaused);
+      }
+      if (escLbl) {
+        if (isTypingFocused) {
+          escLbl.textContent = 'unfocus';
+        } else if (isZen) {
+          escLbl.textContent = 'exit zen';
+        } else {
+          escLbl.textContent = isTypingPaused ? 'resume' : 'focus';
+        }
+      }
+      if (typeTime && isTypingPaused && typeStartTime > 0 && targetCode.length > typedCode.length) {
+        if (!typeTime.textContent.includes('PAUSED')) {
+          typeTime.textContent = `${typeTime.textContent.replace(' (PAUSED)', '')} (PAUSED)`;
+        }
+      } else if (typeTime && !isTypingPaused) {
+        typeTime.textContent = typeTime.textContent.replace(' (PAUSED)', '');
+      }
+    }
+
+    function focusTypeInput() {
+      if (!typeHiddenInput) return;
+      const typingView = document.getElementById('typing-view');
+      if (typingView && typingView.classList.contains('active')) {
+        if (isTypingPaused && pauseStartTime > 0) {
+          totalPausedDuration += (Date.now() - pauseStartTime);
+          isTypingPaused = false;
+          pauseStartTime = 0;
+        }
+        setTypingFocusState(true);
+        typeHiddenInput.focus();
+      }
+    }
+
+    function blurTypeInput() {
+      if (typeof markTypingInactive === 'function') markTypingInactive();
+      if (typeStartTime > 0 && !isTypingPaused && targetCode.length > typedCode.length) {
+        isTypingPaused = true;
+        pauseStartTime = Date.now();
+      }
+      setTypingFocusState(false);
+      if (typeHiddenInput && document.activeElement === typeHiddenInput) {
+        typeHiddenInput.blur();
+      }
+    }
+
+    window.focusTypeInput = focusTypeInput;
+    window.blurTypeInput = blurTypeInput;
+    window.setTypingFocusState = setTypingFocusState;
+
+    if (typeHiddenInput) {
+      typeHiddenInput.addEventListener('focus', () => {
+        if (isTypingPaused && pauseStartTime > 0) {
+          totalPausedDuration += (Date.now() - pauseStartTime);
+          isTypingPaused = false;
+          pauseStartTime = 0;
+        }
+        setTypingFocusState(true);
+      });
+
+      typeHiddenInput.addEventListener('blur', (e) => {
+        if (e.relatedTarget && e.relatedTarget.closest('#typingEscBadge, .type-action-btn, .custom-pill-select-wrap')) {
+          return;
+        }
+        if (typeStartTime > 0 && !isTypingPaused && targetCode.length > typedCode.length) {
+          isTypingPaused = true;
+          pauseStartTime = Date.now();
+        }
+        setTypingFocusState(false);
       });
     }
 
-    // Category Tabs
+    const typingCard = document.getElementById('typingCard');
+    if (typingCard) {
+      typingCard.addEventListener('click', (e) => {
+        if (e.target.closest('button, select, a, input, textarea, .typing-esc-hint, #typingEscBadge, .type-hud-action-btn, .type-action-btn, .custom-pill-select-wrap, .typing-results-dialog, .results-takeaway-box, .typing-focus-banner')) return;
+        focusTypeInput();
+      });
+    }
+
+    if (typingDisplayBox) {
+      typingDisplayBox.addEventListener('click', (e) => {
+        if (e.target.closest('.typing-focus-banner')) return;
+        focusTypeInput();
+      });
+    }
+
+    const focusBanner = document.getElementById('typingFocusBanner');
+    if (focusBanner) {
+      focusBanner.addEventListener('mousedown', (e) => e.preventDefault());
+      focusBanner.addEventListener('click', (e) => {
+        e.stopPropagation();
+        focusTypeInput();
+      });
+    }
+
+    const escBadge = document.getElementById('typingEscBadge');
+    if (escBadge) {
+      escBadge.addEventListener('mousedown', (e) => {
+        e.preventDefault(); // Prevents typeHiddenInput from blurring prematurely on mousedown!
+      });
+      escBadge.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isTypingFocused) {
+          blurTypeInput();
+        } else {
+          if (document.body.classList.contains('zen-mode-active') && typeof window.exitZenMode === 'function') {
+            window.exitZenMode();
+            return;
+          }
+          focusTypeInput();
+        }
+      });
+    }
+
+    const zenExitBtn = document.getElementById('typeZenExitBtn');
+    if (zenExitBtn) {
+      zenExitBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      zenExitBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (typeof window.exitZenMode === 'function') {
+          window.exitZenMode();
+        }
+      });
+    }
+
+    if (typeRestartBtn) {
+      typeRestartBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      typeRestartBtn.addEventListener('click', () => {
+        loadSnippet();
+        focusTypeInput();
+      });
+    }
+
+    if (typeRefreshBtn) {
+      typeRefreshBtn.addEventListener('mousedown', (e) => e.preventDefault());
+      typeRefreshBtn.addEventListener('click', () => {
+        nextSnippet();
+      });
+    }
+
+    // Monkeytype-style start-to-type & shortcut preservation:
+    document.addEventListener('keydown', (e) => {
+      const typingView = document.getElementById('typing-view');
+      if (!typingView || !typingView.classList.contains('active')) return;
+
+      // If user is focused inside a different text/number input, don't interfere
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName) && document.activeElement !== typeHiddenInput) return;
+
+      // Tab key restarts snippet
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        loadSnippet();
+        focusTypeInput();
+        return;
+      }
+
+      // Escape key handling: clean pause toggle without resetting snippet
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        if (document.activeElement === typeHiddenInput || isTypingFocused) {
+          blurTypeInput();
+        } else {
+          if (document.body.classList.contains('zen-mode-active') && typeof window.exitZenMode === 'function') {
+            window.exitZenMode();
+            return;
+          }
+          focusTypeInput();
+        }
+        return;
+      }
+
+      // Enter key: advance to next snippet when idle/unfocused or on results modal
+      if (e.key === 'Enter') {
+        const modal = document.getElementById('typingResultsModal');
+        if (modal && modal.style.display !== 'none') {
+          e.preventDefault();
+          nextSnippet();
+          return;
+        }
+        // If unfocused or idle before typing starts, Enter advances to next snippet (matches Next → (Enter))
+        if (!isTypingFocused || typedCode.length === 0) {
+          e.preventDefault();
+          nextSnippet();
+          return;
+        }
+      }
+
+      // Shift+Enter or Alt+Enter skips to next snippet anytime
+      if (e.key === 'Enter' && (e.shiftKey || e.altKey)) {
+        e.preventDefault();
+        nextSnippet();
+        return;
+      }
+
+      // If already focused in typeHiddenInput, let normal typing proceed
+      if (document.activeElement === typeHiddenInput) return;
+
+      // Modifier combinations (Ctrl, Alt, Meta) are reserved shortcuts -> never hijack
+      if (e.ctrlKey || e.altKey || e.metaKey) return;
+
+      // Reserved single-key global shortcuts when unfocused:
+      // Page navigation (1, 2, 3, 4), Page cycling ([, ]), Zen mode (z), Help (?), etc.
+      const reservedShortcuts = [
+        '1', '2', '3', '4',
+        '[', ']',
+        'z', 'Z',
+        '?',
+        't', 'T',
+        'm', 'M',
+        'Escape',
+        'F1', 'F2', 'F3', 'F4', 'F5', 'F6', 'F7', 'F8', 'F9', 'F10', 'F11', 'F12',
+        'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'
+      ];
+      if (reservedShortcuts.includes(e.key)) {
+        return; // Hand off to global shortcuts without typing!
+      }
+
+      // If user pressed any printable key while unfocused:
+      // Focus typing input and prepare for typing!
+      if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) {
+        e.preventDefault();
+        focusTypeInput();
+        if (typeHiddenInput) {
+          typeHiddenInput.value = typedCode + e.key;
+          typeHiddenInput.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+        return;
+      }
+      if (e.key === ' ') {
+        focusTypeInput();
+      }
+    });
+
+    // Domain Tabs (Tier 1)
+    document.querySelectorAll('#typeDomainTabs .type-domain-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#typeDomainTabs .type-domain-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDomain = btn.dataset.domain;
+        syncCategoryPillsVisibility();
+
+        // Reset category to 'all'
+        currentCategory = 'all';
+        document.querySelectorAll('#typeCategoryTabs .type-preset-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.cat === 'all');
+        });
+
+        selectFirstUncompletedSnippet();
+        populateAlgoDropdown();
+        loadSnippet();
+      });
+    });
+
+    // Category Tabs (Tier 2)
     document.querySelectorAll('#typeCategoryTabs .type-preset-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#typeCategoryTabs .type-preset-btn').forEach(b => b.classList.remove('active'));
@@ -737,6 +1483,49 @@
         loadSnippet();
       });
     });
+
+    // History Modal Bindings
+    const typeHistoryModal = document.getElementById('typingHistoryModal');
+    const typeHistoryModalBtn = document.getElementById('typeHistoryModalBtn');
+    const typeHistoryCloseBtn = document.getElementById('typeHistoryCloseBtn');
+    const typeDoneHistoryBtn = document.getElementById('typeDoneHistoryBtn');
+    const typeClearHistoryBtn = document.getElementById('typeClearHistoryBtn');
+
+    function closeTypingHistoryModal() {
+      if (typeHistoryModal) {
+        typeHistoryModal.style.display = 'none';
+        typeHistoryModal.classList.remove('active');
+      }
+    }
+
+    if (typeHistoryModalBtn && typeHistoryModal) {
+      typeHistoryModalBtn.addEventListener('click', () => {
+        renderTypingHistoryTable();
+        typeHistoryModal.style.display = 'flex';
+        typeHistoryModal.classList.add('active');
+      });
+    }
+    if (typeHistoryCloseBtn) typeHistoryCloseBtn.addEventListener('click', closeTypingHistoryModal);
+    if (typeDoneHistoryBtn) typeDoneHistoryBtn.addEventListener('click', closeTypingHistoryModal);
+    if (typeClearHistoryBtn) {
+      typeClearHistoryBtn.addEventListener('click', () => {
+        typeStats = {
+          bestWpm: 0,
+          totalWpmSum: 0,
+          runs: 0,
+          totalCorrectKeys: 0,
+          totalKeysTyped: 0,
+          snippetPbs: {},
+          completedIds: [],
+          lastSnippetId: '',
+          history: [],
+          historyCleared: true
+        };
+        saveTypingStorage();
+        renderTypingHistoryTable();
+        renderTypingProfileStats();
+      });
+    }
 
     if (typeAlgoSelect) {
       typeAlgoSelect.addEventListener('change', (e) => {
@@ -872,6 +1661,7 @@
     }
 
     // Auto-load initial uncompleted snippet on page mount
+    syncCategoryPillsVisibility();
     loadTypingStorage();
     selectFirstUncompletedSnippet();
     populateAlgoDropdown();
@@ -884,4 +1674,7 @@
     window.loadTypingStorage = loadTypingStorage;
     window.fetchTypingDatabase = fetchTypingDatabase;
     window.setSnippetById = setSnippetById;
+    window.syncCategoryPillsVisibility = syncCategoryPillsVisibility;
+    window.getTargetCode = () => targetCode;
+    window.getCurrentSnippet = () => currentSnippet;
   })();

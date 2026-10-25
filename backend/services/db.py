@@ -11,6 +11,7 @@ import sqlite3
 import time
 import logging
 import threading
+import uuid
 from datetime import datetime, timedelta
 from typing import Dict, List, Any, Optional
 
@@ -156,6 +157,48 @@ def run_migrations(conn: sqlite3.Connection):
         conn.commit()
         logger.info("Migrated SQLite schema to version 5 (mastered_puzzles)")
 
+    if current_version < 6:
+        # Migration 6: daily_quotes_history table for non-looping quote service
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS daily_quotes_history (
+                date TEXT PRIMARY KEY,
+                text TEXT NOT NULL,
+                author TEXT NOT NULL,
+                source TEXT NOT NULL,
+                timestamp INTEGER NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_quotes_history_ts ON daily_quotes_history(timestamp DESC);
+        """)
+        cursor.execute("PRAGMA user_version = 6;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 6 (daily_quotes_history)")
+
+    if current_version < 7:
+        # Migration 7: full email body support in inbox_items
+        try:
+            cursor.execute("ALTER TABLE inbox_items ADD COLUMN body TEXT;")
+        except sqlite3.OperationalError:
+            pass
+        cursor.execute("PRAGMA user_version = 7;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 7 (inbox_items full email body)")
+
+    if current_version < 8:
+        # Migration 8: category and confidence columns in inbox_items
+        try:
+            cursor.execute("ALTER TABLE inbox_items ADD COLUMN category TEXT DEFAULT 'academic';")
+        except sqlite3.OperationalError:
+            pass
+        try:
+            cursor.execute("ALTER TABLE inbox_items ADD COLUMN confidence TEXT DEFAULT 'medium';")
+        except sqlite3.OperationalError:
+            pass
+        cursor.execute("PRAGMA user_version = 8;")
+        conn.commit()
+        logger.info("Migrated SQLite schema to version 8 (inbox_items category and confidence)")
+
 
 def db_checkpoint() -> bool:
     """Runs WAL checkpoint to truncate WAL log file."""
@@ -265,6 +308,20 @@ def init_db(force: bool = False):
             """)
         except Exception as e:
             logger.warning("FTS5 table creation skipped or unsupported: %s", e)
+
+        # 7. Daily Quotes History Table (Non-looping Quote Service)
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS daily_quotes_history (
+                date TEXT PRIMARY KEY,
+                text TEXT NOT NULL,
+                author TEXT NOT NULL,
+                source TEXT NOT NULL,
+                timestamp INTEGER NOT NULL
+            );
+        """)
+        cursor.execute("""
+            CREATE INDEX IF NOT EXISTS idx_quotes_history_ts ON daily_quotes_history(timestamp DESC);
+        """)
 
         conn.commit()
         run_migrations(conn)
@@ -510,13 +567,26 @@ def db_load_courses() -> Dict[str, Any]:
             return {r["code"]: {"name": r["name"], "url": r["url"], "base_attended": 0, "base_missed": 0} for r in rows}
 
 
-def db_save_courses(courses: Dict[str, Any]) -> bool:
-    """Upserts courses dictionary into courses table."""
+def db_delete_course(course_code: str) -> bool:
+    """Deletes a course definition from the courses table."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM courses WHERE code = ?", (course_code,))
+        return cursor.rowcount > 0
+
+
+def db_save_courses(courses: Dict[str, Any], prune_removed: bool = True) -> bool:
+    """Upserts courses dictionary into courses table and prunes removed courses."""
     with db_conn() as conn:
         cursor = conn.cursor()
         cursor.execute("PRAGMA table_info(courses)")
         cols = [r["name"] for r in cursor.fetchall()]
         has_base = "base_attended" in cols and "base_missed" in cols
+
+        if prune_removed and courses:
+            placeholders = ",".join("?" for _ in courses)
+            cursor.execute(f"DELETE FROM courses WHERE code NOT IN ({placeholders})", list(courses.keys()))
+
         for code, info in courses.items():
             name = info.get("name", code) if isinstance(info, dict) else code
             url = info.get("url", "") if isinstance(info, dict) else str(info)
@@ -698,7 +768,7 @@ def db_add_quick_note(content: str) -> Dict[str, Any]:
     """Saves a quick note into SQLite quick_notes."""
     now_dt = datetime.now()
     now_ts = int(time.time())
-    note_id = f"note-{now_ts}-{int(time.time() * 1000) % 1000}"
+    note_id = f"note-{now_ts}-{uuid.uuid4().hex[:8]}"
     created_at = now_dt.strftime("%Y-%m-%d %H:%M:%S")
     with db_conn() as conn:
         conn.execute(
@@ -879,7 +949,6 @@ def db_set_config(key: str, value: Any) -> bool:
 # ==============================================================================
 # Inbox Tokens & Items DB API (Phase 6 Email Connector)
 # ==============================================================================
-import uuid
 
 
 def db_save_inbox_token(token_data: Dict[str, Any]) -> bool:
@@ -933,28 +1002,72 @@ def db_save_inbox_item(item: Dict[str, Any]) -> bool:
     subject = str(item.get("subject", "Untitled Event"))
     sender = str(item.get("sender", ""))
     snippet = str(item.get("snippet", ""))
-    guessed_date = str(item.get("guessed_date", ""))
+    body = str(item.get("body") or snippet)
+    guessed_date = str(item.get("guessed_date") or "")
     course = str(item.get("course", ""))
+    category = str(item.get("category", "academic"))
+    confidence = str(item.get("confidence", "medium"))
     status = str(item.get("status", "pending"))
 
     with db_conn() as conn:
         cursor = conn.cursor()
+        cursor.execute("SELECT id, body FROM inbox_items WHERE msg_id = ?", (msg_id,))
+        existing = cursor.fetchone()
+        if existing:
+            if body and not existing["body"]:
+                cursor.execute(
+                    "UPDATE inbox_items SET body = ?, updated_at = ? WHERE id = ?",
+                    (body, now, existing["id"])
+                )
+            return False
+
         cursor.execute(
-            """INSERT OR IGNORE INTO inbox_items (id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-            (item_id, msg_id, subject, sender, snippet, guessed_date, course, status, now, now)
+            """INSERT INTO inbox_items (id, msg_id, subject, sender, snippet, body, guessed_date, course, category, confidence, status, created_at, updated_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (item_id, msg_id, subject, sender, snippet, body, guessed_date, course, category, confidence, status, now, now)
         )
-        return cursor.rowcount > 0
+        return True
+
+
+def db_has_inbox_item(msg_id: str) -> bool:
+    """Checks whether an inbox item with the given msg_id already exists in the database."""
+    if not msg_id:
+        return False
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("SELECT 1 FROM inbox_items WHERE msg_id = ? LIMIT 1", (msg_id,))
+        return cursor.fetchone() is not None
+
+
+def db_get_existing_inbox_msg_ids(msg_ids: List[str]) -> set:
+    """Returns a set of msg_ids that already exist in the database."""
+    if not msg_ids:
+        return set()
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        existing = set()
+        for i in range(0, len(msg_ids), 500):
+            chunk = msg_ids[i:i+500]
+            placeholders = ",".join("?" for _ in chunk)
+            cursor.execute(f"SELECT msg_id FROM inbox_items WHERE msg_id IN ({placeholders})", chunk)
+            for row in cursor.fetchall():
+                existing.add(row[0])
+        return existing
 
 
 def db_list_inbox_items(status: str = "pending", limit: int = 50) -> List[Dict[str, Any]]:
     """Lists inbox candidates by status ordered by newest first."""
     with db_conn() as conn:
         cursor = conn.cursor()
+        select_cols = (
+            "id, msg_id, subject, sender, snippet, COALESCE(body, snippet) AS body, "
+            "guessed_date, course, COALESCE(category, 'academic') AS category, "
+            "COALESCE(confidence, 'medium') AS confidence, status, created_at, updated_at"
+        )
         if status == "all":
-            cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items ORDER BY created_at DESC LIMIT ?", (limit,))
+            cursor.execute(f"SELECT {select_cols} FROM inbox_items ORDER BY created_at DESC LIMIT ?", (limit,))
         else:
-            cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items WHERE status = ? ORDER BY created_at DESC LIMIT ?", (status, limit))
+            cursor.execute(f"SELECT {select_cols} FROM inbox_items WHERE status = ? ORDER BY created_at DESC LIMIT ?", (status, limit))
         return [dict(row) for row in cursor.fetchall()]
 
 
@@ -962,7 +1075,12 @@ def db_get_inbox_item(item_id: str) -> Optional[Dict[str, Any]]:
     """Retrieves an inbox candidate by ID."""
     with db_conn() as conn:
         cursor = conn.cursor()
-        cursor.execute("SELECT id, msg_id, subject, sender, snippet, guessed_date, course, status, created_at, updated_at FROM inbox_items WHERE id = ?", (item_id,))
+        select_cols = (
+            "id, msg_id, subject, sender, snippet, COALESCE(body, snippet) AS body, "
+            "guessed_date, course, COALESCE(category, 'academic') AS category, "
+            "COALESCE(confidence, 'medium') AS confidence, status, created_at, updated_at"
+        )
+        cursor.execute(f"SELECT {select_cols} FROM inbox_items WHERE id = ?", (item_id,))
         row = cursor.fetchone()
         return dict(row) if row else None
 
@@ -1054,5 +1172,50 @@ def db_bulk_sync_mastered_puzzles(raw_identifiers: List[Any]) -> List[str]:
 
         cursor.execute("SELECT puzzle_id FROM mastered_puzzles ORDER BY timestamp DESC")
         return [row["puzzle_id"] for row in cursor.fetchall()]
+
+
+# -----------------------------------------------------------------------------
+# Daily Quotes History DB API (Non-looping Daily Quote Service)
+# -----------------------------------------------------------------------------
+
+def db_get_daily_quote(date_str: str) -> Optional[Dict[str, Any]]:
+    """Retrieves saved daily quote for a specific date (YYYY-MM-DD)."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT date, text, author, source, timestamp FROM daily_quotes_history WHERE date = ?",
+            (date_str,)
+        )
+        row = cursor.fetchone()
+        return dict(row) if row else None
+
+
+def db_save_daily_quote(date_str: str, text: str, author: str, source: str = "curated") -> bool:
+    """Saves or updates daily quote for a given date."""
+    now_ts = int(time.time())
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute("""
+            INSERT INTO daily_quotes_history (date, text, author, source, timestamp)
+            VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(date) DO UPDATE SET
+                text = excluded.text,
+                author = excluded.author,
+                source = excluded.source,
+                timestamp = excluded.timestamp
+        """, (date_str, text, author, source, now_ts))
+        return True
+
+
+def db_get_recent_quote_texts(limit: int = 180) -> List[str]:
+    """Returns a list of quote texts served in recent history to prevent looping."""
+    with db_conn() as conn:
+        cursor = conn.cursor()
+        cursor.execute(
+            "SELECT text FROM daily_quotes_history ORDER BY timestamp DESC LIMIT ?",
+            (limit,)
+        )
+        return [row["text"] for row in cursor.fetchall()]
+
 
 

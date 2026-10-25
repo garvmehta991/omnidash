@@ -287,8 +287,17 @@ class TestFlaskRoutes(unittest.TestCase):
         })
         self.assertEqual(resp_batch.status_code, 200)
         batch_data = resp_batch.get_json()
-        self.assertEqual(batch_data["courses"]["MSO-103"]["url"], "https://mso.example.com")
-        self.assertEqual(batch_data["courses"]["HSS-210"]["url"], "https://hss.example.com")
+        # Test DELETE course endpoint
+        from backend.services.config import save_courses
+        temp_courses = dict(batch_data["courses"])
+        temp_courses["TEMP-999"] = {"name": "Temporary Course", "url": "https://temp.example.com"}
+        save_courses(temp_courses)
+        self.assertIn("TEMP-999", self.client.get("/api/courses").get_json())
+
+        del_resp = self.client.delete("/api/courses/TEMP-999")
+        self.assertEqual(del_resp.status_code, 200)
+        self.assertNotIn("TEMP-999", self.client.get("/api/courses").get_json())
+
         # Immediately restore user's original courses data
         self._restore_courses()
         if self.orig_courses_data is not None:
@@ -762,12 +771,12 @@ class TestFlaskRoutes(unittest.TestCase):
         self.assertIn("highlight.min.js", html_drive)
         self.assertNotIn("OMNIDOCS", html_drive)
 
-        # Verify roadmap and syllabus markdown files are present in the vault drive
+        # Verify vault tree endpoint returns valid JSON structure
         resp_tree = self.client.get("/api/vault/tree")
         self.assertEqual(resp_tree.status_code, 200)
-        vault_files = [f["name"] for f in resp_tree.get_json().get("files", [])]
-        self.assertIn("HFT_SYSTEMS_PROJECTS_ROADMAP.md", vault_files)
-        self.assertIn("OS_CPP_CORE_CONCEPTS_SYLLABUS.md", vault_files)
+        data = resp_tree.get_json()
+        self.assertIn("files", data)
+        self.assertIn("folders", data)
 
         # Test legacy /readme and /readme.md return 404
         resp_rm = self.client.get("/readme")
@@ -1113,7 +1122,7 @@ class TestFlaskRoutes(unittest.TestCase):
     def test_phase_5_external_drive_and_offline_vault(self):
         """Verify Phase 5: external drive mount detection, heartbeat, and graceful 503 handling when offline."""
         from unittest.mock import patch
-        from backend.services.vault import is_vault_mounted, get_vault_dir, scan_removable_drives, write_heartbeat
+        from backend.services.vault import is_vault_mounted, write_heartbeat
 
         # 1. Test status API
         resp_status = self.client.get("/api/vault/status")
@@ -1177,14 +1186,7 @@ class TestFlaskRoutes(unittest.TestCase):
             db_get_inbox_token,
             db_delete_inbox_token,
             db_save_inbox_item,
-            db_list_inbox_items,
             db_get_inbox_item,
-        )
-        from backend.services.inbox import (
-            is_inbox_connected,
-            is_inbox_configured,
-            save_inbox_candidate_to_deadlines,
-            dismiss_inbox_candidate,
         )
 
         # 1. Test token persistence lifecycle

@@ -59,11 +59,8 @@ data/.tmp*
 .coverage
 htmlcov/
 
-# Personal Vault (keep core syllabus and roadmap markdown files; ignore personal class work notes)
+# Personal Vault (user files are purely user data; never tracked in git)
 user_vault/*
-!user_vault/HFT_SYSTEMS_PROJECTS_ROADMAP.md
-!user_vault/OS_CPP_CORE_CONCEPTS_SYLLABUS.md
-!user_vault/SYSTEMS_TRACK_OVERVIEW.md
 !user_vault/.gitkeep
 
 # Operating System Files

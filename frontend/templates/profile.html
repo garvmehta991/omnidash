@@ -178,9 +178,15 @@
       <div class="profile-col-right">
 
         <!-- LeetCode Telemetry Card: Plain large number stat + compact inline 3-column stat block -->
-        <section class="leetcode-telemetry-card od-panel od-panel--quiet">
+        <section class="leetcode-telemetry-card od-panel">
           <div class="od-panel__header">
-            <span class="od-panel__title">LeetCode Problem Solving</span>
+            <div class="card-title-with-glyph">
+              <span class="platform-mini-badge lc-badge">LC</span>
+              <span class="od-panel__title">LeetCode Problem Solving</span>
+            </div>
+            <a href="https://leetcode.com/u/{{ profile.handles.leetcode or handle }}/" target="_blank" rel="noopener noreferrer" class="card-meta-link">
+              @{{ profile.handles.leetcode or handle }}
+            </a>
           </div>
 
           <div class="lc-card-body">
@@ -191,9 +197,6 @@
               </div>
               <div class="lc-meta-stats od-meta">
                 <span>Rank <strong class="lc-rank-strong">~{{ "{:,}".format(leetcode_stats.ranking) if leetcode_stats.ranking else '5,000,000+' }}</strong></span>
-                <a href="https://leetcode.com/u/{{ profile.handles.leetcode or handle }}/" target="_blank" rel="noopener noreferrer" class="card-meta-link">
-                  @{{ profile.handles.leetcode or handle }}
-                </a>
               </div>
             </div>
 
@@ -219,7 +222,16 @@
         </section>
 
         <!-- GitHub Telemetry Card (Repos & Stack) -->
-        <section class="github-telemetry-card od-panel od-panel--quiet">
+        <section class="github-telemetry-card od-panel">
+          <div class="od-panel__header">
+            <div class="card-title-with-glyph">
+              <span class="platform-mini-badge gh-badge">GH</span>
+              <span class="od-panel__title">GitHub Repositories &amp; Stack</span>
+            </div>
+            <a href="https://github.com/{{ profile.handles.github or handle }}" target="_blank" rel="noopener noreferrer" class="card-meta-link">
+              @{{ profile.handles.github or handle }}
+            </a>
+          </div>
           <div class="gh-card-body">
             <div class="gh-overview-row">
               <div class="gh-metric-box">
@@ -268,7 +280,7 @@
     <section class="focus-heatmap-section od-panel" id="focusHeatmapSection">
       <div class="od-panel__header">
         <div class="heatmap-header-left">
-          <span class="od-panel__title">Focus Analytics</span>
+          <span class="od-panel__title">Focus Analytics &amp; Deep Work</span>
           <span class="heatmap-subtitle">Past 365 Days</span>
         </div>
         <div class="heatmap-stats-strip">
@@ -288,19 +300,59 @@
           </div>
         </div>
       </div>
-      <div class="heatmap-scroll-wrap" id="heatmapScrollWrap">
-        <div class="heatmap-grid" id="focusHeatmapGrid"></div>
-      </div>
-      <div class="heatmap-footer">
-        <span class="heatmap-legend-label">Less</span>
-        <div class="heatmap-legend-cells">
-          <span class="heatmap-cell level-0" title="0 min"></span>
-          <span class="heatmap-cell level-1" title="1-24 min"></span>
-          <span class="heatmap-cell level-2" title="25-49 min"></span>
-          <span class="heatmap-cell level-3" title="50-99 min"></span>
-          <span class="heatmap-cell level-4" title="100+ min"></span>
+
+      <div class="focus-analytics-layout">
+        <!-- Main: 365-Day Calendar Heatmap Grid -->
+        <div class="focus-heatmap-col">
+          <div class="heatmap-scroll-wrap" id="heatmapScrollWrap">
+            <div class="heatmap-grid" id="focusHeatmapGrid"></div>
+          </div>
+          <div class="heatmap-footer">
+            <span class="heatmap-legend-label">Less</span>
+            <div class="heatmap-legend-cells">
+              <span class="heatmap-cell level-0" title="0 min"></span>
+              <span class="heatmap-cell level-1" title="1-24 min"></span>
+              <span class="heatmap-cell level-2" title="25-49 min"></span>
+              <span class="heatmap-cell level-3" title="50-99 min"></span>
+              <span class="heatmap-cell level-4" title="100+ min"></span>
+            </div>
+            <span class="heatmap-legend-label">More</span>
+          </div>
         </div>
-        <span class="heatmap-legend-label">More</span>
+
+        <!-- Telemetry Sidebar: Deep Work Insights & Progress Meter -->
+        <div class="focus-telemetry-col">
+          <!-- Weekly Target Progress -->
+          <div class="focus-target-card">
+            <div class="focus-target-header">
+              <span class="focus-target-title">Weekly Focus Goal</span>
+              <span class="focus-target-ratio" id="focusWeeklyGoalText">0.0h / 20h (0%)</span>
+            </div>
+            <div class="focus-target-track">
+              <div class="focus-target-fill" id="focusWeeklyGoalFill" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- 2x2 Telemetry Metric Matrix -->
+          <div class="focus-metric-matrix">
+            <div class="focus-metric-tile">
+              <span class="focus-metric-val" id="focusActiveDays">0</span>
+              <span class="focus-metric-lbl">Active Days</span>
+            </div>
+            <div class="focus-metric-tile">
+              <span class="focus-metric-val" id="focusDailyAvg">0m</span>
+              <span class="focus-metric-lbl">Daily Avg</span>
+            </div>
+            <div class="focus-metric-tile">
+              <span class="focus-metric-val" id="focusTotalSessions">0</span>
+              <span class="focus-metric-lbl">Sessions</span>
+            </div>
+            <div class="focus-metric-tile">
+              <span class="focus-metric-val" id="focusBestStreak">0d</span>
+              <span class="focus-metric-lbl">Best Streak</span>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -524,7 +576,7 @@
         });
     }
   </script>
-  <script src="/static/js/timer-global.js?v={{ asset_version|default('2.7') }}"></script>
-  <script src="/static/js/modules/heatmap.js?v={{ asset_version|default('2.7') }}" defer></script>
+  <script src="/static/js/timer-global.js?v={{ asset_version|default('3.0') }}"></script>
+  <script src="/static/js/modules/heatmap.js?v={{ asset_version|default('3.0') }}" defer></script>
 </body>
 </html>
