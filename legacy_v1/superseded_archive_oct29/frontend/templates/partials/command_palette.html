@@ -1,0 +1,25 @@
+<!-- Command Palette Partial (Ctrl+K) -->
+<div class="modal-overlay" id="commandPaletteOverlay" role="dialog" aria-modal="true" aria-label="Command Palette">
+  <div class="od-palette-modal od-panel" id="commandPaletteCard">
+    <div class="command-palette-header">
+      <svg class="command-palette-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="8"></circle>
+        <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+      </svg>
+      <input type="text" id="commandPaletteInput" class="command-palette-input" placeholder="Type a command or navigate..." autocomplete="off" spellcheck="false" aria-autocomplete="list" aria-controls="commandPaletteResults">
+      <kbd class="command-palette-esc-badge" id="commandPaletteEscBtn" title="Close (Esc)">ESC</kbd>
+    </div>
+    <div class="command-palette-body">
+      <ul class="command-palette-results" id="commandPaletteResults" role="listbox"></ul>
+      <div class="command-palette-empty" id="commandPaletteEmpty" style="display: none;">
+        No commands found
+      </div>
+    </div>
+    <div class="command-palette-footer">
+      <span class="palette-hint"><kbd>↑</kbd><kbd>↓</kbd> Navigate</span>
+      <span class="palette-hint"><kbd>↵</kbd> Select</span>
+      <span class="palette-hint"><kbd>ESC</kbd> Close</span>
+    </div>
+  </div>
+</div>
+<script src="/static/js/modules/palette.js?v={{ asset_version|default('3.0') }}" defer></script>

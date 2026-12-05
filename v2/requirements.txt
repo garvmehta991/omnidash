@@ -1,0 +1,17 @@
+alembic>=1.14
+asyncpg>=0.30
+cryptography>=44.0
+fastapi>=0.115
+gunicorn>=23.0
+httpcore>=1.0
+httpx>=0.28
+psycopg[binary]>=3.2
+pydantic>=2.10
+pytest>=8.0
+pytest-asyncio>=0.25
+python-dotenv>=1.0
+python-multipart>=0.0.20
+requests>=2.32
+sqlalchemy[asyncio]>=2.0
+uvicorn[standard]>=0.34
+werkzeug>=3.1

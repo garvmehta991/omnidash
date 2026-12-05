@@ -1,0 +1,188 @@
+/* ==========================================================================
+   OMNIDASH — DESIGN SYSTEM TOKENS (PART III)
+   Calm, functional, high-density terminal instrument panel.
+   Inter (UI) + JetBrains Mono (data).
+   One surface + one hairline per element. No nested boxes.
+   ========================================================================== */
+
+:root {
+  /* ---- Surfaces (clean, calm — no nested boxes) ---- */
+  --bg:        #0b0c0e;   /* canvas background */
+  --surface:   #111214;   /* panel surface */
+  --surface-2: #17191c;   /* elevated / dropdown / hover surface */
+
+  /* ---- Lines & Dividers (single hairlines) ---- */
+  --line:      #23262b;   /* subtle hairlines */
+  --line-hi:   #363b42;   /* emphasized hairline / active rule */
+
+  /* ---- Typography Colors ---- */
+  --text:       #e7e9ee;  /* primary text */
+  --text-dim:   #9aa1ab;  /* secondary / label text (WCAG AAA on --bg) */
+  --text-faint: #6b7280;  /* tertiary / meta (WCAG AA on --bg) */
+
+  /* ---- Status Signals (semantic only, never decorative) ---- */
+  --ok:         #3fb950;  /* success / solved / verified */
+  --warn:       #d29922;  /* warning / pending / in-progress */
+  --danger:     #f85149;  /* critical / error / deadline urgent */
+  --info:       #58a6ff;  /* informational / blue state */
+
+  /* Semantic aliases */
+  --amber:      var(--warn);
+  --red:        var(--danger);
+  --blue:       var(--info);
+  --red-alarm:  var(--danger);
+  --amber-alarm: var(--warn);
+
+  /* ---- Section Hues (wayfinding & page themes) ---- */
+  --sec-dashboard: #00ff88;  /* dashboard vivid terminal green */
+  --sec-profile:   #6ea8fe;  /* profile calm blue */
+  --sec-arena:     #9d4edd;  /* arena violent shadow monarch purple */
+  --sec-vault:     #eab308;  /* vault golden yellow */
+
+  /* Backward-compatible section aliases */
+  --section-dashboard: var(--sec-dashboard);
+  --section-profile:   var(--sec-profile);
+  --section-arena:     var(--sec-arena);
+  --section-vault:     var(--sec-vault);
+  --section-color:     var(--sec-dashboard);
+  --section-mix:       color-mix(in srgb, var(--section-color, var(--sec-dashboard)) 12%, transparent);
+
+  /* ---- Single Primary Action Accent (Muted Engineering Green) ---- */
+  --accent-action:       #2ea043;
+  --accent-action-hover: #3fb950;
+  --accent-action-fg:    #0b0c0e;
+
+  /* ---- Typography (Inter for UI, JetBrains Mono for data) ---- */
+  --font-sans:    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono:    'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+  --font-digital: 'Share Tech Mono', 'JetBrains Mono', monospace;
+
+  /* Type scale */
+  --text-2xs:     12px;
+  --text-label:   12px;
+  --text-xs:      12px;
+  --text-sm:      13px;
+  --text-base:    14px;
+  --text-md:      16px;
+  --text-lg:      24px;
+  --text-xl:      52px;
+  --text-2xl:     52px;
+  --text-display: 52px;
+
+  --text-tier1:   52px;
+  --text-tier2:   24px;
+  --text-tier3:   12px;
+  --tracking-label: 0.04em;
+
+  /* ---- Spacing Scale (4, 8, 12, 16, 24, 32, 48) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --page-section-gap: var(--space-4);
+
+  /* ---- Tiered Radii (never uniform) ---- */
+  --r-control: 6px;
+  --r-panel:   10px;
+  --r-tag:     4px;
+
+  --radius:         var(--r-control);
+  --radius-control: var(--r-control);
+  --radius-panel:   var(--r-panel);
+  --radius-tag:     var(--r-tag);
+
+  /* ---- Motion (≤120ms ease) ---- */
+  --transition-fast: 80ms ease;
+  --transition-base: 120ms ease;
+
+  /* ---- Focus Ring Token ---- */
+  --focus-ring: #58a6ff;
+
+  /* ---- Flame / Streak Accent ---- */
+  --streak: #f97316;
+
+  /* ---- Overlay Backdrops & Shadows ---- */
+  --overlay-bg: rgba(11, 12, 14, 0.88);
+  --shadow-dropdown: 0 8px 24px rgba(0, 0, 0, 0.6);
+  --shadow-modal: 0 16px 40px rgba(0, 0, 0, 0.7);
+
+  --elevate-panel: none;
+  --elevate-live:  none;
+}
+
+/* ---- Smooth Scrolling & Sleek Scrollbars ---- */
+html {
+  scroll-behavior: smooth;
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--bg);
+  color: var(--text);
+  margin: 0;
+  padding: 0;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-hi);
+  border-radius: var(--r-tag);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) var(--bg);
+  box-sizing: border-box;
+}
+
+/* ---- Tabular Numbers for Clocks & Metrics ---- */
+.digital-clock,
+.timer-display,
+.countdown-digits-wrap,
+.od-readout--hero,
+.digit-num,
+.od-stat__value {
+  font-family: var(--font-digital);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Global Accessible Focus Rings (Never outline:none) ---- */
+:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* ---- Reduced Motion Support ---- */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

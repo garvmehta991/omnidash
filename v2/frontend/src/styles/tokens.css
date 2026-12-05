@@ -1,0 +1,260 @@
+/* ==========================================================================
+   OMNIDASH — TERMINAL 4-THEME INSTRUMENT PANEL DESIGN TOKENS
+   Clean, functional, high-density terminal aesthetic with 4 section hues:
+     - Dashboard / War Room: #00ff88 (Terminal Green)
+     - Profile & Projects:   #6ea8fe (Calm Blue)
+     - Practice Arena:       #9d4edd (Shadow Purple)
+     - Drive Vault:          #eab308 (Golden Yellow)
+   ========================================================================== */
+
+:root {
+  color-scheme: dark;
+
+  /* Terminal Surface Hierarchy */
+  --bg:            #0b0c0e;
+  --surface:       #111214;
+  --surface-2:     #17191c;
+  --surface-3:     #1e2126;
+
+  /* Single Hairlines */
+  --line:          #23262b;
+  --line-hi:       #363b42;
+
+  /* Typography Colors */
+  --text:          #e7e9ee;
+  --text-muted:    #c4c7c5;
+  --text-dim:      #9aa1ab;
+  --text-faint:    #6b7280;
+
+  /* Semantic Status Signals */
+  --ok:            #3fb950;
+  --ok-soft:       rgba(63, 185, 80, 0.14);
+  --warn:          #d29922;
+  --warn-soft:     rgba(210, 153, 34, 0.14);
+  --danger:        #f85149;
+  --danger-soft:   rgba(248, 81, 73, 0.14);
+  --info:          #58a6ff;
+
+  /* 4 Section Hues */
+  --sec-dashboard: #00ff88;
+  --sec-profile:   #6ea8fe;
+  --sec-arena:     #9d4edd;
+  --sec-vault:     #eab308;
+  --sec-reference: #58a6ff;
+
+  /* Active Section Theme Variables (defaults to dashboard) */
+  --sec-accent:       var(--sec-dashboard);
+  --sec-accent-hover: #33ff9f;
+  --sec-text-accent:  var(--sec-dashboard);
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(0, 255, 136, 0.13);
+  --sec-border:       rgba(0, 255, 136, 0.36);
+
+  /* Typography Stacks */
+  --font-sans: 'Inter', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+
+  /* Elevation */
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.72);
+}
+
+body[data-section="dashboard"] {
+  --sec-accent:       var(--sec-dashboard);
+  --sec-accent-hover: #33ff9f;
+  --sec-text-accent:  #00ff88;
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(0, 255, 136, 0.13);
+  --sec-border:       rgba(0, 255, 136, 0.36);
+}
+
+body[data-section="profile"] {
+  --sec-accent:       var(--sec-profile);
+  --sec-accent-hover: #8bb9fe;
+  --sec-text-accent:  #6ea8fe;
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(110, 168, 254, 0.14);
+  --sec-border:       rgba(110, 168, 254, 0.36);
+}
+
+body[data-section="arena"] {
+  --sec-accent:       var(--sec-arena);
+  --sec-accent-hover: #b16cea;
+  --sec-text-accent:  #c77dff;
+  --sec-on-accent:    #ffffff;
+  --sec-soft:         rgba(157, 78, 221, 0.18);
+  --sec-border:       rgba(157, 78, 221, 0.42);
+}
+
+body[data-section="vault"] {
+  --sec-accent:       var(--sec-vault);
+  --sec-accent-hover: #facc15;
+  --sec-text-accent:  #eab308;
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(234, 179, 8, 0.14);
+  --sec-border:       rgba(234, 179, 8, 0.36);
+}
+
+body[data-section="reference"] {
+  --sec-accent:       var(--sec-reference);
+  --sec-accent-hover: #79b8ff;
+  --sec-text-accent:  #58a6ff;
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(88, 166, 255, 0.14);
+  --sec-border:       rgba(88, 166, 255, 0.36);
+}
+
+html, body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: var(--font-sans);
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-image: radial-gradient(
+    75% 360px at 50% -100px,
+    color-mix(in srgb, var(--sec-accent) 11%, transparent),
+    transparent 72%
+  );
+  background-attachment: fixed;
+  transition: background-image 180ms ease;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-hi) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--line-hi);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+.font-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sec-text-accent);
+  outline-offset: 2px;
+}
+
+/* Rich Content Rendering (Markdown, KaTeX, Sanitized Email HTML) */
+.md-prose {
+  color: var(--text);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+}
+
+.md-prose h1, .md-prose h2, .md-prose h3, .md-prose h4 {
+  color: var(--text);
+  font-weight: 600;
+  margin-top: 1.25em;
+  margin-bottom: 0.5em;
+  line-height: 1.3;
+}
+
+.md-prose h1 { font-size: 1.5rem; }
+.md-prose h2 { font-size: 1.25rem; }
+.md-prose h3 { font-size: 1.0625rem; }
+
+.md-prose p { margin: 0.65em 0; }
+.md-prose ul, .md-prose ol { margin: 0.65em 0; padding-left: 1.5rem; }
+.md-prose li { margin: 0.25em 0; }
+
+.md-prose a {
+  color: var(--sec-text-accent);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.md-prose code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: var(--surface-2);
+  padding: 0.15rem 0.4rem;
+  border-radius: 5px;
+  color: var(--sec-text-accent);
+}
+
+.md-prose pre {
+  background: #0d0e10;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 1rem;
+  overflow-x: auto;
+  margin: 0.9rem 0;
+}
+
+.md-prose pre code {
+  background: transparent;
+  padding: 0;
+  color: var(--text);
+}
+
+.md-prose blockquote {
+  border-left: 3px solid var(--sec-accent);
+  margin: 0.85rem 0;
+  padding: 0.25rem 0 0.25rem 1rem;
+  color: var(--text-dim);
+}
+
+.md-prose table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0.9rem 0;
+  font-size: 0.875rem;
+}
+
+.md-prose th, .md-prose td {
+  border: 1px solid var(--line);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.md-prose th {
+  background: var(--surface-2);
+  font-weight: 600;
+}
+
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

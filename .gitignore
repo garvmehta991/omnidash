@@ -1,82 +1,32 @@
-# ==============================================================================
-# Git Ignore Configuration for OmniDash
-# ==============================================================================
+# Secrets & Environment
+.env
+.env.*
+v2/.env
+v2/.env.*
+!v2/.env.example
+credentials*.json
 
-# Python Virtual Environments
+# Local Runtime, Database & Vault Storage
+v2/pgdata/
+v2/data/runtime/
+v2/data/*.log
+user_vault/
+backups/
+
+# Python Environments & Caches
 venv/
 .venv/
-env/
-ENV/
-env.bak/
-venv.bak/
-
-# Byte-compiled / optimized files
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-
-# Environment Variables & Secrets
-.env
-.env.local
-.env.*.local
-
-# Application Logs & Diagnostics
-*.log
-app_server.log
-test_out*.txt
-
-# Temporary & Editor Scratch Files
-scratch/
-.agents/
-.commandcode/
-
-# Runtime / Mutable State (Seed fixtures in data/seed/ are tracked)
-data/runtime/
-data/omnidash.db*
-data/*.db-shm
-data/*.db-wal
-data/*.db.tmp
-data/*_cache.json
-data/contests_cache.json
-data/config.json
-data/courses.json
-data/deadlines.json
-data/ritual_history.json
-data/timer_sessions.json
-data/typing/stats.json
-data/seed/typing/stats.json
-data/runtime/typing/stats.json
-*.tmp*
-.*.tmp*
-.tmp*
-data/.tmp*
-
-# Testing & Coverage
 .pytest_cache/
-.mypy_cache/
 .ruff_cache/
 .coverage
-htmlcov/
 
-# Personal Vault (user files are purely user data; never tracked in git)
-user_vault/*
-!user_vault/.gitkeep
+# Frontend Build & Dependencies
+v2/frontend/node_modules/
+v2/frontend/dist/
+v2/frontend/*.tsbuildinfo
 
-# Operating System Files
+# OS / Editor
 .DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# IDE & Editor Files
-.idea/
-.vscode/
 *.swp
-*.swo
-*~
-*.sublime-project
-*.sublime-workspace

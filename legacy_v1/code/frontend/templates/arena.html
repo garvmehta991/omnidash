@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <title>Arena | Timer, Mental Math, Typing & Puzzles</title>
+  {% include "partials/head_meta.html" %}
+  <!-- KaTeX for crisp mathematical formulas in Puzzles (local vendored) -->
+  <link rel="stylesheet" href="/static/vendor/katex/katex.min.css">
+  <script defer src="/static/vendor/katex/katex.min.js"></script>
+  <script defer src="/static/vendor/katex/auto-render.min.js"></script>
+  <script src="/static/js/timer-global.js?v={{ asset_version|default('3.0') }}"></script>
+</head>
+<body class="arena-page-body" data-section="arena">
+
+  <!-- Universal Global Top Navigation Bar -->
+  {% include "partials/nav.html" %}
+
+  <!-- Primary Arena Sub Navigation Bar Docked Below Nav Panel -->
+  {% include "partials/arena_nav.html" %}
+
+  <div class="arena-container" id="arenaContainer">
+
+    <!-- ======================================================================
+         MODE 1: VERSATILE FOCUS TIMER
+         ====================================================================== -->
+    <main class="arena-view active" id="timer-view">
+      
+      <!-- Top Preset Bar (Full Modes Restored) -->
+      <div class="timer-mode-bar">
+        <div class="timer-presets" id="timerPresetsGroup">
+          <button class="timer-preset-btn active" data-mode="stopwatch">Stopwatch</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="300">5m Sprint</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="600">10m</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="900">15m Think</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="1500">25m Pomodoro</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="2700">45m Deep Work</button>
+          <button class="timer-preset-btn timer-preset-dwu" data-mode="countdown" data-secs="5400" title="1 Deep Work Unit (90m uninterrupted focus block for exponential compounding)">90m DWU</button>
+          <button class="timer-preset-btn" data-mode="dual" data-secs1="900" data-secs2="1200">Dual Sprint (15m+20m)</button>
+          <button class="timer-preset-btn" data-mode="countdown" data-secs="7200">Contest (120m)</button>
+          <div class="timer-custom-wrap" id="timerCustomWrap">
+            <button type="button" class="timer-preset-btn timer-custom-btn" id="timerCustomBtn" title="Set custom countdown minutes (c)" aria-haspopup="true" aria-expanded="false">+ Custom</button>
+            <div class="timer-custom-popover" id="timerCustomPopover" style="display: none;" role="dialog" aria-label="Custom timer duration">
+              <div class="timer-custom-popover-title">Custom Duration</div>
+              <div class="timer-custom-row">
+                <input type="number" class="timer-custom-input-field" id="timerCustomMinInput" min="1" max="600" placeholder="mins" aria-label="Custom minutes">
+                <span class="timer-custom-unit">min</span>
+                <button type="button" class="timer-custom-confirm-btn" id="timerCustomGoBtn" title="Set countdown (Enter)">Set ↵</button>
+                <button type="button" class="timer-custom-cancel-btn" id="timerCustomCancelBtn" title="Close (Esc)" aria-label="Close">✕</button>
+              </div>
+              <div class="timer-custom-chips">
+                <button type="button" class="timer-custom-chip" data-mins="15">15m</button>
+                <button type="button" class="timer-custom-chip" data-mins="20">20m</button>
+                <button type="button" class="timer-custom-chip" data-mins="30">30m</button>
+                <button type="button" class="timer-custom-chip" data-mins="60">60m</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Giant Digital Timer Card -->
+      <div class="timer-card" id="timerCard">
+        <div class="timer-phase-pill" id="timerPhasePill">STOPWATCH</div>
+        
+        <div class="timer-display" id="timerDisplay">00<span class="timer-colon">:</span>00.00</div>
+
+        <div class="timer-progress-wrap" id="timerProgressWrap" style="display: none;">
+          <div class="timer-progress-fill" id="timerProgressFill" style="width: 100%;"></div>
+        </div>
+
+        <div class="timer-ctrls">
+          <button class="timer-main-btn od-btn" id="timerStartPauseBtn"><span class="btn-text">Start</span></button>
+          <button class="timer-sec-btn od-btn" id="timerResetBtn"><span class="btn-text">Reset</span></button>
+          <button class="timer-sec-btn od-btn" id="timerSkipPhaseBtn" style="display: none;"><span class="btn-text">Next Phase →</span></button>
+        </div>
+      </div>
+
+      <!-- Session Log (collapsed one-liner) -->
+      <details class="timer-session-log session-log-drawer" id="timerSessionLog">
+        <summary class="session-log-header session-log-trigger">
+          <span>History (<span id="sessionLogCount">0</span>)</span>
+          <button class="session-clear-all-btn od-btn od-btn--ghost" id="clearAllTimerSessionsBtn" title="Clear all session history" style="display: none;" onclick="event.stopPropagation();">Clear Log</button>
+        </summary>
+        <div class="session-log-list" id="sessionLogList">
+          <span class="session-log-empty">No completed focus sessions yet. Hit Space or pick a sprint preset to start logging deep work.</span>
+        </div>
+      </details>
+
+    </main>
+
+    <!-- ======================================================================
+         MODE 2: ZETAMAC MENTAL MATH & ANALYTICS
+         ====================================================================== -->
+    <main class="arena-view" id="zetamac-view">
+      
+      <div class="zetamac-wrapper">
+        
+        <!-- Mental Math Minimal Telemetry Strip -->
+        <div class="arena-profile-card zm-analytics-card" id="zmAnalyticsCard">
+          <!-- Full Analytics View -->
+          <div class="zm-analytics-full" id="zmAnalyticsFull">
+            <div class="arena-profile-header">
+              <div class="zm-header-left">
+                <span class="arena-profile-title">Quant Mental Math</span>
+              </div>
+              <div class="arena-profile-actions">
+                <button class="arena-history-btn" id="zmHistoryModalBtn" title="View drill history">History</button>
+              </div>
+            </div>
+            <div class="arena-stats-grid zm-stats-compact-grid">
+              <div class="arena-stat-box">
+                <span class="arena-stat-lbl">Quant Rating</span>
+                <span class="arena-stat-val rating-accent" id="zmPbVal">--</span>
+              </div>
+              <div class="arena-stat-box">
+                <span class="arena-stat-lbl">Average Score</span>
+                <span class="arena-stat-val" id="zmAvgVal">--</span>
+              </div>
+              <div class="arena-stat-box">
+                <span class="arena-stat-lbl">Drills Done</span>
+                <span class="arena-stat-val" id="zmCountVal">0</span>
+              </div>
+              <div class="arena-stat-box">
+                <span class="arena-stat-lbl">Peak Net Pace</span>
+                <span class="arena-stat-val" id="zmBestRateVal">-- / min</span>
+              </div>
+            </div>
+
+            <!-- Compact Rating Progression Sparkline -->
+            <div class="arena-sparkline-wrap" id="zmSparklineWrap">
+              <div class="sparkline-header">
+                <span class="sparkline-title">Rating &amp; Pace Telemetry</span>
+                <span class="sparkline-trend" id="zmSparklineTrend">Awaiting baseline</span>
+              </div>
+              <div class="sparkline-chart-area" id="zmSparklineChart">
+                <span class="sparkline-empty-text">Zero sessions recorded. Start a drill to map speed, accuracy &amp; stamina.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collapsed Empty Strip (Rendered when zero drills exist) -->
+          <div class="zm-analytics-empty-strip" id="zmAnalyticsEmptyStrip" style="display: none;">
+            <div class="zm-empty-strip-left">
+              <span class="zm-empty-title">Quant Mental Math</span>
+              <span class="zm-empty-sep">&bull;</span>
+              <span class="zm-empty-note">Complete a session to establish your Quant Rating</span>
+            </div>
+            <div class="zm-empty-strip-right">
+              <button class="arena-history-btn" id="zmHistoryModalBtnEmpty" title="View complete drill history">History</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zetamac Play Screen with Integrated Top Config Strip -->
+        <div class="zetamac-play-card" id="zmPlayCard">
+          
+          <!-- Integrated Session Config Toolbar Strip -->
+          <div class="zm-play-card-header zm-unified-toolbar" id="zmConfigHeader">
+            <div class="zm-toolbar-section">
+              <span class="zm-toolbar-label">Target</span>
+              <div class="zm-segmented-control" id="zmDurationGroup">
+                <button class="zm-duration-btn" data-count="25">25</button>
+                <button class="zm-duration-btn active" data-count="50">50</button>
+                <button class="zm-duration-btn" data-count="100">100</button>
+                <button class="zm-duration-btn" data-count="250">250</button>
+                <button class="zm-duration-btn" data-count="all">All</button>
+              </div>
+            </div>
+            <div class="zm-toolbar-section zm-toolbar-right">
+              <span class="zm-pool-badge" id="zmPoolBadge">64 Values</span>
+              <a href="https://arithmetic.zetamac.com/" target="_blank" rel="noopener noreferrer" class="zm-official-btn" title="Practice timed 120s sprint on official Zetamac">Official Zetamac</a>
+            </div>
+          </div>
+
+          <!-- Idle / Practice Setup Screen -->
+          <div class="zm-screen" id="zmStartScreen">
+
+            <!-- Mode Selector Pills -->
+            <div class="zm-mode-selector-wrap">
+              <span class="zm-mode-select-lbl">MODE</span>
+              <div class="zm-mode-pills" id="zmModePills">
+                <button type="button" class="zm-mode-pill active" data-mode="easy">Easy (64)</button>
+                <button type="button" class="zm-mode-pill" data-mode="tables12">12×12 (121)</button>
+                <button type="button" class="zm-mode-pill" data-mode="zetamac_mul">Zetamac Mul (1,089)</button>
+                <button type="button" class="zm-mode-pill" data-mode="zetamac_div">Zetamac Div (1,089)</button>
+                <button type="button" class="zm-mode-pill" data-mode="zetamac_add">Zetamac Add (9.8k)</button>
+                <button type="button" class="zm-mode-pill" data-mode="zetamac_sub">Zetamac Sub (9.8k)</button>
+              </div>
+            </div>
+
+            <!-- Mode Progress Dashboard -->
+            <div class="zm-mode-dashboard" id="zmModeDashboard">
+              <div class="zm-mode-progress-header">
+                <div class="zm-mode-title-wrap">
+                  <span class="zm-mode-title" id="zmModeTitle">Easy Tables (2-9)</span>
+                  <span class="zm-lap-badge" id="zmLapBadge">Lap 1</span>
+                </div>
+                <div class="zm-mode-counts-wrap">
+                  <span class="zm-mode-count-highlight" id="zmMasteredRatio">0 / 64</span>
+                  <span class="zm-mode-pct" id="zmMasteredPct">0%</span>
+                </div>
+              </div>
+              <div class="zm-mode-track">
+                <div class="zm-mode-fill" id="zmModeProgressFill" style="width: 0%;"></div>
+              </div>
+              <div class="zm-mode-substats">
+                <span class="zm-substat-item">Remaining: <strong id="zmRemainingNum">64</strong></span>
+                <span class="zm-substat-item">Clean Rate: <strong id="zmAvgSolvePace">--</strong></span>
+                <span class="zm-substat-item">Mode PB Pace: <strong id="zmBestSolvePace">--</strong></span>
+              </div>
+            </div>
+
+            <!-- Progression Heatmap Drawer -->
+            <div class="zm-heatmap-section">
+              <button type="button" class="zm-heatmap-toggle-btn" id="zmHeatmapToggleBtn">Progression Heatmap ▾</button>
+              <div class="zm-heatmap-drawer" id="zmHeatmapDrawer" style="display: none;">
+                <div class="zm-heatmap-legend">
+                  <span class="zm-legend-item"><span class="zm-legend-box is-unsolved"></span> Unsolved</span>
+                  <span class="zm-legend-item"><span class="zm-legend-box is-mastered"></span> Mastered (&le;5s, 1st try)</span>
+                  <span class="zm-legend-item"><span class="zm-legend-box is-struggled"></span> Struggled (In Pool)</span>
+                </div>
+                <div class="zm-heatmap-canvas-container" id="zmHeatmapCanvasWrap">
+                  <canvas id="zmHeatmapCanvas" class="zm-heatmap-canvas" width="600" height="180"></canvas>
+                </div>
+                <div class="zm-heatmap-status" id="zmHeatmapStatus">Hover or tap any cell for problem details</div>
+              </div>
+            </div>
+
+            <!-- Start Session & Mode Reset Controls -->
+            <div class="zm-start-action-wrap">
+              <button class="zm-start-btn" id="zmStartBtn">Start Practice Session (50 remaining)</button>
+              <div class="zm-start-secondary-actions">
+                <button type="button" class="zm-reset-mode-btn is-locked" id="zmResetModeBtn" disabled title="Locked until 100% completion">🔒 Reset Mode (100% required)</button>
+              </div>
+              <div class="zm-start-hint"><kbd>Enter</kbd> to start</div>
+            </div>
+
+            <!-- Retained inputs & drawers for backward compatibility -->
+            <div class="zm-legacy-hidden" style="display: none;">
+              <div class="zm-operations-grid" id="zmSettingsTable">
+                <label class="zm-op-card active" for="zmOpMul" id="cardOpMul">
+                  <input type="checkbox" id="zmOpMul" class="zm-op-checkbox" checked data-op="*">
+                  <span class="zm-op-symbol">×</span>
+                  <span class="zm-op-name">Mul</span>
+                  <span class="zm-op-count-badge" id="zmCountBadgeMul">1,089 values</span>
+                </label>
+                <label class="zm-op-card" for="zmOpDiv" id="cardOpDiv">
+                  <input type="checkbox" id="zmOpDiv" class="zm-op-checkbox" data-op="/">
+                  <span class="zm-op-symbol">÷</span>
+                  <span class="zm-op-name">Div</span>
+                  <span class="zm-op-count-badge" id="zmCountBadgeDiv">2,167 values</span>
+                </label>
+                <label class="zm-op-card" for="zmOpAdd" id="cardOpAdd">
+                  <input type="checkbox" id="zmOpAdd" class="zm-op-checkbox" data-op="+">
+                  <span class="zm-op-symbol">+</span>
+                  <span class="zm-op-name">Add</span>
+                  <span class="zm-op-count-badge" id="zmCountBadgeAdd">9,801 values</span>
+                </label>
+                <label class="zm-op-card" for="zmOpSub" id="cardOpSub">
+                  <input type="checkbox" id="zmOpSub" class="zm-op-checkbox" data-op="-">
+                  <span class="zm-op-symbol">−</span>
+                  <span class="zm-op-name">Sub</span>
+                  <span class="zm-op-count-badge" id="zmCountBadgeSub">9,801 values</span>
+                </label>
+              </div>
+
+              <details class="zm-ranges-accordion" id="zmRangesAccordion">
+                <summary class="zm-ranges-summary"><span>Custom Ranges ⚙</span></summary>
+                <div class="zm-ranges-drawer">
+                  <input type="number" id="zmMulMin1" value="2"><input type="number" id="zmMulMax1" value="12">
+                  <input type="number" id="zmMulMin2" value="2"><input type="number" id="zmMulMax2" value="100">
+                  <input type="number" id="zmDivMin1" value="2"><input type="number" id="zmDivMax1" value="12">
+                  <input type="number" id="zmDivMin2" value="2"><input type="number" id="zmDivMax2" value="100">
+                  <input type="number" id="zmAddMin1" value="2"><input type="number" id="zmAddMax1" value="100">
+                  <input type="number" id="zmAddMin2" value="2"><input type="number" id="zmAddMax2" value="100">
+                  <input type="number" id="zmSubMin1" value="2"><input type="number" id="zmSubMax1" value="100">
+                  <input type="number" id="zmSubMin2" value="2"><input type="number" id="zmSubMax2" value="100">
+                  <button type="button" class="zm-reset-ranges-btn" id="zmResetRangesBtn">↺ Reset</button>
+                </div>
+              </details>
+            </div>
+          </div>
+
+          <!-- Active Practice Screen (Tool Interface) -->
+          <div class="zm-screen" id="zmGameScreen" style="display: none;">
+            <div class="zm-game-header">
+              <!-- Left: Progress -->
+              <div class="zm-hud-left">
+                <div class="zm-hud-progress-lbl">
+                  <span>PROBLEM</span>
+                  <strong><span id="zmCurrentNum">1</span> / <span id="zmTotalNum">50</span></strong>
+                </div>
+                <div class="zm-progress-track">
+                  <div class="zm-progress-fill" id="zmProgressBar" style="width: 0%;"></div>
+                </div>
+              </div>
+
+              <!-- Center: Metrics HUD (Elapsed, Pace, Accuracy, Stamina) -->
+              <div class="zm-hud-center">
+                <div class="zm-hud-metric">
+                  <span class="zm-timer-lbl">TIME</span>
+                  <span class="zm-timer-val" id="zmElapsedDigits">00:00</span>
+                </div>
+                <div class="zm-hud-metric">
+                  <span class="zm-score-lbl">PACE</span>
+                  <span class="zm-score-val" id="zmPaceDigits">--</span>
+                </div>
+                <div class="zm-hud-metric">
+                  <span class="zm-score-lbl">ACC</span>
+                  <span class="zm-score-val" id="zmHudAcc">100%</span>
+                </div>
+                <div class="zm-hud-metric">
+                  <span class="zm-score-lbl">STAMINA</span>
+                  <span class="zm-score-val" id="zmHudStamina">100%</span>
+                </div>
+              </div>
+
+              <!-- Right: Controls -->
+              <div class="zm-hud-right">
+                <button type="button" class="zm-hud-btn od-btn od-btn--ghost" id="zmSkipBtn" title="Skip problem (Tab)">Skip (Tab)</button>
+                <button type="button" class="zm-hud-btn od-btn od-btn--ghost" id="zmPauseBtn" title="Pause session (Space)">Pause</button>
+                <button type="button" class="zm-hud-btn od-btn od-btn--danger" id="zmEndBtn" title="Finish session early (Esc)">End</button>
+              </div>
+
+              <!-- Hidden compatibility elements for existing unit test assertions -->
+              <span id="zmTimerDigits" style="display:none">0</span>
+              <span id="zmScoreDigits" style="display:none">0</span>
+              <span id="zmStreakDigits" style="display:none">0</span>
+            </div>
+
+            <!-- The Big Problem Equation: Instant swap on correct typing -->
+            <div class="zm-equation-card">
+              <span class="zm-equation-text" id="zmProblemText">14 × 7</span>
+              <span class="zm-equals">=</span>
+              <input type="number" inputmode="numeric" pattern="[0-9]*" class="zm-answer-input od-input" id="zmAnswerInput" autocomplete="off" autofocus>
+            </div>
+
+            <div class="zm-game-footer-hint">
+              <span><kbd>Tab</kbd> skip &bull; <kbd>Space</kbd> pause &bull; <kbd>Esc</kbd> end</span>
+            </div>
+
+            <!-- Paused Screen Overlay -->
+            <div class="zm-paused-overlay" id="zmPausedOverlay" style="display: none;">
+              <div class="zm-paused-box">
+                <div class="zm-paused-title">Session Paused</div>
+                <p class="zm-paused-sub">Timer paused. Take a breath and resume when ready.</p>
+                <div class="zm-paused-actions">
+                  <button type="button" class="zm-start-btn" id="zmResumeBtn">Resume (Space)</button>
+                  <button type="button" class="arena-history-btn" id="zmEndFromPauseBtn">End Session</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- End / Result Screen: Quant Performance Scorecard -->
+          <div class="zm-screen zm-spartan-result" id="zmResultScreen" style="display: none;">
+            
+            <!-- Quant Rating Header Badge -->
+            <div class="zm-result-rating-banner">
+              <div class="zm-rating-num-wrap">
+                <span class="zm-rating-title-lbl">QUANT RATING</span>
+                <span class="zm-rating-score" id="zmResultRating">--</span>
+                <span class="zm-rating-delta" id="zmResultDelta">+0</span>
+              </div>
+            </div>
+
+            <div class="zm-result-statement">
+              You solved <span class="zm-result-num" id="zmFinalScore">0</span> problems.
+              <span class="zm-net-note">(<strong id="zmCleanMasteredResult" class="text-emerald">0</strong> clean mastered &bull; <strong id="zmStruggledResult" class="text-amber">0</strong> in pool &bull; Net: <strong id="zmNetScore">0</strong> pts)</span>
+            </div>
+
+            <!-- Mode Complete Milestone Notification -->
+            <div class="zm-mode-complete-banner" id="zmModeCompleteBanner" style="display:none;">
+              <span class="zm-milestone-title">🏆 Mode 100% Mastered!</span>
+              <p class="zm-milestone-sub" id="zmMilestoneSub">Entire problem pool conquered. Mode Reset is now unlocked!</p>
+            </div>
+
+            <div class="zm-summary-grid">
+              <div class="zm-sum-card">
+                <span class="zm-sum-lbl">Mastery Ratio</span>
+                <span class="zm-sum-val text-emerald" id="zmSumCompleted">0 / 0</span>
+              </div>
+              <div class="zm-sum-card">
+                <span class="zm-sum-lbl">Time</span>
+                <span class="zm-sum-val" id="zmSumTime">00:00</span>
+              </div>
+              <div class="zm-sum-card">
+                <span class="zm-sum-lbl">Throughput</span>
+                <span class="zm-sum-val" id="zmSpeedPpm">-- / min</span>
+              </div>
+              <div class="zm-sum-card">
+                <span class="zm-sum-lbl">Stamina</span>
+                <span class="zm-sum-val" id="zmSumStamina">100%</span>
+              </div>
+              <div class="zm-sum-card">
+                <span class="zm-sum-lbl">Accuracy</span>
+                <span class="zm-sum-val" id="zmSumAccuracy">100%</span>
+              </div>
+            </div>
+
+            <!-- Hidden compatibility elements -->
+            <span id="zmResultHighScore" style="display:none">0</span>
+            <span id="zmResultStreak" style="display:none">0</span>
+
+            <div class="zm-result-actions">
+              <button class="zm-start-btn" id="zmRestartBtn">Practice Again</button>
+              <button class="arena-history-btn" id="zmChangeSettingsBtn">Configure Set</button>
+            </div>
+            <div class="zm-restart-hint">Press <kbd>Space</kbd> or <kbd>Enter</kbd> to replay</div>
+
+            <!-- Breakdown / Review Drawer -->
+            <div class="zm-breakdown-wrap">
+              <button type="button" class="zm-breakdown-toggle-btn" id="zmBreakdownToggleBtn">View breakdown ▾</button>
+              <div class="zm-breakdown-drawer" id="zmBreakdownDrawer" style="display: none;">
+                <div class="zm-review-section" id="zmReviewSection">
+                  <div class="zm-review-header">
+                    <span class="zm-review-title">Review List (Missed or Skipped)</span>
+                    <button type="button" class="zm-drill-mistakes-btn" id="zmDrillMistakesBtn" style="display:none;">Drill These Mistakes</button>
+                  </div>
+                  <div class="zm-review-container" id="zmReviewContainer">
+                    <span class="text-dim">Flawless drill! No missed or skipped problems.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- ======================================================================
+         MODE 3: CODE TYPING & SPEED DRILLS (MONKEYTYPE / KEYBR INSPIRED)
+         ====================================================================== -->
+    <main class="arena-view" id="typing-view">
+      
+      <div class="typing-wrapper">
+        
+        <!-- Native Typing Performance Profile -->
+        <div class="arena-profile-card" id="typeProfileCard">
+          <div class="arena-profile-header">
+            <div class="arena-profile-title">
+              <span class="profile-title-text">Typing Velocity</span>
+              <span class="profile-title-sub">Keypress Cadence &bull; Speed &bull; Accuracy Telemetry</span>
+            </div>
+            <div class="arena-profile-actions">
+              <button type="button" class="arena-history-btn" id="typeHistoryModalBtn" title="View typing drill history">History</button>
+            </div>
+          </div>
+          <div class="arena-stats-grid zm-stats-compact-grid">
+            <div class="arena-stat-box">
+              <span class="arena-stat-lbl">Top Speed</span>
+              <span class="arena-stat-val rating-accent" id="typeTopWpmVal">-- WPM</span>
+            </div>
+            <div class="arena-stat-box">
+              <span class="arena-stat-lbl">Average Speed</span>
+              <span class="arena-stat-val solved-accent" id="typeAvgWpmVal">-- WPM</span>
+            </div>
+            <div class="arena-stat-box">
+              <span class="arena-stat-lbl">Overall Accuracy</span>
+              <span class="arena-stat-val streak-accent" id="typeOverallAccVal">--%</span>
+            </div>
+            <div class="arena-stat-box">
+              <span class="arena-stat-lbl">Snippets Done</span>
+              <span class="arena-stat-val" id="typeRunsVal">0</span>
+            </div>
+          </div>
+
+          <!-- Compact Velocity Progression Sparkline -->
+          <div class="arena-sparkline-wrap" id="typeSparklineWrap">
+            <div class="sparkline-header">
+              <span class="sparkline-title">Velocity Telemetry (Recent Runs)</span>
+              <span class="sparkline-trend" id="typeSparklineTrend">Awaiting baseline</span>
+            </div>
+            <div class="sparkline-chart-area" id="typeSparklineChart">
+              <span class="sparkline-empty-text">Zero sessions recorded. Complete a snippet to map cadence &amp; velocity.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Typing Category & Snippet Switcher Bar (2-Tier Domain Navigation) -->
+        <div class="typing-header-bar">
+          <div class="typing-domain-bar">
+            <div class="typing-domain-tabs" id="typeDomainTabs">
+              <button type="button" class="type-domain-btn active" data-domain="code">Code (CP)</button>
+              <button type="button" class="type-domain-btn" data-domain="prose">Concepts &amp; Biases</button>
+            </div>
+            <div class="typing-header-right-tools">
+              <button type="button" class="type-action-btn type-add-btn" id="typeAddSnippetBtn" title="Append new snippet to typing database">+ Add Snippet</button>
+            </div>
+          </div>
+          <div class="typing-subnav-row">
+            <div class="typing-preset-tabs" id="typeCategoryTabs">
+              <button type="button" class="type-preset-btn active" data-cat="algorithms" data-domain="code">All Code</button>
+              <button type="button" class="type-preset-btn" data-cat="algebra" data-domain="code">Algebra</button>
+              <button type="button" class="type-preset-btn" data-cat="data_structures" data-domain="code">Data Structures</button>
+              <button type="button" class="type-preset-btn" data-cat="graphs" data-domain="code">Graphs</button>
+              <button type="button" class="type-preset-btn" data-cat="dp" data-domain="code">DP</button>
+              <button type="button" class="type-preset-btn" data-cat="strings" data-domain="code">Strings</button>
+              <button type="button" class="type-preset-btn" data-cat="geometry" data-domain="code">Geometry</button>
+              <button type="button" class="type-preset-btn is-hidden" data-cat="all" data-domain="prose">All Concepts</button>
+              <button type="button" class="type-preset-btn is-hidden" data-cat="biases" data-domain="prose">Cognitive Biases</button>
+              <button type="button" class="type-preset-btn is-hidden" data-cat="complexity" data-domain="prose">Complexity Science</button>
+            </div>
+            <div class="typing-algo-tabs-wrap">
+              <span class="algo-select-label">Snippet:</span>
+              <div class="typing-algo-tabs" id="typeAlgoTabs"></div>
+              <select class="typing-algo-select visually-hidden-select" id="typeAlgoSelect" style="display: none;"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Typing Card (Monkeytype-style Unified HUD & Canvas) -->
+        <div class="typing-card" id="typingCard">
+          <div class="typing-hud-strip">
+            <div class="typing-hud-left">
+              <span class="typing-snippet-category-pill" id="typeSnippetCat">Algebra</span>
+              <span class="typing-hud-sep">&bull;</span>
+              <span class="typing-snippet-title" id="typeSnippetTitle">Binary Exponentiation (binpow)</span>
+            </div>
+            <div class="typing-hud-center typing-stats-live">
+              <div class="t-stat">
+                <span class="t-stat-k">WPM:</span>
+                <span class="t-stat-v" id="typeWpm">0</span>
+              </div>
+              <span class="typing-stat-sep">&bull;</span>
+              <div class="t-stat">
+                <span class="t-stat-k">ACC:</span>
+                <span class="t-stat-v" id="typeAccuracy">100%</span>
+              </div>
+              <span class="typing-stat-sep">&bull;</span>
+              <div class="t-stat">
+                <span class="t-stat-k">TIME:</span>
+                <span class="t-stat-v" id="typeTime">0s</span>
+              </div>
+            </div>
+            <div class="typing-hud-right">
+              <div class="typing-esc-hint" id="typingEscBadge" title="Click or press Esc to toggle typing focus">
+                <kbd class="esc-kbd">esc</kbd> <span class="esc-lbl" id="typingEscLbl">unfocus</span>
+              </div>
+              <button type="button" class="type-action-btn" id="typeRestartBtn" title="Restart Snippet (Tab)">↺ Restart (Tab)</button>
+              <button type="button" class="type-action-btn primary type-refresh-btn" id="typeRefreshBtn" title="Next Snippet (Enter)">Next &rarr; (Enter)</button>
+              <button type="button" class="type-action-btn type-zen-exit-btn" id="typeZenExitBtn" title="Exit Zen Mode (Z / Esc)">✕ Exit Zen (Z)</button>
+            </div>
+          </div>
+
+          <!-- Code Snippet Display with Character Highlighting (Zero blur obstruction) -->
+          <div class="typing-display-box is-unfocused" id="typingDisplayBox" tabindex="0">
+            <div class="typing-code-render" id="typeCodeRender"></div>
+            <div class="typing-focus-banner" id="typingFocusBanner">
+              <span class="focus-banner-icon">⌨</span>
+              <span class="focus-banner-text" id="typingFocusBannerText">Click or press any key to focus</span>
+            </div>
+            <!-- Invisible input for keyboard capture -->
+            <textarea class="typing-hidden-input" id="typeHiddenInput" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea>
+          </div>
+
+          <!-- Completion Results Summary Modal Overlay -->
+          <div class="typing-results-overlay" id="typingResultsModal" style="display: none;">
+            <div class="typing-results-dialog">
+              <div class="results-badge-ribbon" id="resultsBadge">SNIPPET COMPLETED</div>
+              <h3 class="results-title" id="resultsAlgoTitle">Binary Exponentiation</h3>
+              <div class="results-metrics-grid">
+                <div class="r-metric-box">
+                  <span class="r-metric-val text-cyan" id="resultsWpm">0</span>
+                  <span class="r-metric-lbl">Net WPM</span>
+                </div>
+                <div class="r-metric-box">
+                  <span class="r-metric-val" id="resultsAccuracy">100%</span>
+                  <span class="r-metric-lbl">Accuracy</span>
+                </div>
+                <div class="r-metric-box">
+                  <span class="r-metric-val" id="resultsTime">0.0s</span>
+                  <span class="r-metric-lbl">Time Taken</span>
+                </div>
+                <div class="r-metric-box" id="resultsExtraMetricBox">
+                  <span class="r-metric-val text-gold" id="resultsPbComparison">First record on file</span>
+                  <span class="r-metric-lbl" id="resultsExtraMetricLbl">Snippet Record</span>
+                </div>
+              </div>
+
+              <!-- Dedicated Mental Model / Takeaway box for Cognitive mode -->
+              <div class="results-takeaway-box" id="resultsTakeawayBox" style="display: none;">
+                <div class="takeaway-header">
+                  <span class="takeaway-tag">MENTAL MODEL</span>
+                  <span class="takeaway-title" id="resultsTakeawayTitle"></span>
+                </div>
+                <p class="takeaway-text" id="resultsTakeawayText"></p>
+              </div>
+
+              <div class="results-actions">
+                <button type="button" class="results-btn-retry od-btn od-btn--ghost" id="resultsRetryBtn">⟳ Retry (Tab)</button>
+                <button type="button" class="results-btn-next od-btn od-btn--primary" id="resultsNextBtn">Next Snippet → (Enter)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="typing-hint">
+            <span><kbd>Any Key</kbd> to type &bull; <kbd>Esc</kbd> unfocus &bull; <kbd>Tab</kbd> restart &bull; <kbd>Z</kbd> Zen</span>
+          </div>
+        </div>
+
+      </div>
+
+    </main>
+
+    <!-- ======================================================================
+         MODE 4: QUANT & PROBABILITY PUZZLES ARENA
+         ====================================================================== -->
+    <main class="arena-view" id="puzzles-view">
+      <script id="initialPuzzleData" type="application/json">{{ initial_puzzle|tojson|safe }}</script>
+      <div class="puzzles-container" style="max-width: 100%; margin: 0; padding: 0;">
+
+        <!-- Filter & Toolbar Bar -->
+        <section class="puzzles-toolbar-card">
+          <div class="toolbar-left">
+            <!-- Topic Select -->
+            <div class="filter-group">
+              <div class="custom-pill-select-wrap">
+                <select id="topicSelect" onchange="onFilterChange()" class="puzzles-select visually-hidden-select" style="display: none;">
+                  <option value="all">All Topics</option>
+                  <option value="Probability & Expectation">Probability & Expectation</option>
+                  <option value="Brainteasers & Logic">Brainteasers & Logic</option>
+                  <option value="Discrete Math & Combinatorics">Discrete Math & Combinatorics</option>
+                  <option value="Game Theory & Strategy">Game Theory & Strategy</option>
+                  <option value="Stochastic Calculus & Martingales">Stochastic & Martingales</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Source Select -->
+            <div class="filter-group">
+              <div class="custom-pill-select-wrap">
+                <select id="sourceSelect" onchange="onFilterChange()" class="puzzles-select visually-hidden-select" style="display: none;">
+                  <option value="all">All Sources</option>
+                  <option value="Green Book">Xinfeng Zhou: Green Book</option>
+                  <option value="Brainstellar">Brainstellar / Heard on the Street</option>
+                  <option value="Mosteller">Mosteller: 50 Challenging Problems</option>
+                  <option value="Quadeye">HFT Classics: Jane St / Quadeye</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Unsolved Only Toggle -->
+            <button id="unsolvedToggleBtn" onclick="toggleUnsolvedOnly()" class="puzzle-pill-btn">
+              <span id="unsolvedBtnText">Unsolved Only</span>
+            </button>
+
+            <!-- Search Input -->
+            <div class="search-input-wrap">
+              <input type="text" id="puzzlesSearch" oninput="onSearchInput()" placeholder="Search puzzles..." class="puzzles-search-box od-input">
+            </div>
+          </div>
+
+          <div class="toolbar-right">
+            <span class="mastery-summary-pill" id="masterySummaryPill">0 Mastered</span>
+          </div>
+        </section>
+
+        <!-- Main Problem Viewer Card -->
+        <div class="puzzle-main-card" id="puzzleCardContainer">
+          <div class="card-meta-bar">
+            <div class="puzzle-breadcrumb-line">
+              <span class="puzzle-bc-source" id="cardSource">{{ initial_puzzle.source if initial_puzzle and initial_puzzle.source else 'Xinfeng Zhou: Green Book' }}</span>
+              <span class="puzzle-bc-sep">›</span>
+              <span class="puzzle-bc-cat" id="cardCategory">{{ initial_puzzle.category if initial_puzzle and initial_puzzle.category else 'Probability & Expectation' }}</span>
+              <span class="puzzle-bc-sep">›</span>
+              <span class="puzzle-bc-diff diff-pill" id="cardDifficulty">{{ (initial_puzzle.difficulty or 'MEDIUM')|upper if initial_puzzle else 'MEDIUM' }}</span>
+            </div>
+            <div class="card-counter-wrap">
+              <span class="puzzle-index-label" id="cardCounter">Problem 1 of {{ total_puzzles or 315 }}</span>
+            </div>
+          </div>
+
+          <h1 class="puzzle-full-title" id="cardTitle">{{ initial_puzzle.title if initial_puzzle else 'Brainteaser' }}</h1>
+
+          <!-- Problem Statement Block with KaTeX Math Rendering -->
+          <div class="puzzle-question-box" id="cardQuestion">{{ initial_puzzle.question if initial_puzzle else '' }}</div>
+
+          <!-- Optional Hint Drawer -->
+          <div class="puzzle-hint-box" id="cardHintBox" style="display: none;">
+            <span class="hint-label">Hint:</span>
+            <span class="hint-text" id="cardHintText"></span>
+          </div>
+
+          <!-- Action Button Controls -->
+          <div class="puzzle-action-bar">
+            <div class="action-left">
+              <button class="pz-btn pz-nav-btn od-btn od-btn--ghost" onclick="prevPuzzle()">← Previous</button>
+              <button class="pz-btn pz-shuffle-btn od-btn od-btn--ghost" onclick="shufflePuzzle()">Random</button>
+              <button class="pz-btn pz-nav-btn od-btn od-btn--ghost" onclick="nextPuzzle()">Next →</button>
+            </div>
+
+            <div class="action-right">
+              <button class="pz-btn pz-toggle-btn od-btn od-btn--ghost" id="toggleSolBtn" onclick="toggleSolution()">
+                <span id="toggleSolText">Reveal Solution</span>
+              </button>
+              <button class="pz-btn pz-master-btn od-btn od-btn--ghost" id="masterBtn" onclick="toggleMasteredCurrent()">
+                <span id="masterBtnText">Mark Mastered</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Mathematical Solution Drawer (KaTeX Enabled) -->
+          <div class="puzzle-solution-box" id="solutionDrawer" style="display: none;">
+            <div class="solution-box-header">
+              <span class="solution-header-title">Solution</span>
+            </div>
+            <div class="solution-body-content" id="cardSolution">
+              <!-- Dynamically populated and rendered with KaTeX -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Puzzles Queue Strip (6-8 preview chips) -->
+        <section class="upcoming-puzzles-strip" id="upcomingPuzzlesSection">
+          <div class="upcoming-puzzles-header">
+            <h3 class="upcoming-puzzles-title">Upcoming Puzzles</h3>
+            <span class="upcoming-puzzles-hint">Click any chip to jump directly</span>
+          </div>
+          <div class="upcoming-puzzles-grid" id="upcomingPuzzlesGrid">
+            <!-- Populated dynamically by arena.js -->
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Mental Math All History Modal -->
+    <div class="modal-overlay" id="zmHistoryModal" style="display: none;">
+      <div class="modal-dialog modal-dialog-wide">
+        <div class="modal-header">
+          <h3>Mental Math Drill History (From Beginning)</h3>
+          <button class="modal-close-btn" id="zmCloseHistoryBtn" aria-label="Close Mental Math Drill History">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="history-summary-strip" id="zmHistorySummary">
+            <span>Total Sessions: <strong id="zmHistTotalSessions">0</strong></span>
+            <span>All-Time Best: <strong id="zmHistAllTimePb">0</strong></span>
+            <span>Lifetime Solves: <strong id="zmHistLifetimeSolves">0</strong></span>
+          </div>
+          <div class="history-table-wrapper">
+            <table class="history-table" id="zmHistoryTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Date & Time</th>
+                  <th>Rating</th>
+                  <th>Duration</th>
+                  <th>Ops</th>
+                  <th>Solved</th>
+                  <th>Speed</th>
+                  <th>Stamina</th>
+                </tr>
+              </thead>
+              <tbody id="zmHistoryTableBody">
+                <tr><td colspan="8" class="text-center text-dim">No drill history recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="modal-btn-cancel" id="zmClearHistoryBtn" title="Clear only mental math history">Clear History</button>
+          <button class="modal-btn-primary" id="zmDoneHistoryBtn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing History Modal Overlay -->
+    <div class="modal-overlay" id="typingHistoryModal" style="display: none;">
+      <div class="modal-dialog modal-dialog--wide">
+        <div class="modal-header">
+          <h3>Typing Drill History</h3>
+          <button type="button" class="modal-close-btn" id="typeHistoryCloseBtn" aria-label="Close Typing History Modal">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="history-table-wrapper">
+            <table class="history-table" id="typeHistoryTable">
+              <thead>
+                <tr>
+                  <th>Time</th>
+                  <th>Snippet</th>
+                  <th>Domain</th>
+                  <th>WPM</th>
+                  <th>Accuracy</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="typeHistoryTableBody">
+                <tr><td colspan="6" class="text-center text-dim">No typing history recorded yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="modal-btn-cancel" id="typeClearHistoryBtn" title="Clear typing history">Clear History</button>
+          <button type="button" class="modal-btn-primary" id="typeDoneHistoryBtn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing Database Admin Modal (Password Protected) -->
+    <div class="modal-overlay" id="typingAdminModal" style="display: none;">
+      <div class="modal-dialog">
+        <div class="modal-header">
+          <h3>Append Typing Snippet</h3>
+          <button type="button" class="modal-close-btn" id="typeAdminCloseBtn" aria-label="Close Append Typing Snippet Modal">✕</button>
+        </div>
+        <form id="typingAdminForm" class="modal-body" style="display: flex; flex-direction: column; gap: 10px;">
+          <div>
+            <label for="typeAdminTitle" style="display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px;">TITLE</label>
+            <input type="text" id="typeAdminTitle" class="od-input" style="width: 100%;" placeholder="e.g. Dinic's Max Flow or Anchoring Bias" required>
+          </div>
+          <div>
+            <label for="typeAdminCategory" style="display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px;">CATEGORY</label>
+            <select id="typeAdminCategory" class="od-input" style="width: 100%;">
+              <option value="biases">Cognitive Biases</option>
+              <option value="complexity">Complexity Science</option>
+              <option value="algebra">Algebra</option>
+              <option value="data_structures">Data Structures</option>
+              <option value="graphs">Graphs</option>
+              <option value="dp">Dynamic Programming</option>
+              <option value="strings">Strings</option>
+              <option value="geometry">Geometry &amp; Math</option>
+            </select>
+          </div>
+          <div>
+            <label for="typeAdminCode" style="display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px;">SNIPPET TEXT / CODE</label>
+            <textarea id="typeAdminCode" class="od-input" rows="7" style="width: 100%; font-family: var(--font-mono);" placeholder="Paste or write text passage or C++ code..." required></textarea>
+          </div>
+          <div>
+            <label for="typeAdminPassword" style="display: block; font-size: 11px; color: var(--text-dim); margin-bottom: 4px;">ADMIN PASSWORD</label>
+            <input type="password" id="typeAdminPassword" class="od-input" style="width: 100%;" placeholder="Enter admin password" required>
+          </div>
+          <div id="typeAdminStatusMsg" style="font-size: 11px; color: var(--red); display: none;"></div>
+          <div class="modal-footer" style="padding: 8px 0 0 0; border-top: 1px solid var(--line);">
+            <button type="button" class="modal-btn-cancel" id="typeAdminCancelBtn">Cancel</button>
+            <button type="submit" class="modal-btn-primary od-btn od-btn--primary" id="typeAdminSubmitBtn">Save Snippet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Arena Script Logic -->
+  <script defer src="/static/js/modules/audio-ui.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/nav.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/timer.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/math.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/typing.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/zen.js?v={{ asset_version|default('3.0') }}"></script>
+  <script defer src="/static/js/modules/puzzles.js?v={{ asset_version|default('3.0') }}"></script>
+</body>
+</html>

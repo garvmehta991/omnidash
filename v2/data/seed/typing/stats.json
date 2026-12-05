@@ -1,0 +1,189 @@
+{
+  "bestWpm": 88,
+  "totalWpmSum": 240,
+  "runs": 3,
+  "totalCorrectKeys": 600,
+  "totalKeysTyped": 610,
+  "snippetPbs": {
+    "binpow": 88
+  },
+  "completedIds": [
+    "binpow",
+    "extgcd",
+    "dsu"
+  ],
+  "lastSnippetId": "dsu",
+  "history": [
+    {
+      "date": "Drill #1",
+      "timestamp": 1792920245777,
+      "id": "binpow",
+      "title": "Binary Exponentiation (binpow)",
+      "category": "Algebra",
+      "wpm": 88,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #2",
+      "timestamp": 1792923845777,
+      "id": "accountability_diffusion_in_ai",
+      "title": "accountability diffusion in ai",
+      "category": "Drill",
+      "wpm": 43,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #3",
+      "timestamp": 1792927445777,
+      "id": "action_bias",
+      "title": "action bias",
+      "category": "Drill",
+      "wpm": 46,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #4",
+      "timestamp": 1792931045777,
+      "id": "ai_literacy_gap",
+      "title": "ai literacy gap",
+      "category": "Drill",
+      "wpm": 35,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #5",
+      "timestamp": 1792934645777,
+      "id": "crt",
+      "title": "crt",
+      "category": "Drill",
+      "wpm": 27,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #6",
+      "timestamp": 1792938245777,
+      "id": "dsu",
+      "title": "Disjoint Set Union (DSU with Rank)",
+      "category": "Data Structures",
+      "wpm": 24,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #7",
+      "timestamp": 1792941845777,
+      "id": "euler_phi",
+      "title": "euler phi",
+      "category": "Drill",
+      "wpm": 28,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #8",
+      "timestamp": 1792945445777,
+      "id": "extgcd",
+      "title": "Extended Euclidean Algorithm",
+      "category": "Algebra",
+      "wpm": 30,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "acc": 98,
+      "category": "Algebra",
+      "date": "Drill #1",
+      "id": "binpow",
+      "timeSecs": 14.2,
+      "timestamp": 1792948888385,
+      "title": "Binary Exponentiation (binpow)",
+      "wpm": 88
+    },
+    {
+      "date": "Drill #9",
+      "timestamp": 1792949045777,
+      "id": "linear_diophantine",
+      "title": "linear diophantine",
+      "category": "Drill",
+      "wpm": 23,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #10",
+      "timestamp": 1792952645777,
+      "id": "linear_sieve",
+      "title": "Linear Sieve (Smallest Prime Factor)",
+      "category": "Algebra",
+      "wpm": 21,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "acc": 87,
+      "category": "Algebra",
+      "date": "12:02:04 AM",
+      "id": "linear_sieve",
+      "timeSecs": 95.295,
+      "timestamp": 1792953124462,
+      "title": "Linear Sieve (Smallest Prime Factor)",
+      "wpm": 29
+    },
+    {
+      "date": "Drill #11",
+      "timestamp": 1792956245777,
+      "id": "miller_rabin",
+      "title": "miller rabin",
+      "category": "Drill",
+      "wpm": 24,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "date": "Drill #12",
+      "timestamp": 1792959845777,
+      "id": "mod_inverse",
+      "title": "Modular Inverse (Linear Range)",
+      "category": "Algebra",
+      "wpm": 1,
+      "acc": 98,
+      "timeSecs": 14.2
+    },
+    {
+      "acc": 88,
+      "category": "Complexity Science",
+      "date": "12:25:50 AM",
+      "id": "flock_n_roll",
+      "timeSecs": 122.987,
+      "timestamp": 1793040950626,
+      "title": "Flock'n Roll (Vicsek & Boids Flocking)",
+      "wpm": 34
+    },
+    {
+      "acc": 91,
+      "category": "Dynamic Programming",
+      "date": "06:11:14 PM",
+      "id": "knapsack",
+      "timeSecs": 122.172,
+      "timestamp": 1793277674681,
+      "title": "0/1 Knapsack with Space Optimization",
+      "wpm": 26
+    },
+    {
+      "acc": 90,
+      "category": "Dynamic Programming",
+      "date": "09:33:58 PM",
+      "id": "lis",
+      "timeSecs": 81.366,
+      "timestamp": 1793289838206,
+      "title": "Longest Increasing Subsequence (O(N log N))",
+      "wpm": 32
+    }
+  ],
+  "historyCleared": false
+}
