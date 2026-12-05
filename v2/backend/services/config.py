@@ -125,25 +125,13 @@ def save_config(new_cfg: Dict[str, Any], allow_internal: bool = False) -> bool:
 
 
 def load_courses() -> Dict[str, Any]:
-    """Loads course link definitions from SQLite database (authoritative source)."""
-    default_courses = {
-        "MSO-103": {"url": "https://drive.google.com/drive/folders/1F-F5U5-77YSIRBcquPcS13yukOvNPTO0", "name": "Optimisation Models for Managers"},
-        "HSS-210": {"url": "https://drive.google.com/drive/folders/1etLbPzgBDjBldg7mjm5v9mOSMtwN2Wy6", "name": "Personality, Self & Consciousness"},
-        "MAB-103": {"url": "https://drive.google.com/drive/folders/1hZAbn1MlG-YKuCtMAriFOZ7gWQtns3B3", "name": "Numerical Methods"},
-        "MSI-101": {"url": "https://drive.google.com/drive/folders/1wdYSCK3EbwrjwWvIp3vmHLhyyfjsku2n", "name": "Fundamentals of Management"},
-        "CSC-203": {"url": "https://drive.google.com/drive/folders/19SDBc8MXZFFd-6PXlDHzcxv_TqGYdQE_", "name": "Design and Analysis of Algorithms"},
-        "CSC-201": {"url": "https://drive.google.com/drive/folders/13nTlyopSL0ovlQCfjAWjDogv0Gbo_VAe", "name": "Computer Organization & Architecture"},
-        "CST-107": {"url": "https://drive.google.com/drive/folders/1vWeVAnN_JIt9lAeGtuGHQd9VmHTVu7tW", "name": "Cryptography"},
-    }
+    """Loads course link definitions from PostgreSQL (`courses` table)."""
     with _config_lock:
         try:
-            db_c = db_load_courses()
-            if db_c:
-                return db_c
+            return db_load_courses()
         except Exception as e:
-            logger.warning("SQLite db_load_courses error, falling back to defaults: %s", e)
-
-        return default_courses
+            logger.warning("db_load_courses error, falling back to empty dict: %s", e)
+            return {}
 
 
 def save_courses(courses: Dict[str, Any]) -> bool:

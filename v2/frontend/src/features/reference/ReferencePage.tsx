@@ -1,14 +1,34 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Calendar, Copy, Keyboard, Save, Settings, Terminal } from 'lucide-react';
+import { Calendar, Copy, Keyboard, Link2, Save, Settings, Terminal } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { ConfigData } from '../../lib/types';
-import { Button, Card, Input } from '../../components/ui/Primitives';
+import { Button, Card, Input, PillTabs } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
+import { GoogleConnectionsPanel } from './GoogleConnectionsPanel';
 
-export const ReferencePage: React.FC = () => {
+type ReferenceTab = 'connections' | 'settings' | 'guide';
+
+export const ReferencePage: React.FC<{
+  initialTab?: string | null;
+  onClearInitialTab?: () => void;
+}> = ({ initialTab, onClearInitialTab }) => {
   const { showToast } = useToast();
   const [cfg, setCfg] = useState<ConfigData>({});
   const [saving, setSaving] = useState(false);
+  const [tab, setTab] = useState<ReferenceTab>(() => {
+    if (initialTab === 'connections' || initialTab === 'settings' || initialTab === 'guide') {
+      return initialTab;
+    }
+    const q = new URLSearchParams(window.location.search).get('tab');
+    return q === 'connections' || q === 'guide' ? q : 'connections';
+  });
+
+  useEffect(() => {
+    if (initialTab === 'connections' || initialTab === 'settings' || initialTab === 'guide') {
+      setTab(initialTab);
+      onClearInitialTab?.();
+    }
+  }, [initialTab, onClearInitialTab]);
 
   const loadConfig = useCallback(async () => {
     try {
@@ -56,108 +76,175 @@ export const ReferencePage: React.FC = () => {
     }
   };
 
+  const handleTabChange = (next: ReferenceTab) => {
+    setTab(next);
+    const params = new URLSearchParams(window.location.search);
+    params.set('tab', next);
+    window.history.replaceState({}, '', `/reference?${params.toString()}`);
+  };
+
   return (
-    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-6 space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
-          Help &amp; Workspace Settings
-        </h1>
-        <p className="mt-1 text-sm text-[var(--text-dim)]">
-          Configure personal workspace metadata, calendar feeds, and keyboard workflows.
-        </p>
+    <div className="mx-auto max-w-[1200px] px-4 sm:px-6 py-6 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
+            Connections, Settings &amp; Guide
+          </h1>
+          <p className="mt-1 text-sm text-[var(--text-dim)]">
+            Google Calendar, Gmail &amp; selective Drive folder sync alongside workspace configuration.
+          </p>
+        </div>
+
+        <PillTabs
+          value={tab}
+          onChange={handleTabChange}
+          options={[
+            {
+              id: 'connections',
+              label: 'Google Connections',
+              icon: <Link2 className="h-3.5 w-3.5" />,
+            },
+            {
+              id: 'settings',
+              label: 'Workspace Settings',
+              icon: <Settings className="h-3.5 w-3.5" />,
+            },
+            {
+              id: 'guide',
+              label: 'Guide & Shortcuts',
+              icon: <Keyboard className="h-3.5 w-3.5" />,
+            },
+          ]}
+        />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
-        {/* Settings Form */}
-        <Card className="space-y-4">
-          <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
-            <Settings className="h-4 w-4 text-[var(--sec-text-accent)]" />
-            Workspace Configuration
-          </div>
+      {tab === 'connections' && (
+        <div role="tabpanel" aria-label="Google Connections">
+          <GoogleConnectionsPanel />
+        </div>
+      )}
 
-          <form onSubmit={handleSaveSettings} className="space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+      {tab === 'settings' && (
+        <div role="tabpanel" aria-label="Workspace Settings">
+          <Card className="space-y-4 max-w-2xl">
+            <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
+              <Settings className="h-4 w-4 text-[var(--sec-text-accent)]" />
+              Workspace Configuration
+            </div>
+
+            <form onSubmit={handleSaveSettings} className="space-y-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="ref-display-name"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Display Name
+                  </label>
+                  <Input
+                    id="ref-display-name"
+                    value={cfg.display_name || ''}
+                    onChange={(e) => setCfg({ ...cfg, display_name: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ref-batch"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Batch
+                  </label>
+                  <Input
+                    id="ref-batch"
+                    value={cfg.batch || ''}
+                    onChange={(e) => setCfg({ ...cfg, batch: e.target.value })}
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-                  Display Name
+                <label
+                  htmlFor="ref-target-role"
+                  className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                >
+                  Target Role
                 </label>
                 <Input
-                  value={cfg.display_name || ''}
-                  onChange={(e) => setCfg({ ...cfg, display_name: e.target.value })}
+                  id="ref-target-role"
+                  value={cfg.target_role || ''}
+                  onChange={(e) => setCfg({ ...cfg, target_role: e.target.value })}
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Batch</label>
-                <Input
-                  value={cfg.batch || ''}
-                  onChange={(e) => setCfg({ ...cfg, batch: e.target.value })}
-                />
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label
+                    htmlFor="ref-milestone-label"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Milestone Label
+                  </label>
+                  <Input
+                    id="ref-milestone-label"
+                    value={cfg.intern_target_title || ''}
+                    onChange={(e) => setCfg({ ...cfg, intern_target_title: e.target.value })}
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ref-milestone-date"
+                    className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                  >
+                    Milestone Date
+                  </label>
+                  <Input
+                    id="ref-milestone-date"
+                    value={cfg.intern_target_date || ''}
+                    onChange={(e) => setCfg({ ...cfg, intern_target_date: e.target.value })}
+                  />
+                </div>
               </div>
-            </div>
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">Target Role</label>
-              <Input
-                value={cfg.target_role || ''}
-                onChange={(e) => setCfg({ ...cfg, target_role: e.target.value })}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-                  Milestone Label
+                <label
+                  htmlFor="ref-refresh-interval"
+                  className="mb-1 block text-xs font-medium text-[var(--text-muted)]"
+                >
+                  Background Refresh Interval (seconds, min 60)
                 </label>
                 <Input
-                  value={cfg.intern_target_title || ''}
-                  onChange={(e) => setCfg({ ...cfg, intern_target_title: e.target.value })}
+                  id="ref-refresh-interval"
+                  type="number"
+                  min={60}
+                  max={86400}
+                  value={cfg.refresh_interval_seconds ?? 600}
+                  onChange={(e) =>
+                    setCfg({
+                      ...cfg,
+                      refresh_interval_seconds: Number(e.target.value || 600),
+                    })
+                  }
                 />
               </div>
-              <div>
-                <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-                  Milestone Date
-                </label>
-                <Input
-                  value={cfg.intern_target_date || ''}
-                  onChange={(e) => setCfg({ ...cfg, intern_target_date: e.target.value })}
-                />
+
+              <div className="pt-2">
+                <Button type="submit" variant="primary" size="md" disabled={saving}>
+                  <Save className="h-4 w-4" />
+                  {saving ? 'Saving…' : 'Save Settings'}
+                </Button>
               </div>
-            </div>
+            </form>
+          </Card>
+        </div>
+      )}
 
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--text-muted)]">
-                Background Refresh Interval (seconds, min 60)
-              </label>
-              <Input
-                type="number"
-                min={60}
-                max={86400}
-                value={cfg.refresh_interval_seconds ?? 600}
-                onChange={(e) =>
-                  setCfg({
-                    ...cfg,
-                    refresh_interval_seconds: Number(e.target.value || 600),
-                  })
-                }
-              />
-            </div>
-
-            <div className="pt-2">
-              <Button type="submit" variant="primary" size="md" disabled={saving}>
-                <Save className="h-4 w-4" />
-                {saving ? 'Saving…' : 'Save Settings'}
-              </Button>
-            </div>
-          </form>
-        </Card>
-
-        {/* Guides & Shortcuts */}
-        <div className="space-y-6">
+      {tab === 'guide' && (
+        <div role="tabpanel" aria-label="Guide & Shortcuts" className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           <Card className="space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
                 <Calendar className="h-4 w-4 text-[var(--ok)]" />
-                Calendar Subscription
+                Outbound Calendar Subscription
               </div>
               <Button variant="tonal" size="sm" onClick={copyIcs}>
                 <Copy className="h-3.5 w-3.5" /> Copy .ics URL
@@ -178,34 +265,36 @@ export const ReferencePage: React.FC = () => {
               Quick Capture Syntax
             </div>
             <div className="space-y-2 text-xs text-[var(--text-muted)]">
-              <div className="rounded-xl bg-[var(--bg)] border border-[var(--line)] p-3">
+              <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] p-3">
                 <code className="font-mono text-[var(--sec-text-accent)]">dl: OS Lab due Fri 23:59</code>
                 <p className="mt-1 text-[var(--text-dim)]">Creates a deadline directly in your task list.</p>
               </div>
-              <div className="rounded-xl bg-[var(--bg)] border border-[var(--line)] p-3">
+              <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] p-3">
                 <code className="font-mono text-[var(--sec-text-accent)]">note: Review DP bitmask trick</code>
-                <p className="mt-1 text-[var(--text-dim)]">Saves a scratchpad note on the Home Tasks tab.</p>
+                <p className="mt-1 text-[var(--text-dim)]">Saves a scratchpad note on the Dashboard Tasks tab.</p>
               </div>
             </div>
           </Card>
 
-          <Card className="space-y-3">
+          <Card className="lg:col-span-2 space-y-3">
             <div className="flex items-center gap-2 text-base font-semibold text-[var(--text)]">
               <Keyboard className="h-4 w-4 text-[var(--sec-text-accent)]" />
               Essential Shortcuts
             </div>
-            <div className="grid grid-cols-2 gap-2 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-xs">
               {[
                 ['Search / Palette', 'Ctrl + K'],
+                ['Switch Tabs (Prev / Next)', '[ / ]'],
                 ['Daily Rituals', 'r'],
-                ['Home / Profile / Arena / Vault', 'Alt + 1..4'],
+                ['Dashboard / Profile / Arena / Vault', 'Alt + 1..4'],
+                ['Connections & Settings', 'Alt + 5'],
                 ['Help / Shortcuts', '?'],
                 ['Arena Timer Start/Pause', 'Space'],
                 ['Arena Zen Mode', 'Z'],
               ].map(([label, keys]) => (
                 <div
                   key={label}
-                  className="flex items-center justify-between gap-2 rounded-xl bg-[var(--bg)] border border-[var(--line)] px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-md bg-[var(--bg)] border border-[var(--line)] px-3 py-2"
                 >
                   <span className="text-[var(--text-muted)] truncate">{label}</span>
                   <kbd className="font-mono text-[var(--sec-text-accent)] shrink-0">{keys}</kbd>
@@ -214,7 +303,7 @@ export const ReferencePage: React.FC = () => {
             </div>
           </Card>
         </div>
-      </div>
+      )}
     </div>
   );
 };

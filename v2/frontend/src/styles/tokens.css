@@ -1,7 +1,7 @@
 /* ==========================================================================
    OMNIDASH — TERMINAL 4-THEME INSTRUMENT PANEL DESIGN TOKENS
    Clean, functional, high-density terminal aesthetic with 4 section hues:
-     - Dashboard / War Room: #00ff88 (Terminal Green)
+     - Dashboard:            #00ff88 (Terminal Green)
      - Profile & Projects:   #6ea8fe (Calm Blue)
      - Practice Arena:       #9d4edd (Shadow Purple)
      - Drive Vault:          #eab308 (Golden Yellow)
@@ -116,11 +116,23 @@ html, body {
 }
 
 body {
-  background-image: radial-gradient(
-    75% 360px at 50% -100px,
-    color-mix(in srgb, var(--sec-accent) 11%, transparent),
-    transparent 72%
-  );
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 28%,
+      color-mix(in srgb, var(--sec-accent) 45%, transparent) 50%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 36% 210px at 50% 0%,
+      color-mix(in srgb, var(--sec-accent) 13%, transparent) 0%,
+      color-mix(in srgb, var(--sec-accent) 3.5%, transparent) 52%,
+      transparent 78%
+    );
+  background-size: 100% 1px, 100% 100%;
+  background-position: 50% 0%, 50% 0%;
+  background-repeat: no-repeat;
   background-attachment: fixed;
   transition: background-image 180ms ease;
 }

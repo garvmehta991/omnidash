@@ -12,11 +12,12 @@ const GROUPS = [
   {
     title: 'Navigation',
     items: [
-      { label: 'Home Dashboard', keys: 'Alt + 1' },
+      { label: 'Dashboard', keys: 'Alt + 1' },
       { label: 'Profile & Projects', keys: 'Alt + 2' },
       { label: 'Practice Arena', keys: 'Alt + 3' },
       { label: 'Drive Vault', keys: 'Alt + 4' },
-      { label: 'Help & Settings', keys: 'Alt + 5' },
+      { label: 'Connections & Settings', keys: 'Alt + 5' },
+      { label: 'Switch Tabs (Prev / Next)', keys: '[ / ]' },
     ],
   },
   {

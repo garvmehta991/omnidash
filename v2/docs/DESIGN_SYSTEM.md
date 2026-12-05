@@ -2,8 +2,8 @@
 
 ## 1. Visual Philosophy
 OmniDash blends a **calm, high-contrast terminal instrument panel** aesthetic with **ergonomic, modern workspace layouts**:
-- **Surfaces**: Deep neutral dark surfaces (`#0b0c0e` canvas, `#111214` card, `#17191c` elevated modals/headers) with single `1px` hairlines (`#23262b`, `#363b42`).
-- **4 Per-Section Themes**: Driven dynamically by `body[data-section]` in [`v2/frontend/src/App.tsx`](../frontend/src/App.tsx) and [`v2/frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css), updating `--sec-accent`, `--sec-text-accent`, `--sec-on-accent`, `--sec-soft`, `--sec-border`, and the subtle top ambient radial glow.
+- **Surfaces**: Deep neutral dark surfaces (`#0b0c0e` canvas, `#111214` card, `#17191c` elevated modals/headers) with crisp minimalist `1px` hairlines (`#23262b`, `#363b42`) and a centered top-middle accent glow (`ellipse 36% 210px at 50% 0%`) + `1px` top hairline.
+- **4 Per-Section Themes & Tab Shortcuts**: Driven dynamically by `body[data-section]` in [`v2/frontend/src/App.tsx`](../frontend/src/App.tsx) and [`v2/frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css), updating `--sec-accent`, `--sec-text-accent`, `--sec-on-accent`, `--sec-soft`, `--sec-border`, and the top-middle ambient gradient. Users can cycle main tabs quickly via `[` and `]` (in addition to `Alt+1..5`).
 
 ---
 
@@ -11,11 +11,11 @@ OmniDash blends a **calm, high-contrast terminal instrument panel** aesthetic wi
 
 | Section | Route | `data-section` | Accent (`--sec-accent`) | Text Accent (`--sec-text-accent`) | Button Ink (`--sec-on-accent`) |
 |---|---|---|---|---|---|
-| **War Room** | `/` | `dashboard` | `#00ff88` | `#00ff88` | `#0b0c0e` |
+| **Dashboard** | `/` | `dashboard` | `#00ff88` | `#00ff88` | `#0b0c0e` |
 | **Profile & Projects** | `/profile` | `profile` | `#6ea8fe` | `#6ea8fe` | `#0b0c0e` |
 | **Practice Arena** | `/arena` | `arena` | `#9d4edd` | `#c77dff` | `#ffffff` |
 | **Drive Vault** | `/vault` | `vault` | `#eab308` | `#eab308` | `#0b0c0e` |
-| **Help & Settings** | `/reference` | `reference` | `#58a6ff` | `#58a6ff` | `#0b0c0e` |
+| **Connections & Settings** | `/reference` | `reference` | `#58a6ff` | `#58a6ff` | `#0b0c0e` |
 
 ---
 

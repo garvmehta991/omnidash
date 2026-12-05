@@ -22,9 +22,9 @@ const VARIANT_CLS: Record<ButtonVariant, string> = {
 };
 
 const SIZE_CLS: Record<ButtonSize, string> = {
-  sm: 'h-8 px-3 text-xs rounded-lg gap-1.5',
-  md: 'h-9 px-4 text-sm rounded-lg gap-2',
-  lg: 'h-11 px-6 text-sm rounded-xl gap-2',
+  sm: 'h-8 px-3 text-xs rounded-md gap-1.5',
+  md: 'h-9 px-3.5 text-sm rounded-md gap-2',
+  lg: 'h-10 px-5 text-sm rounded-lg gap-2',
 };
 
 export const Button: React.FC<ButtonProps> = ({
@@ -48,7 +48,7 @@ export const Card: React.FC<{
   className?: string;
 }> = ({ children, className = '' }) => (
   <section
-    className={`rounded-xl bg-[var(--surface)] border border-[var(--line)] p-5 ${className}`}
+    className={`rounded-lg bg-[var(--surface)] border border-[var(--line)] p-4 sm:p-5 ${className}`}
   >
     {children}
   </section>
@@ -96,7 +96,8 @@ export function PillTabs<T extends string>({
 }) {
   return (
     <div
-      className={`inline-flex items-center gap-1 rounded-xl bg-[var(--bg)] border border-[var(--line)] p-1 ${className}`}
+      role="tablist"
+      className={`inline-flex items-center gap-1 rounded-lg bg-[var(--bg)] border border-[var(--line)] p-1 overflow-x-auto ${className}`}
     >
       {options.map((opt) => {
         const active = opt.id === value;
@@ -104,11 +105,13 @@ export function PillTabs<T extends string>({
           <button
             key={opt.id}
             type="button"
+            role="tab"
+            aria-selected={active}
             onClick={() => onChange(opt.id)}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`relative inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer shrink-0 border-b-2 ${
               active
-                ? 'bg-[var(--sec-soft)] text-[var(--sec-text-accent)] border border-[var(--sec-border)]'
-                : 'border border-transparent text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
+                ? 'bg-[var(--sec-soft)] text-[var(--sec-text-accent)] border-[var(--sec-accent)]'
+                : 'border-transparent text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--surface-2)]'
             }`}
           >
             {opt.icon}

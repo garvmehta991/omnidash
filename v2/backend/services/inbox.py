@@ -713,9 +713,12 @@ def get_imap_config() -> Optional[Dict[str, Any]]:
     """Retrieves stored IMAP configuration from PostgreSQL system_config or environment, decrypting app_password."""
     cfg = db_get_config("email_imap_config")
     if cfg and isinstance(cfg, dict) and cfg.get("email") and cfg.get("app_password"):
-        decrypted = dict(cfg)
-        decrypted["app_password"] = decrypt_secret(str(cfg["app_password"]))
-        return decrypted
+        try:
+            decrypted = dict(cfg)
+            decrypted["app_password"] = decrypt_secret(str(cfg["app_password"]))
+            return decrypted
+        except ValueError:
+            logger.warning("Stored IMAP configuration could not be decrypted with current key; ignoring stale secret")
 
     env_user = os.environ.get("OMNIDASH_GMAIL_USER")
     env_pass = os.environ.get("OMNIDASH_GMAIL_APP_PASSWORD")

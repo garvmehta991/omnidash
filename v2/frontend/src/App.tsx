@@ -39,6 +39,10 @@ const computeRitualCount = (data: RitualData | null): number => {
 const AppShell: React.FC = () => {
   const [route, setRoute] = useState<RouteId>(getInitialRoute);
   const [vaultDeepLink, setVaultDeepLink] = useState<string | null>(null);
+  const [referenceTabOverride, setReferenceTabOverride] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return new URLSearchParams(window.location.search).get('tab');
+  });
   const [searchOpen, setSearchOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [ritualOpen, setRitualOpen] = useState(false);
@@ -83,14 +87,21 @@ const AppShell: React.FC = () => {
   }, [fetchRitual]);
 
   const navigate = useCallback(
-    (nextRoute: RouteId, extra?: { vaultFile?: string }) => {
+    (nextRoute: RouteId, extra?: { vaultFile?: string; referenceTab?: string }) => {
       if (extra?.vaultFile) {
         setVaultDeepLink(extra.vaultFile);
       }
+      if (extra?.referenceTab) {
+        setReferenceTabOverride(extra.referenceTab);
+      }
       setRoute(nextRoute);
-      const targetPath = nextRoute === 'dashboard' ? '/' : `/${nextRoute}`;
-      if (window.location.pathname !== targetPath) {
-        window.history.pushState({}, '', targetPath);
+      const basePath = nextRoute === 'dashboard' ? '/' : `/${nextRoute}`;
+      const targetUrl =
+        nextRoute === 'reference' && extra?.referenceTab
+          ? `${basePath}?tab=${encodeURIComponent(extra.referenceTab)}`
+          : basePath;
+      if (`${window.location.pathname}${window.location.search}` !== targetUrl) {
+        window.history.pushState({}, '', targetUrl);
       }
     },
     []
@@ -146,7 +157,11 @@ const AppShell: React.FC = () => {
       />
 
       <main className="flex-1 overflow-x-hidden">
-        {route === 'dashboard' && <DashboardPage />}
+        {route === 'dashboard' && (
+          <DashboardPage
+            onOpenConnections={() => navigate('reference', { referenceTab: 'connections' })}
+          />
+        )}
         {route === 'profile' && <ProfilePage />}
         {route === 'arena' && <ArenaPage />}
         {route === 'vault' && (
@@ -155,7 +170,12 @@ const AppShell: React.FC = () => {
             onClearInitialFile={() => setVaultDeepLink(null)}
           />
         )}
-        {route === 'reference' && <ReferencePage />}
+        {route === 'reference' && (
+          <ReferencePage
+            initialTab={referenceTabOverride}
+            onClearInitialTab={() => setReferenceTabOverride(null)}
+          />
+        )}
       </main>
 
       <CommandPalette

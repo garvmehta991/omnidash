@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarCheck,
   Flame,
@@ -36,8 +36,8 @@ const NAV_ITEMS: Array<{
 }> = [
   {
     id: 'dashboard',
-    label: 'War Room',
-    shortcut: 'Alt+1',
+    label: 'Dashboard',
+    shortcut: 'Alt+1 · [ / ]',
     accentHex: '#00ff88',
     icon: <LayoutDashboard className="h-4 w-4" />,
   },
@@ -83,6 +83,11 @@ export const TopBar: React.FC<TopBarProps> = ({
   const [vitals, setVitals] = useState<VitalsTelemetryData | null>(null);
   const [wsConnected, setWsConnected] = useState<boolean>(liveWs.isConnected);
   const [timerState, setTimerState] = useState<TimerState>(() => globalTimer.getState());
+  const currentRouteRef = useRef<RouteId>(currentRoute);
+
+  useEffect(() => {
+    currentRouteRef.current = currentRoute;
+  }, [currentRoute]);
 
   useEffect(() => {
     const offVitals = liveWs.on('vitals', (data: VitalsTelemetryData) => setVitals(data));
@@ -100,8 +105,32 @@ export const TopBar: React.FC<TopBarProps> = ({
       id: 'nav-dashboard',
       keys: ['Alt', '1'],
       scope: 'global',
-      description: 'Go to War Room',
+      description: 'Go to Dashboard',
       handler: () => onRouteChange('dashboard'),
+    });
+    keyRegistry.register({
+      id: 'nav-prev-tab',
+      keys: ['['],
+      scope: 'global',
+      description: 'Switch to previous tab',
+      handler: () => {
+        if (keyRegistry.getActiveScope() !== 'global') return false;
+        const idx = NAV_ITEMS.findIndex((item) => item.id === currentRouteRef.current);
+        const nextIdx = idx === -1 ? NAV_ITEMS.length - 1 : (idx - 1 + NAV_ITEMS.length) % NAV_ITEMS.length;
+        onRouteChange(NAV_ITEMS[nextIdx].id);
+      },
+    });
+    keyRegistry.register({
+      id: 'nav-next-tab',
+      keys: [']'],
+      scope: 'global',
+      description: 'Switch to next tab',
+      handler: () => {
+        if (keyRegistry.getActiveScope() !== 'global') return false;
+        const idx = NAV_ITEMS.findIndex((item) => item.id === currentRouteRef.current);
+        const nextIdx = idx === -1 ? 0 : (idx + 1) % NAV_ITEMS.length;
+        onRouteChange(NAV_ITEMS[nextIdx].id);
+      },
     });
     keyRegistry.register({
       id: 'nav-profile',
@@ -163,6 +192,8 @@ export const TopBar: React.FC<TopBarProps> = ({
     return () => {
       [
         'nav-dashboard',
+        'nav-prev-tab',
+        'nav-next-tab',
         'nav-profile',
         'nav-arena',
         'nav-vault',
@@ -187,19 +218,19 @@ export const TopBar: React.FC<TopBarProps> = ({
       : formatTimerClock(timerState.secondsRemaining);
 
   return (
-    <header className="sticky top-0 z-40 h-16 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
+    <header className="sticky top-0 z-40 h-14 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
       <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-        {/* Brand + 4 Section-Themed Tabs */}
+        {/* Brand + 4 Minimalist Terminal Tabs */}
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onRouteChange('dashboard')}
-            className="flex items-center gap-2 rounded-lg px-2 py-1 hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0"
-            title="OmniDash Home"
+            className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0"
+            title="OmniDash Dashboard"
           >
-            <img src="/logo.svg" alt="" className="h-6 w-6 rounded-md" />
+            <img src="/logo.svg" alt="" className="h-6 w-6 rounded" />
             <span
-              className="hidden sm:inline font-mono text-sm font-bold tracking-wider px-2 py-0.5 rounded border"
+              className="hidden sm:inline font-mono text-xs font-semibold tracking-widest uppercase px-1.5 py-0.5 rounded border"
               style={{
                 color: 'var(--sec-text-accent)',
                 borderColor: 'var(--sec-border)',
@@ -218,20 +249,21 @@ export const TopBar: React.FC<TopBarProps> = ({
                   key={item.id}
                   type="button"
                   onClick={() => onRouteChange(item.id)}
+                  aria-current={active ? 'page' : undefined}
                   title={`${item.label} (${item.shortcut})`}
                   style={
                     active
                       ? {
                           color: item.accentHex,
-                          backgroundColor: `${item.accentHex}1c`,
-                          borderColor: `${item.accentHex}55`,
+                          backgroundColor: `${item.accentHex}14`,
+                          borderBottomColor: item.accentHex,
                         }
                       : undefined
                   }
-                  className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1.5 rounded-md border border-transparent border-b-2 px-3 py-1.5 text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
                     active
                       ? ''
-                      : 'border-transparent text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+                      : 'text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
                   }`}
                 >
                   {item.icon}
@@ -239,6 +271,12 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </button>
               );
             })}
+            <span
+              className="hidden lg:inline-flex items-center ml-1 px-1.5 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[10px] font-mono text-[var(--text-faint)]"
+              title="Use [ and ] keys to cycle tabs"
+            >
+              [ / ]
+            </span>
           </nav>
         </div>
 
@@ -246,24 +284,25 @@ export const TopBar: React.FC<TopBarProps> = ({
         <button
           type="button"
           onClick={onOpenSearch}
-          className="hidden md:flex flex-1 max-w-md items-center justify-between gap-3 rounded-full bg-[var(--bg)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] px-4 py-1.5 text-sm text-[var(--text-dim)] transition-colors cursor-pointer"
+          className="hidden md:flex flex-1 max-w-sm items-center justify-between gap-3 rounded-md bg-[var(--bg)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] px-3 py-1.5 text-xs text-[var(--text-dim)] transition-colors cursor-pointer"
           aria-label="Search workspace and commands"
         >
-          <span className="flex items-center gap-2.5 truncate">
-            <Search className="h-4 w-4 text-[var(--sec-text-accent)] shrink-0" />
+          <span className="flex items-center gap-2 truncate font-mono">
+            <span className="text-[var(--sec-text-accent)]">&gt;_</span>
+            <Search className="h-3.5 w-3.5 text-[var(--text-dim)] shrink-0" />
             <span className="truncate">Search files, puzzles, commands…</span>
           </span>
-          <kbd className="rounded bg-[var(--surface-2)] border border-[var(--line-hi)] px-2 py-0.5 text-[11px] font-mono text-[var(--text-dim)]">
+          <kbd className="rounded bg-[var(--surface-2)] border border-[var(--line)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-dim)]">
             Ctrl+K
           </kbd>
         </button>
 
         {/* Right Telemetry & Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
             onClick={onOpenSearch}
-            className="md:hidden rounded-full p-2 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] cursor-pointer"
+            className="md:hidden rounded-md p-2 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] cursor-pointer"
             aria-label="Search"
             title="Search (Ctrl+K)"
           >
@@ -271,9 +310,9 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           {showTimerChip && (
-            <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-2)] border border-[var(--line-hi)] pl-3 pr-1.5 py-1 text-xs">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] pl-2.5 pr-1 py-1 text-xs">
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-1.5 w-1.5 rounded-full ${
                   timerState.isRunning ? 'bg-[var(--ok)] animate-pulse' : 'bg-[var(--warn)]'
                 }`}
               />
@@ -288,15 +327,15 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => (timerState.isRunning ? globalTimer.pause() : globalTimer.start())}
-                className="rounded-full p-1 text-[var(--text-dim)] hover:bg-[var(--surface-3)] hover:text-[var(--text)] cursor-pointer"
+                className="rounded p-1 text-[var(--text-dim)] hover:bg-[var(--surface-3)] hover:text-[var(--text)] cursor-pointer"
                 title={timerState.isRunning ? 'Pause timer' : 'Resume timer'}
               >
-                {timerState.isRunning ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                {timerState.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               </button>
               <button
                 type="button"
                 onClick={() => globalTimer.reset()}
-                className="rounded-full p-1 text-[var(--text-dim)] hover:bg-[var(--surface-3)] hover:text-[var(--danger)] cursor-pointer"
+                className="rounded p-1 text-[var(--text-dim)] hover:bg-[var(--surface-3)] hover:text-[var(--danger)] cursor-pointer"
                 title="Reset timer"
               >
                 <RotateCcw className="h-3 w-3" />
@@ -308,10 +347,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             type="button"
             onClick={onToggleRituals}
             title="Daily Commitments (r)"
-            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
               ritualCount === 4
                 ? 'bg-[var(--ok-soft)] border-[var(--ok)]/40 text-[var(--ok)]'
-                : 'bg-[var(--surface-2)] border-[var(--line-hi)] text-[var(--text)] hover:bg-[var(--surface-3)]'
+                : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--text)] hover:border-[var(--line-hi)]'
             }`}
           >
             <CalendarCheck className="h-3.5 w-3.5" />
@@ -325,7 +364,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           </button>
 
           <div
-            className="hidden sm:inline-flex items-center gap-2 rounded-full bg-[var(--surface-2)] border border-[var(--line)] px-3 py-1.5 text-xs text-[var(--text-dim)]"
+            className="hidden sm:inline-flex items-center gap-2 rounded-md bg-[var(--bg)] border border-[var(--line)] px-2.5 py-1 text-xs text-[var(--text-dim)]"
             title={
               vitals
                 ? `CPU ${vitals.cpu_percent}% • RAM ${vitals.ram_used_gb}/${vitals.ram_total_gb} GB • Up ${vitals.uptime}`
@@ -333,29 +372,30 @@ export const TopBar: React.FC<TopBarProps> = ({
             }
           >
             <span
-              className={`h-2 w-2 rounded-full ${
+              className={`h-1.5 w-1.5 rounded-full ${
                 wsConnected ? 'bg-[var(--ok)] shadow-[0_0_6px_#3fb950]' : 'bg-[var(--danger)]'
               }`}
             />
             <span className="font-mono tabular">
-              {vitals ? `CPU ${vitals.cpu_percent}% · ${vitals.uptime}` : 'LIVE'}
+              {vitals ? `${vitals.cpu_percent}% · ${vitals.uptime}` : 'LIVE'}
             </span>
           </div>
 
           <button
             type="button"
             onClick={() => onRouteChange('reference')}
-            title="Help & Workspace Settings (Alt+5)"
-            aria-label="Help & Settings"
+            title="Connections, Settings & Help (Alt+5)"
+            aria-label="Connections & Settings"
             style={
               currentRoute === 'reference'
                 ? {
                     color: 'var(--sec-text-accent)',
                     backgroundColor: 'var(--sec-soft)',
+                    borderColor: 'var(--sec-border)',
                   }
                 : undefined
             }
-            className="rounded-full p-2 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] transition-colors cursor-pointer"
+            className="rounded-md border border-transparent p-1.5 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] transition-colors cursor-pointer"
           >
             <HelpCircle className="h-4 w-4" />
           </button>

@@ -28,6 +28,7 @@ from v2.backend.routers.projects import router as projects_router
 from v2.backend.routers.arena import router as arena_router
 from v2.backend.routers.vault import router as vault_router
 from v2.backend.routers.inbox import router as inbox_router
+from v2.backend.routers.integrations import router as integrations_router
 from v2.backend.routers.system import router as system_router
 
 
@@ -89,6 +90,7 @@ app.include_router(projects_router)
 app.include_router(arena_router)
 app.include_router(vault_router)
 app.include_router(inbox_router)
+app.include_router(integrations_router)
 app.include_router(system_router)
 
 

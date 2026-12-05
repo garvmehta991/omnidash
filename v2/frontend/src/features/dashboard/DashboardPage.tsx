@@ -3,9 +3,11 @@ import {
   CheckSquare,
   Clock,
   Edit3,
+  Link2,
   Mail,
   Sparkles,
   Target,
+  Terminal,
   Trophy,
 } from 'lucide-react';
 import { ApiError, apiFetch, getIstGreeting } from '../../lib/api';
@@ -62,7 +64,9 @@ function formatCountdown(targetIso: string) {
   };
 }
 
-export const DashboardPage: React.FC = () => {
+export const DashboardPage: React.FC<{
+  onOpenConnections?: () => void;
+}> = ({ onOpenConnections }) => {
   const { showToast } = useToast();
   const [config, setConfig] = useState<ConfigData>({});
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>([]);
@@ -186,86 +190,154 @@ export const DashboardPage: React.FC = () => {
   };
 
   const pendingCount = deadlines.filter((d) => !d.completed).length;
+  const courseCount = Object.keys(courses).length;
+  const formattedTargetDate = targetDateRaw.slice(0, 10);
 
   return (
-    <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-6 space-y-6">
-      {/* Top Overview Hero */}
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_auto] gap-4 items-stretch">
-        <Card className="flex flex-col justify-between gap-4">
+    <div className="mx-auto max-w-[1600px] px-4 sm:px-6 py-5 space-y-5">
+      {/* Top Minimalist Terminal Overview + Enlarged Reverse Counter */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <Card className="lg:col-span-7 flex flex-col justify-between gap-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-[var(--text)]">
+            <div className="space-y-1.5 min-w-0">
+              <div className="inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-widest text-[var(--sec-text-accent)]">
+                <Terminal className="h-3.5 w-3.5" />
+                <span>~/dashboard</span>
+                <span className="text-[var(--line-hi)]">/</span>
+                <span className="text-[var(--text-dim)]">{dateText || 'IST'}</span>
+              </div>
+              <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text)]">
                 {greeting}
                 {config.display_name ? `, ${config.display_name}` : ''}
               </h1>
-              <p className="mt-1 text-sm text-[var(--text-dim)]">
-                {dateText}
-                {config.batch ? ` · ${config.batch}` : ''}
-                {config.target_role ? ` · ${config.target_role}` : ''}
-              </p>
+              {(config.batch || config.target_role) && (
+                <p className="text-xs font-mono text-[var(--text-dim)]">
+                  {[config.batch, config.target_role].filter(Boolean).join(' · ')}
+                </p>
+              )}
             </div>
 
-            <div className="flex items-center gap-3">
-              <div className="inline-flex items-center gap-2 rounded-full bg-[var(--bg)] border border-[var(--line)] px-3.5 py-1.5 text-sm font-mono tabular text-[var(--text)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-md bg-[var(--bg)] border border-[var(--line)] px-3 py-1.5 font-mono tabular">
                 <Clock className="h-3.5 w-3.5 text-[var(--sec-text-accent)]" />
-                {clockText} <span className="text-xs text-[var(--text-dim)]">IST</span>
+                <span className="text-base font-semibold text-[var(--text)]">{clockText}</span>
+                <span className="text-[11px] text-[var(--text-dim)]">IST</span>
               </div>
               {gamification && (
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--sec-soft)] px-3.5 py-1.5 text-xs font-medium text-[var(--sec-text-accent)]">
+                <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--sec-soft)] border border-[var(--sec-border)] px-2.5 py-1.5 text-xs font-mono text-[var(--sec-text-accent)]">
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Lvl {gamification.level}</span>
-                  <span className="font-mono tabular">· {gamification.xp_total} XP</span>
+                  <span>LVL {gamification.level}</span>
+                  <span className="tabular text-[var(--text)]">· {gamification.xp_total} XP</span>
                 </div>
               )}
             </div>
           </div>
 
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
+                Pending Tasks
+              </div>
+              <div className="mt-0.5 text-lg font-semibold font-mono tabular text-[var(--text)]">
+                {pendingCount}
+              </div>
+            </div>
+            <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
+                Inbox Queue
+              </div>
+              <div className="mt-0.5 text-lg font-semibold font-mono tabular text-[var(--text)]">
+                {inbox.count}
+              </div>
+            </div>
+            <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-3 py-2">
+              <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
+                Courses / Contests
+              </div>
+              <div className="mt-0.5 text-lg font-semibold font-mono tabular text-[var(--text)]">
+                {courseCount} / {contests.length}
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={onOpenConnections}
+              className="rounded-md bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--sec-border)] px-3 py-2 text-left transition-colors cursor-pointer group"
+            >
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider text-[var(--text-dim)]">
+                <span>Google Sync</span>
+                <Link2 className="h-3 w-3 text-[var(--sec-text-accent)] group-hover:translate-x-0.5 transition-transform" />
+              </div>
+              <div className="mt-0.5 text-xs font-mono font-medium text-[var(--sec-text-accent)] truncate">
+                {inbox.connected ? 'Manage Connections →' : 'Configure Connections →'}
+              </div>
+            </button>
+          </div>
+
           {quote?.text && (
-            <div className="rounded-xl bg-[var(--bg)] border border-[var(--line)] px-4 py-2.5 text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
-              <span className="italic">“{quote.text}”</span>
-              <span className="text-[var(--text-dim)]">— {quote.author}</span>
+            <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-3.5 py-2 text-xs text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
+              <span className="font-mono text-[var(--sec-text-accent)] mr-1">&gt;</span>
+              <span className="italic flex-1 min-w-[200px]">“{quote.text}”</span>
+              <span className="text-[var(--text-dim)] shrink-0">— {quote.author}</span>
             </div>
           )}
         </Card>
 
-        {/* Target Countdown Card */}
-        <Card className="flex flex-col justify-between gap-3 min-w-[290px]">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium text-[var(--sec-text-accent)]">
-              <Target className="h-4 w-4" />
-              <span className="truncate max-w-[220px]" title={targetTitle}>
-                {targetTitle}
-              </span>
+        {/* Enlarged Reverse Counter Panel */}
+        <Card className="lg:col-span-5 flex flex-col justify-between gap-4 border-[var(--line-hi)]">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Target className="h-4 w-4 text-[var(--sec-text-accent)] shrink-0" />
+              <div className="min-w-0">
+                <div className="text-[10px] font-mono uppercase tracking-widest text-[var(--text-dim)]">
+                  T-MINUS // REVERSE COUNTER
+                </div>
+                <div
+                  className="truncate text-sm font-semibold text-[var(--text)]"
+                  title={targetTitle}
+                >
+                  {targetTitle}
+                </div>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditTargetTitle(targetTitle);
-                setEditTargetDate(targetDateRaw);
-                setTargetModalOpen(true);
-              }}
-              className="rounded-full p-1 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] cursor-pointer"
-              aria-label="Edit target milestone"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              <span className="hidden sm:inline font-mono text-[11px] text-[var(--text-dim)]">
+                {formattedTargetDate}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditTargetTitle(targetTitle);
+                  setEditTargetDate(targetDateRaw);
+                  setTargetModalOpen(true);
+                }}
+                className="rounded-md border border-[var(--line)] bg-[var(--bg)] p-1.5 text-[var(--text-dim)] hover:border-[var(--sec-border)] hover:text-[var(--sec-text-accent)] cursor-pointer transition-colors"
+                aria-label="Edit target milestone"
+                title="Edit target milestone"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
-          <div className="grid grid-cols-4 gap-2 text-center">
+          <div className="grid grid-cols-4 gap-2.5 text-center">
             {[
-              { label: 'Days', val: countdown.days },
-              { label: 'Hrs', val: countdown.hours },
-              { label: 'Min', val: countdown.mins },
-              { label: 'Sec', val: countdown.secs },
+              { label: 'Days', val: countdown.days, accent: true },
+              { label: 'Hrs', val: countdown.hours, accent: false },
+              { label: 'Min', val: countdown.mins, accent: false },
+              { label: 'Sec', val: countdown.secs, accent: true },
             ].map((cell) => (
               <div
                 key={cell.label}
-                className="rounded-xl bg-[var(--bg)] border border-[var(--line)] py-2 px-2"
+                className="rounded-md bg-[var(--bg)] border border-[var(--line)] py-3.5 px-2 flex flex-col items-center justify-center"
               >
-                <div className="text-lg font-semibold font-mono tabular text-[var(--text)]">
+                <div
+                  className={`text-3xl sm:text-4xl font-bold font-mono tabular leading-none tracking-tight ${
+                    cell.accent ? 'text-[var(--sec-text-accent)]' : 'text-[var(--text)]'
+                  }`}
+                >
                   {cell.val}
                 </div>
-                <div className="text-[10px] uppercase tracking-wider text-[var(--text-dim)]">
+                <div className="mt-2 text-[10px] font-mono uppercase tracking-widest text-[var(--text-dim)]">
                   {cell.label}
                 </div>
               </div>
@@ -275,7 +347,7 @@ export const DashboardPage: React.FC = () => {
       </div>
 
       {/* Main Workspace: Timetable + Side Workspace */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_420px] gap-6 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_410px] gap-5 items-start">
         <WeeklyTimetable courses={courses} />
 
         <Card className="flex flex-col gap-4">
@@ -354,20 +426,28 @@ export const DashboardPage: React.FC = () => {
       >
         <form onSubmit={handleSaveTarget} className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+            <label
+              htmlFor="edit-target-title"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+            >
               Milestone Title
             </label>
             <Input
+              id="edit-target-title"
               value={editTargetTitle}
               onChange={(e) => setEditTargetTitle(e.target.value)}
               required
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+            <label
+              htmlFor="edit-target-date"
+              className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+            >
               Target Date / ISO Timestamp
             </label>
             <Input
+              id="edit-target-date"
               value={editTargetDate}
               onChange={(e) => setEditTargetDate(e.target.value)}
               placeholder="2027-08-01T00:00:00+05:30"

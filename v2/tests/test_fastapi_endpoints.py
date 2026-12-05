@@ -175,6 +175,10 @@ def test_courses_patch(client):
     assert res_patch.json()["course"]["name"] == "Updated Test Course"
     res_del = client.delete("/api/v2/courses/TST-101")
     assert res_del.status_code == 200
+    res_empty = client.get("/api/v2/courses")
+    assert res_empty.status_code == 200
+    assert "TST-101" not in res_empty.json()["courses"]
+    assert res_empty.json()["courses"] == {}
 
 
 def test_arena_endpoints(client):

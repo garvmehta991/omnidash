@@ -408,10 +408,13 @@ def db_delete_course(course_code: str) -> bool:
 def db_save_courses(courses: Dict[str, Any], prune_removed: bool = True) -> bool:
     """Upserts courses dictionary into courses table and optionally prunes removed courses."""
     with run_sync_db() as session:
-        if prune_removed and courses:
-            session.execute(
-                delete(Course).where(Course.code.not_in(list(courses.keys())))
-            )
+        if prune_removed:
+            if courses:
+                session.execute(
+                    delete(Course).where(Course.code.not_in(list(courses.keys())))
+                )
+            else:
+                session.execute(delete(Course))
 
         for code, info in courses.items():
             name = info.get("name", code) if isinstance(info, dict) else code
@@ -874,10 +877,16 @@ def db_get_inbox_token(token_id: str = "primary") -> Optional[Dict[str, Any]]:
         row = session.get(InboxToken, token_id)
         if not row:
             return None
+        try:
+            access_token = decrypt_secret(row.access_token) if row.access_token else ""
+            refresh_token = decrypt_secret(row.refresh_token) if row.refresh_token else None
+        except ValueError:
+            logger.warning("Stored OAuth token '%s' could not be decrypted with current key", token_id)
+            return None
         return {
             "id": row.id,
-            "access_token": decrypt_secret(row.access_token) if row.access_token else "",
-            "refresh_token": decrypt_secret(row.refresh_token) if row.refresh_token else None,
+            "access_token": access_token,
+            "refresh_token": refresh_token,
             "token_expiry": row.token_expiry,
             "scopes": row.scopes,
             "created_at": row.created_at,

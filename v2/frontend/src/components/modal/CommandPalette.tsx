@@ -51,7 +51,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     () => [
       {
         id: 'go-home',
-        title: 'Home Dashboard & Timetable',
+        title: 'Dashboard',
         subtitle: 'Schedule, deadlines, inbox, contests & notes',
         group: 'Navigate',
         shortcut: 'Alt+1',
@@ -99,8 +99,8 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
       {
         id: 'go-help',
-        title: 'Help & Workspace Settings',
-        subtitle: 'Configuration, calendar feed & guide',
+        title: 'Google Connections & Settings',
+        subtitle: 'Calendar, Gmail, Drive folder sync, config & shortcuts',
         group: 'Navigate',
         shortcut: 'Alt+5',
         icon: <HelpCircle className="h-4 w-4 text-[var(--sec-text-accent)]" />,

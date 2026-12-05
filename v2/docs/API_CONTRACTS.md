@@ -20,7 +20,7 @@
 
 | Method | Path | Request / Query | Response Summary |
 |---|---|---|---|
-| `GET` | `/api/v2/courses` | — | `{"status": "success", "courses": {<code: {"name": str, "url": str}>}}` |
+| `GET` | `/api/v2/courses` | — | `{"status": "success", "courses": {<code: {"name": str, "url": str}>}}` (returns `{}` when empty; deleted courses stay deleted) |
 | `POST` | `/api/v2/courses` | `{"code": str, "name": str, "url": str = ""}` (`url` must be `http://`, `https://`, or `/...`, never `//`) | `{"status": "success", "courses": {...}}` (`400` on invalid URL or empty code/name) |
 | `PATCH`, `PUT` | `/api/v2/courses/{code}` | `{"name"?: str, "url"?: str}` | `{"status": "success", "course": {...}, "courses": {...}}` (`404` if missing, `422` on blank name) |
 | `DELETE` | `/api/v2/courses/{code}` | — | `{"status": "success"}` (`404` if missing) |
@@ -362,3 +362,24 @@ Backed by PostgreSQL tables `projects` (`v2.backend.db.models.Project`) and `app
 #### `POST /api/v2/projects/{project_id}/check-status`
 - **Behavior**: Probes `health_url or url` for a single project and persists `last_status`, `last_status_code`, `last_latency_ms`, `last_checked_at`, and `last_error`.
 - **Response (`200`)**: `{"status": "success", "project": {...}}` (`404` if missing).
+
+---
+
+## 9. Google Workspace Connections (`integrations.py`)
+
+Backed by encrypted PostgreSQL `system_config` (`google_oauth_client`, `google_calendar_sync`, `google_drive_sync_folders`) and `inbox_tokens`.
+
+| Method | Path | Request / Query | Response Summary |
+|---|---|---|---|
+| `GET` | `/api/v2/integrations/status` | — | Secret-free connection summary across Google OAuth (`oauth_configured`, `oauth_connected`, `account_email`), `gmail`, `calendar`, and `drive` (`folders`) |
+| `POST` | `/api/v2/integrations/google/oauth-config` | `{"client_id": str, "client_secret": str}` | Encrypts `client_secret` via Fernet `enc:v1:` and stores OAuth client (`422` if blank) |
+| `GET` | `/api/v2/integrations/google/auth-url` | — | Generates CSRF `state` and returns Google OAuth consent URL requesting `gmail.readonly`, `calendar.readonly`, `drive.readonly`, `userinfo.email` |
+| `GET` | `/api/v2/integrations/google/callback` | Query `code`, `state`, `error` | Verifies CSRF `state`, exchanges code for encrypted OAuth tokens, and redirects to `/reference?tab=connections&connected=1` |
+| `POST` | `/api/v2/integrations/google/disconnect` | — | Removes stored OAuth token and pending CSRF state |
+| `POST` | `/api/v2/integrations/calendar/config` | `{"ics_url": str}` | Validates `https://` SSRF-safe `.ics` URL (or `""` to clear) (`422` on unsafe URL) |
+| `POST` | `/api/v2/integrations/calendar/sync` | — | Imports events from Google Calendar API (OAuth) or SSRF-pinned `.ics` URL into `timetable_events` (`{"synced_events": int, "source": str}`) |
+| `GET` | `/api/v2/integrations/drive/folders` | — | Lists configured Drive-folder-to-Vault sync rules |
+| `POST` | `/api/v2/integrations/drive/folders` | `{"folder_input": str, "local_subfolder"?: str, "name"?: str}` | Extracts Drive folder ID, validates safe Vault relative path (`422` on traversal), and adds mapping rule |
+| `DELETE` | `/api/v2/integrations/drive/folders/{rule_id}` | — | Removes Drive folder mapping (`404` if missing) |
+| `GET` | `/api/v2/integrations/drive/remote-folders` | — | Lists non-trashed folders in user's Google Drive when OAuth connected (`401` if disconnected) |
+| `POST` | `/api/v2/integrations/drive/sync` | Optional `{"rule_id"?: str}` | Downloads/exports allowed files from configured Drive folder(s) into `ResilientVaultSupervisor` + triggers FTS index (`401` if OAuth disconnected) |

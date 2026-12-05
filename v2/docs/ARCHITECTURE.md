@@ -33,7 +33,8 @@
 ### Domain Routers (`v2/backend/routers/` & `v2/backend/ws/`)
 - `academic.py`: Courses CRUD (`GET/POST/PATCH/PUT/DELETE`), Deadlines CRUD (`GET/POST/PATCH/PUT/DELETE` + toggle), Daily Ritual status/toggle, RFC 5545 `/calendar.ics`.
 - `timetable.py`: Interactive 7-day weekly timetable (`GET /api/v2/timetable`, `events` CRUD, overlap detection, legacy 5x10 slot compatibility fields).
-- `inbox.py`: Academic Gmail IMAP config, sync, thread retrieval, sanitized attachment download/export to Vault, save-to-deadlines, dismiss.
+- `inbox.py`: Academic Gmail IMAP/OAuth config, sync, thread retrieval, sanitized attachment download/export to Vault, save-to-deadlines, dismiss.
+- `integrations.py` + `services/google_sync.py`: Unified Google OAuth2 encrypted client/token flow (`gmail.readonly`, `calendar.readonly`, `drive.readonly`), Google Calendar v3 / SSRF-safe `.ics` import into `timetable_events`, and selective Google Drive folder-to-Vault mapping & sync.
 - `contests.py`: Upcoming contests (`GET`, `POST /refresh`) and Developer/CP Profile (`GET /profile/cp`, `POST /profile/sync`, `POST /profile/edit`).
 - `projects.py`: Profile Projects CRUD + SSRF-hardened DNS-pinned HTTP status prober (`_PinnedDNSTransport`).
 - `arena.py`: Mental math mastery, Focus/Class Study timer sessions + laps + summary, Code typing snippets/stats, Quant puzzles + mastery, Daily quotes, and unified XP/streak gamification.
@@ -52,15 +53,15 @@
 - **Shared Foundation (`src/lib/`, `src/components/`)**:
   - `lib/api.ts`, `lib/types.ts`: Typed `apiFetch`, URL safety checks, IST formatters, local vendor script loader.
   - `components/ui/`: `Primitives.tsx` (`Button`, `Card`, `Badge`, `PillTabs`, `Input`, `Select`, `Textarea`, `EmptyState`), `Modal.tsx`, `Toast.tsx`.
-  - `components/layout/TopBar.tsx`: Streamlined top navigation bar with 4 color-coded section tabs, search trigger, live timer pill, ritual progress chip, and system telemetry indicator.
+  - `components/layout/TopBar.tsx`: Streamlined minimalist terminal top bar with `Dashboard`, `Profile`, `Arena`, `Vault` tabs (`[`/`]` + `Alt+1..5` shortcuts), search trigger, live timer pill, ritual progress chip, and system telemetry indicator.
   - `components/modal/`: `CommandPalette.tsx` (commands + live `/api/v2/search` FTS), `RitualModal.tsx`, `ShortcutsModal.tsx`.
 - **Modular Feature Views (`src/features/`)**:
-  - `dashboard/`: `DashboardPage.tsx`, `DeadlinesNotesCard.tsx`, `InboxCard.tsx`, `ContestsCoursesCard.tsx`
+  - `dashboard/`: `DashboardPage.tsx` (minimalist terminal overview + enlarged reverse counter), `DeadlinesNotesCard.tsx`, `InboxCard.tsx`, `ContestsCoursesCard.tsx`
   - `calendar/`: `WeeklyTimetable.tsx` (drag/resize 7-day grid + conflict checks)
   - `profile/`: `ProfilePage.tsx`, `ProjectsPanel.tsx`
   - `arena/`: `ArenaPage.tsx`, `FocusClockPanel.tsx`, `MentalMathPanel.tsx`, `CodeTypingPanel.tsx`, `QuantPuzzlesPanel.tsx`
   - `vault/`: `VaultPage.tsx`, `OmniReaderModal.tsx` (Markdown+KaTeX, highlighted code, CSV, JSON, PDF.js, media, sandboxed HTML)
-  - `reference/`: `ReferencePage.tsx` (Workspace settings + `.ics` + quick-capture guide)
+  - `reference/`: `ReferencePage.tsx`, `GoogleConnectionsPanel.tsx` (Google Calendar, Gmail & Drive selective folder sync + Workspace settings + `.ics` + shortcuts/guide)
 
 ---
 
