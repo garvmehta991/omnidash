@@ -22,6 +22,26 @@ interface ContestsCoursesCardProps {
   onRefresh: () => Promise<void>;
 }
 
+function resolveContestDurationMinutes(c: ContestItem): number {
+  if (typeof c.duration_seconds === 'number' && c.duration_seconds > 0) {
+    return Math.max(15, Math.round(c.duration_seconds / 60));
+  }
+  const raw = String(c.duration_str || c.duration || '').trim().toLowerCase();
+  if (raw) {
+    const colon = /^(\d{1,2}):(\d{2})$/.exec(raw);
+    if (colon) {
+      return Math.max(15, Number(colon[1]) * 60 + Number(colon[2]));
+    }
+    let total = 0;
+    const hMatch = /(\d+(?:\.\d+)?)\s*h/.exec(raw);
+    const mMatch = /(\d+)\s*m/.exec(raw);
+    if (hMatch) total += Math.round(Number(hMatch[1]) * 60);
+    if (mMatch) total += Number(mMatch[1]);
+    if (total > 0) return Math.max(15, total);
+  }
+  return 120;
+}
+
 export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
   contests,
   courses,
@@ -60,6 +80,7 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
       const due = c.start_epoch
         ? new Date(c.start_epoch * 1000).toISOString()
         : c.start_time_ist || c.start_time || '';
+      const durationMins = resolveContestDurationMinutes(c);
       await apiFetch('/api/v2/deadlines', {
         method: 'POST',
         body: JSON.stringify({
@@ -67,9 +88,12 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
           course: (c.platform || 'Contest').toUpperCase(),
           due_date: due,
           type: 'contest',
+          add_to_calendar: true,
+          duration_minutes: durationMins,
+          event_url: c.url || undefined,
         }),
       });
-      showToast(`Added "${c.name}" to deadlines`, 'success');
+      showToast(`Added "${c.name}" to tasks & calendar`, 'success');
       await onRefresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not add contest', 'error');
@@ -157,14 +181,14 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
                     <Badge tone={c.is_ongoing ? 'success' : 'primary'}>
                       {c.is_ongoing ? 'Live' : c.platform}
                     </Badge>
-                    <span className="text-xs font-mono text-[var(--text-dim)]">
+                    <span className="text-xs font-time tabular text-[var(--text-dim)]">
                       {c.duration_str || c.duration || ''}
                     </span>
                   </div>
                   <div className="mt-1 text-sm font-medium text-[var(--text)] line-clamp-1">
                     {c.name}
                   </div>
-                  <div className="mt-0.5 text-xs text-[var(--text-dim)]">
+                  <div className="mt-0.5 text-xs font-time tabular text-[var(--text-dim)]">
                     {c.start_time_ist || c.start_time || 'Scheduled'}
                   </div>
                 </div>
@@ -174,7 +198,7 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
                     type="button"
                     onClick={() => handleAddContestToDeadlines(c)}
                     className="rounded-full p-1.5 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--sec-text-accent)] cursor-pointer"
-                    title="Add to Deadlines"
+                    title="Add to Tasks & Calendar"
                   >
                     <CalendarPlus className="h-4 w-4" />
                   </button>

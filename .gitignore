@@ -4,7 +4,8 @@
 v2/.env
 v2/.env.*
 !v2/.env.example
-credentials*.json
+*credentials*.json
+client_secret*.json
 
 # Local Runtime, Database & Vault Storage
 v2/pgdata/

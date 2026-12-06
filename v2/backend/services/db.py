@@ -1053,6 +1053,21 @@ def db_update_inbox_item_status(item_id: str, status: str) -> bool:
         return True
 
 
+def db_clear_pending_inbox_items() -> int:
+    """Marks all pending inbox candidates as dismissed and returns the updated count."""
+    now_iso = datetime.now().isoformat()
+    with run_sync_db() as session:
+        rows = (
+            session.execute(select(InboxItem).where(InboxItem.status == "pending"))
+            .scalars()
+            .all()
+        )
+        for row in rows:
+            row.status = "dismissed"
+            row.updated_at = now_iso
+        return len(rows)
+
+
 # -----------------------------------------------------------------------------
 # Mastered Puzzles Helpers
 # -----------------------------------------------------------------------------

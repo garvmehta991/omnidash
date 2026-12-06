@@ -12,6 +12,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 
+from v2.backend.services.inbox import sync_email_inbox
 from v2.backend.services.google_sync import (
     add_drive_sync_folder,
     clear_google_oauth,
@@ -173,3 +174,26 @@ async def api_sync_drive_folders(payload: Optional[DriveSyncPayload] = None):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
     return {"status": "success", **res}
+
+
+@router.post("/google/sync-all")
+async def api_sync_all_google_services():
+    """Unified sync across Gmail, Google Calendar, and configured Google Drive folders."""
+    results: dict = {}
+
+    ok_gmail, gmail_res = await asyncio.to_thread(sync_email_inbox, days_back=7)
+    results["gmail"] = {"ok": ok_gmail, **(gmail_res if isinstance(gmail_res, dict) else {"message": str(gmail_res)})}
+
+    try:
+        cal_res = await sync_google_calendar()
+        results["calendar"] = {"ok": True, **cal_res}
+    except Exception as exc:
+        results["calendar"] = {"ok": False, "message": str(exc)}
+
+    try:
+        drive_res = await sync_drive_folders(rule_id=None)
+        results["drive"] = {"ok": True, **drive_res}
+    except Exception as exc:
+        results["drive"] = {"ok": False, "message": str(exc)}
+
+    return {"status": "success", "results": results}

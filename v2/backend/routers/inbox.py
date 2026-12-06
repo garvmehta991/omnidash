@@ -14,15 +14,20 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from v2.backend.core.config import settings
-from v2.backend.services.db import db_get_inbox_item, db_list_inbox_items
+from v2.backend.services.db import (
+    db_clear_pending_inbox_items,
+    db_get_inbox_item,
+    db_list_inbox_items,
+)
 from v2.backend.services.inbox import (
+    clear_imap_config,
     disconnect_email,
     dismiss_inbox_candidate,
     fetch_email_details_on_demand,
     get_email_service_status,
     save_attachment_to_vault,
     save_imap_config,
-    save_inbox_candidate_to_deadlines,
+    save_inbox_candidate_to_deadlines_and_calendar,
     sync_email_inbox,
 )
 
@@ -38,6 +43,7 @@ class InboxSavePayload(BaseModel):
     title: Optional[str] = None
     course: Optional[str] = None
     due_date: Optional[str] = None
+    add_to_calendar: bool = True
 
 
 class AttachmentVaultPayload(BaseModel):
@@ -55,6 +61,7 @@ async def api_inbox_list(status: str = "pending", limit: int = 50):
         "email_address": conn_info["email_address"],
         "mode": conn_info["mode"],
         "last_synced": conn_info["last_synced"],
+        "last_error": conn_info.get("last_error"),
         "items": items,
         "count": len(items),
     }
@@ -92,6 +99,18 @@ async def api_inbox_config_post(payload: ImapConfigPayload):
 async def api_inbox_disconnect():
     await asyncio.to_thread(disconnect_email)
     return {"status": "success", "message": "Email disconnected successfully"}
+
+
+@router.post("/imap/clear")
+async def api_inbox_clear_imap():
+    await asyncio.to_thread(clear_imap_config)
+    return {"status": "success", "message": "Stored IMAP configuration cleared"}
+
+
+@router.post("/clear-pending")
+async def api_inbox_clear_pending():
+    cleared = await asyncio.to_thread(db_clear_pending_inbox_items)
+    return {"status": "success", "cleared": cleared, "items": [], "count": 0}
 
 
 @router.post("/sync")
@@ -164,16 +183,17 @@ async def api_inbox_save_attachment(
 @router.post("/{item_id}/save")
 async def api_inbox_save(item_id: str, payload: Optional[InboxSavePayload] = None):
     body = payload or InboxSavePayload()
-    ok, msg = await asyncio.to_thread(
-        save_inbox_candidate_to_deadlines,
+    ok, msg, details = await asyncio.to_thread(
+        save_inbox_candidate_to_deadlines_and_calendar,
         item_id,
         title=body.title,
         course=body.course,
         due_date=body.due_date,
+        add_to_calendar=body.add_to_calendar,
     )
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
-    return {"status": "success", "message": msg}
+    return {"status": "success", "message": msg, **details}
 
 
 @router.post("/{item_id}/dismiss")

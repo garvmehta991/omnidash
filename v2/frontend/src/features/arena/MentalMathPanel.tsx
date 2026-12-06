@@ -281,7 +281,7 @@ export const MentalMathPanel: React.FC<MentalMathPanelProps> = ({
               {masteredCount} / {totalUniverse} mastered ({masteryPct}%)
             </Badge>
           </div>
-          <div className="flex items-center gap-3 font-mono tabular text-sm">
+          <div className="flex items-center gap-3 font-time tabular text-sm">
             <span className="text-[var(--text-dim)]">
               Score: <strong className="text-[var(--text)]">{score}</strong>
             </span>
@@ -300,7 +300,7 @@ export const MentalMathPanel: React.FC<MentalMathPanelProps> = ({
 
         {active ? (
           <div className="flex flex-col items-center gap-5 py-4">
-            <div className="text-5xl sm:text-6xl font-semibold font-mono tabular text-[var(--text)]">
+            <div className="text-5xl sm:text-6xl font-semibold font-time tabular text-[var(--text)]">
               {problem.num1} {problem.op} {problem.num2}
             </div>
             <input
@@ -310,7 +310,7 @@ export const MentalMathPanel: React.FC<MentalMathPanelProps> = ({
               value={answerInput}
               onChange={(e) => handleAnswerChange(e.target.value)}
               placeholder="="
-              className="w-44 rounded-2xl bg-[var(--bg)] border-2 border-[var(--sec-border)] px-4 py-3 text-center text-3xl font-mono tabular text-[var(--text)] focus:border-[var(--sec-text-accent)] focus:outline-none"
+              className="w-44 rounded-2xl bg-[var(--bg)] border-2 border-[var(--sec-border)] px-4 py-3 text-center text-3xl font-time tabular text-[var(--text)] focus:border-[var(--sec-text-accent)] focus:outline-none"
             />
             <Button variant="danger" size="sm" onClick={() => finishDrill(score)}>
               <Square className="h-3.5 w-3.5" /> End Sprint

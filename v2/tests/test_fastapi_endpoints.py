@@ -161,6 +161,77 @@ def test_deadlines_crud(client):
     assert res_del.status_code == 200
 
 
+def test_contest_and_inbox_dual_sync_to_calendar(client):
+    # 1. Adding a contest deadline automatically creates a timetable calendar event
+    contest_payload = {
+        "title": "Codeforces Round Test 999",
+        "course": "CODEFORCES",
+        "due_date": "2026-12-10T20:05:00+05:30",
+        "type": "contest",
+        "add_to_calendar": True,
+        "duration_minutes": 120,
+        "event_url": "https://codeforces.com/contests",
+    }
+    res_c = client.post("/api/v2/deadlines", json=contest_payload)
+    assert res_c.status_code == 200
+    c_body = res_c.json()
+    dl_id = c_body["deadline"]["id"]
+    cal_ev = c_body.get("calendar_event")
+    assert cal_ev is not None
+    assert cal_ev["title"] == "Codeforces Round Test 999"
+    assert cal_ev["category"] == "contest"
+    assert cal_ev["event_date"] == "2026-12-10"
+    assert cal_ev["start_minutes"] == 20 * 60 + 5
+    assert cal_ev["end_minutes"] == 22 * 60 + 5
+
+    # Verify it appears in /api/v2/timetable for that week
+    tt_res = client.get("/api/v2/timetable?week_start=2026-12-07").json()
+    assert any(ev["id"] == cal_ev["id"] for ev in tt_res["events"])
+
+    # Clean up contest deadline and timetable event
+    client.delete(f"/api/v2/deadlines/{dl_id}")
+    client.delete(f"/api/v2/timetable/events/{cal_ev['id']}")
+
+    # 2. Saving an inbox item adds to BOTH deadlines and timetable calendar
+    from v2.backend.services.db import db_save_inbox_item
+
+    item_id = "inbox-dual-sync-test"
+    db_save_inbox_item(
+        {
+            "id": item_id,
+            "msg_id": "msg-dual-sync-test@example.com",
+            "subject": "CSC-203 Quiz 2",
+            "sender": "prof@iitr.ac.in",
+            "snippet": "Quiz at 15:00",
+            "guessed_date": "2026-12-11T15:00:00+05:30",
+            "course": "CSC-203",
+            "category": "exam",
+            "status": "pending",
+        }
+    )
+
+    res_inb = client.post(
+        f"/api/v2/inbox/{item_id}/save",
+        json={"title": "CSC-203 Quiz 2", "course": "CSC-203", "due_date": "2026-12-11T15:00:00+05:30"},
+    )
+    assert res_inb.status_code == 200
+    inb_body = res_inb.json()
+    assert inb_body["deadline"]["title"] == "CSC-203 Quiz 2"
+    inb_ev = inb_body.get("calendar_event")
+    assert inb_ev is not None
+    assert inb_ev["event_date"] == "2026-12-11"
+    assert inb_ev["start_minutes"] == 15 * 60
+    assert inb_ev["end_minutes"] == 16 * 60
+    assert inb_ev["category"] == "exam"
+
+    tt_res2 = client.get("/api/v2/timetable?week_start=2026-12-07").json()
+    assert any(ev["id"] == inb_ev["id"] for ev in tt_res2["events"])
+
+    # Clean up
+    client.delete(f"/api/v2/deadlines/{inb_body['deadline']['id']}")
+    client.delete(f"/api/v2/timetable/events/{inb_ev['id']}")
+
+
 def test_courses_patch(client):
     res_create = client.post(
         "/api/v2/courses",

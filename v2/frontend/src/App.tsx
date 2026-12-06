@@ -157,11 +157,7 @@ const AppShell: React.FC = () => {
       />
 
       <main className="flex-1 overflow-x-hidden">
-        {route === 'dashboard' && (
-          <DashboardPage
-            onOpenConnections={() => navigate('reference', { referenceTab: 'connections' })}
-          />
-        )}
+        {route === 'dashboard' && <DashboardPage />}
         {route === 'profile' && <ProfilePage />}
         {route === 'arena' && <ArenaPage />}
         {route === 'vault' && (

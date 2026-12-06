@@ -223,3 +223,252 @@ async def test_drive_sync_downloads_allowed_and_skips_unsafe(monkeypatch, client
         assert not (vault_supervisor.local_path / "DriveSync" / "malware.exe").exists()
     finally:
         client.delete(f"/api/v2/integrations/drive/folders/{rule_id}")
+
+
+def test_timetable_events_date_range_filter(client):
+    ev_in = client.post(
+        "/api/v2/timetable/events",
+        json={
+            "title": "Range Inside Event",
+            "category": "contest",
+            "event_date": "2026-12-18",
+            "start_minutes": 1200,
+            "end_minutes": 1320,
+            "is_recurring": False,
+        },
+    )
+    assert ev_in.status_code == 201
+    ev_in_id = ev_in.json()["event"]["id"]
+
+    ev_out = client.post(
+        "/api/v2/timetable/events",
+        json={
+            "title": "Range Outside Event",
+            "category": "study",
+            "event_date": "2027-01-15",
+            "start_minutes": 600,
+            "end_minutes": 660,
+            "is_recurring": False,
+        },
+    )
+    assert ev_out.status_code == 201
+    ev_out_id = ev_out.json()["event"]["id"]
+
+    try:
+        r_ok = client.get("/api/v2/timetable/events?start_date=2026-12-01&end_date=2026-12-31")
+        assert r_ok.status_code == 200
+        ids = {e["id"] for e in r_ok.json()["events"]}
+        assert ev_in_id in ids
+        assert ev_out_id not in ids
+
+        r_bad = client.get("/api/v2/timetable/events?start_date=2026-12-31&end_date=2026-12-01")
+        assert r_bad.status_code == 422
+    finally:
+        client.delete(f"/api/v2/timetable/events/{ev_in_id}")
+        client.delete(f"/api/v2/timetable/events/{ev_out_id}")
+
+
+def test_midnight_spanning_contest_splits_across_days(client):
+    from v2.backend.services.schedule_sync import upsert_timetable_event_from_due
+
+    ev_id = "tt-test-midnight-split"
+    try:
+        first = upsert_timetable_event_from_due(
+            event_id=ev_id,
+            title="Codeforces Midnight Round",
+            due_raw="2026-12-10T22:30:00+05:30",
+            course_code="CODEFORCES",
+            category="contest",
+            duration_minutes=180,
+        )
+        assert first is not None
+        assert first["event_date"] == "2026-12-10"
+        assert first["start_minutes"] == 22 * 60 + 30
+        assert first["end_minutes"] == 1440
+
+        range_res = client.get("/api/v2/timetable/events?start_date=2026-12-10&end_date=2026-12-11")
+        assert range_res.status_code == 200
+        events_map = {e["id"]: e for e in range_res.json()["events"]}
+        assert f"{ev_id}-d2" in events_map
+        d2 = events_map[f"{ev_id}-d2"]
+        assert d2["event_date"] == "2026-12-11"
+        assert d2["start_minutes"] == 0
+        assert d2["end_minutes"] == 90
+
+        # Moving earlier on same day must remove the stale -d2 continuation block
+        upsert_timetable_event_from_due(
+            event_id=ev_id,
+            title="Codeforces Evening Round",
+            due_raw="2026-12-10T18:00:00+05:30",
+            course_code="CODEFORCES",
+            category="contest",
+            duration_minutes=120,
+        )
+        after_res = client.get("/api/v2/timetable/events?start_date=2026-12-10&end_date=2026-12-11")
+        after_ids = {e["id"] for e in after_res.json()["events"]}
+        assert ev_id in after_ids
+        assert f"{ev_id}-d2" not in after_ids
+    finally:
+        client.delete(f"/api/v2/timetable/events/{ev_id}")
+        client.delete(f"/api/v2/timetable/events/{ev_id}-d2")
+
+
+def test_inbox_imap_error_hides_false_connected_and_clears_queue(client):
+    from v2.backend.services.db import db_save_inbox_item
+    from v2.backend.services.inbox import _record_imap_sync_error, get_email_service_status, save_imap_config
+
+    ok, _ = save_imap_config("student@example.com", "abcd efgh ijkl mnop")
+    assert ok is True
+    _record_imap_sync_error("IMAP connection failed: AUTHENTICATIONFAILED")
+
+    status = get_email_service_status()
+    assert status["imap_connected"] is False
+    assert "AUTHENTICATIONFAILED" in (status.get("last_error") or "")
+
+    assert db_save_inbox_item(
+        {
+            "id": "inb-test-stale-1",
+            "msg_id": "msg-test-stale-1",
+            "subject": "Old Pending Notice",
+            "sender": "noreply@example.com",
+            "snippet": "Reminder",
+            "category": "announcement",
+            "status": "pending",
+        }
+    )
+
+    clr_imap = client.post("/api/v2/inbox/imap/clear")
+    assert clr_imap.status_code == 200
+    assert get_email_service_status()["last_error"] is None
+
+    clr_q = client.post("/api/v2/inbox/clear-pending")
+    assert clr_q.status_code == 200
+    assert clr_q.json()["count"] == 0
+
+
+def test_unified_google_sync_all_endpoint(client, monkeypatch):
+    monkeypatch.setattr(
+        "v2.backend.routers.integrations.sync_email_inbox",
+        lambda days_back=7: (True, {"synced": 2, "new": 1}),
+    )
+
+    async def fake_cal():
+        return {"synced_events": 3, "source": "oauth"}
+
+    async def fake_drive(rule_id=None):
+        return {"synced_files": 4, "errors": []}
+
+    monkeypatch.setattr("v2.backend.routers.integrations.sync_google_calendar", fake_cal)
+    monkeypatch.setattr("v2.backend.routers.integrations.sync_drive_folders", fake_drive)
+
+    res = client.post("/api/v2/integrations/google/sync-all")
+    assert res.status_code == 200
+    results = res.json()["results"]
+    assert results["gmail"]["ok"] is True
+    assert results["gmail"]["new"] == 1
+    assert results["calendar"]["synced_events"] == 3
+    assert results["drive"]["synced_files"] == 4
+
+
+@pytest.mark.asyncio
+async def test_drive_sync_recursive_subfolders_and_skips_shortcuts(monkeypatch, client):
+    for existing in client.get("/api/v2/integrations/drive/folders").json().get("folders", []):
+        if existing.get("drive_folder_id") == "1Co78pDlkbp7Ins1l8Mk4dhZi2yKoDB1k":
+            client.delete(f"/api/v2/integrations/drive/folders/{existing['id']}")
+
+    rule_res = client.post(
+        "/api/v2/integrations/drive/folders",
+        json={
+            "folder_input": "https://drive.google.com/drive/folders/1Co78pDlkbp7Ins1l8Mk4dhZi2yKoDB1k",
+            "local_subfolder": "Class Work",
+            "name": "Class Work",
+        },
+    )
+    assert rule_res.status_code == 200
+    rule_id = rule_res.json()["folder"]["id"]
+
+    async def fake_token():
+        return "fake-access-token"
+
+    monkeypatch.setattr("v2.backend.services.google_sync.get_valid_google_access_token", fake_token)
+
+    class FakeResp:
+        def __init__(self, status_code: int, json_data=None, content: bytes = b""):
+            self.status_code = status_code
+            self._json = json_data or {}
+            self.content = content
+            self.text = content.decode("utf-8", errors="ignore")
+
+        def json(self):
+            return self._json
+
+    class FakeRecursiveClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def get(self, url, headers=None, params=None):
+            if url.endswith("/drive/v3/files"):
+                q = (params or {}).get("q", "")
+                if "'1Co78pDlkbp7Ins1l8Mk4dhZi2yKoDB1k'" in q:
+                    return FakeResp(
+                        200,
+                        json_data={
+                            "files": [
+                                {
+                                    "id": "sub_21",
+                                    "name": "2.1",
+                                    "mimeType": "application/vnd.google-apps.folder",
+                                },
+                                {
+                                    "id": "shortcut_1",
+                                    "name": "Saviour CSE",
+                                    "mimeType": "application/vnd.google-apps.shortcut",
+                                },
+                                {
+                                    "id": "root_pdf",
+                                    "name": "Course Structure.pdf",
+                                    "mimeType": "application/pdf",
+                                    "size": "9",
+                                },
+                            ]
+                        },
+                    )
+                if "'sub_21'" in q:
+                    return FakeResp(
+                        200,
+                        json_data={
+                            "files": [
+                                {
+                                    "id": "sub_notes_1",
+                                    "name": "algo_notes.md",
+                                    "mimeType": "text/markdown",
+                                    "size": "14",
+                                },
+                            ]
+                        },
+                    )
+            if "root_pdf" in url:
+                return FakeResp(200, content=b"%PDF-1.4\n")
+            if "sub_notes_1" in url:
+                return FakeResp(200, content=b"# Algorithms\n")
+            return FakeResp(404)
+
+    monkeypatch.setattr("v2.backend.services.google_sync.httpx.AsyncClient", FakeRecursiveClient)
+
+    from v2.backend.core.storage import vault_supervisor
+
+    try:
+        result = await sync_drive_folders(rule_id=rule_id)
+        assert result["errors"] == []
+        assert result["synced_files"] == 2
+        assert (vault_supervisor.local_path / "Class Work" / "Course Structure.pdf").is_file()
+        assert (vault_supervisor.local_path / "Class Work" / "2.1" / "algo_notes.md").is_file()
+        assert not (vault_supervisor.local_path / "Class Work" / "Saviour CSE").exists()
+    finally:
+        client.delete(f"/api/v2/integrations/drive/folders/{rule_id}")

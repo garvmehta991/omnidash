@@ -30,6 +30,10 @@ from v2.backend.services.config import (
 )
 from v2.backend.services.db import db_get_ritual_status, db_save_ritual_status
 from v2.backend.services.gamification import VALID_RITUAL_ITEMS
+from v2.backend.services.schedule_sync import (
+    deterministic_event_id,
+    upsert_timetable_event_from_due,
+)
 
 router = APIRouter(tags=["academic"])
 
@@ -74,6 +78,10 @@ class DeadlineCreatePayload(BaseModel):
     due_time: Optional[str] = None
     type: Optional[str] = "assignment"
     completed: Optional[bool] = False
+    add_to_calendar: bool = False
+    duration_minutes: Optional[int] = None
+    calendar_category: Optional[str] = None
+    event_url: Optional[str] = None
 
 
 class DeadlineUpdatePayload(BaseModel):
@@ -138,17 +146,56 @@ async def api_create_deadline(payload: DeadlineCreatePayload):
     title = (payload.title or "").strip()
     if not title:
         raise HTTPException(status_code=422, detail="Deadline title is required")
-    dl_id = (payload.id or "").strip() or f"dl-{uuid.uuid4().hex[:12]}"
+    course = (payload.course or "").strip()
     due_date = (payload.due_date or payload.due or "").strip() or now_ist_iso()
-    created = await asyncio.to_thread(
-        create_deadline,
-        dl_id,
-        title,
-        (payload.course or "").strip(),
-        due_date,
-        bool(payload.completed),
-    )
-    return {"status": "success", "deadline": created}
+    dl_type = (payload.type or "assignment").strip().lower()
+    should_add_calendar = bool(payload.add_to_calendar or dl_type == "contest")
+
+    created: Optional[Dict[str, Any]] = None
+    if dl_type == "contest":
+        existing_deadlines = await asyncio.to_thread(load_deadlines)
+        for existing in existing_deadlines:
+            if (
+                not existing.get("completed")
+                and (existing.get("title") or "").strip().lower() == title.lower()
+                and (existing.get("course") or "").strip().lower() == course.lower()
+                and (existing.get("due_date") or "").strip() == due_date
+            ):
+                created = existing
+                break
+
+    if created is None:
+        dl_id = (payload.id or "").strip() or f"dl-{uuid.uuid4().hex[:12]}"
+        created = await asyncio.to_thread(
+            create_deadline,
+            dl_id,
+            title,
+            course,
+            due_date,
+            bool(payload.completed),
+        )
+
+    calendar_event: Optional[Dict[str, Any]] = None
+    if should_add_calendar:
+        cal_cat = (payload.calendar_category or ("contest" if dl_type == "contest" else "deadline")).strip().lower()
+        ev_id = (
+            deterministic_event_id("tt-cnt", f"{course}:{title}:{due_date}")
+            if dl_type == "contest"
+            else f"tt-dl-{created['id']}"
+        )
+        notes = (payload.event_url or "").strip() or None
+        calendar_event = await asyncio.to_thread(
+            upsert_timetable_event_from_due,
+            event_id=ev_id,
+            title=title,
+            due_raw=due_date,
+            course_code=course or None,
+            category=cal_cat,
+            duration_minutes=payload.duration_minutes,
+            notes=notes,
+        )
+
+    return {"status": "success", "deadline": created, "calendar_event": calendar_event}
 
 
 @router.patch("/api/v2/deadlines/{dl_id}")

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Calendar,
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   RefreshCw,
   Trash2,
   Unlink,
+  Upload,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { Badge, Button, Card, Input } from '../../components/ui/Primitives';
@@ -84,8 +85,10 @@ export const GoogleConnectionsPanel: React.FC = () => {
   const [localSubfolder, setLocalSubfolder] = useState('');
   const [addingFolder, setAddingFolder] = useState(false);
   const [syncingDriveId, setSyncingDriveId] = useState<string | null>(null);
+  const [syncingAll, setSyncingAll] = useState(false);
   const [remoteFolders, setRemoteFolders] = useState<RemoteDriveFolder[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
+  const credsFileRef = useRef<HTMLInputElement>(null);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -130,6 +133,35 @@ export const GoogleConnectionsPanel: React.FC = () => {
     }
   };
 
+  const handleImportCredentialsFile = async (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    setSavingOAuth(true);
+    try {
+      const raw = await file.text();
+      const parsed = JSON.parse(raw) as Record<string, any>;
+      const info = (parsed.web || parsed.installed || parsed) as Record<string, unknown>;
+      const cid = String(info.client_id || '').trim();
+      const csec = String(info.client_secret || '').trim();
+      if (!cid || !csec) {
+        throw new Error('JSON must contain client_id and client_secret');
+      }
+      setClientId(cid);
+      await apiFetch('/api/v2/integrations/google/oauth-config', {
+        method: 'POST',
+        body: JSON.stringify({ client_id: cid, client_secret: csec }),
+      });
+      setClientSecret('');
+      showToast('Imported Google OAuth credentials — click Connect Google Account', 'success');
+      await loadStatus();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Invalid Google OAuth JSON', 'error');
+    } finally {
+      setSavingOAuth(false);
+      if (credsFileRef.current) credsFileRef.current.value = '';
+    }
+  };
+
   const handleSaveOAuthClient = async (e: React.FormEvent) => {
     e.preventDefault();
     setSavingOAuth(true);
@@ -168,6 +200,31 @@ export const GoogleConnectionsPanel: React.FC = () => {
       await loadStatus();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Disconnect failed', 'error');
+    }
+  };
+
+  const handleSyncAllGoogle = async () => {
+    setSyncingAll(true);
+    try {
+      const res = await apiFetch<{
+        results?: {
+          gmail?: { ok?: boolean; new?: number; message?: string };
+          calendar?: { ok?: boolean; synced_events?: number; message?: string };
+          drive?: { ok?: boolean; synced_files?: number; message?: string };
+        };
+      }>('/api/v2/integrations/google/sync-all', { method: 'POST' });
+      const r = res.results || {};
+      const parts = [
+        r.gmail?.ok ? `Gmail +${r.gmail.new ?? 0}` : 'Gmail skipped',
+        r.calendar?.ok ? `Calendar ${r.calendar.synced_events ?? 0}` : 'Calendar skipped',
+        r.drive?.ok ? `Drive ${r.drive.synced_files ?? 0}` : 'Drive skipped',
+      ];
+      showToast(`Google sync: ${parts.join(' · ')}`, 'success');
+      await loadStatus();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Unified Google sync failed', 'error');
+    } finally {
+      setSyncingAll(false);
     }
   };
 
@@ -335,6 +392,29 @@ export const GoogleConnectionsPanel: React.FC = () => {
   }
 
   const folderRules = status?.drive?.folders || [];
+  const hasClassWorkRule = folderRules.some(
+    (r) => r.drive_folder_id === '1Co78pDlkbp7Ins1l8Mk4dhZi2yKoDB1k'
+  );
+
+  const handleQuickAddClassWork = async () => {
+    setAddingFolder(true);
+    try {
+      await apiFetch('/api/v2/integrations/drive/folders', {
+        method: 'POST',
+        body: JSON.stringify({
+          folder_input: 'https://drive.google.com/drive/folders/1Co78pDlkbp7Ins1l8Mk4dhZi2yKoDB1k',
+          name: 'Class Work',
+          local_subfolder: 'Class Work',
+        }),
+      });
+      showToast('Added Class Work Drive sync rule', 'success');
+      await loadStatus();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to add Class Work folder', 'error');
+    } finally {
+      setAddingFolder(false);
+    }
+  };
 
   return (
     <div className="space-y-5">
@@ -419,8 +499,24 @@ export const GoogleConnectionsPanel: React.FC = () => {
             />
           </div>
           <div className="md:col-span-2 flex flex-wrap items-center gap-2 pt-1">
+            <input
+              ref={credsFileRef}
+              type="file"
+              accept=".json,application/json"
+              className="hidden"
+              onChange={(e) => handleImportCredentialsFile(e.target.files)}
+            />
             <Button type="submit" variant="outlined" size="sm" disabled={savingOAuth}>
               {savingOAuth ? 'Saving…' : 'Save OAuth Credentials'}
+            </Button>
+            <Button
+              type="button"
+              variant="tonal"
+              size="sm"
+              onClick={() => credsFileRef.current?.click()}
+              disabled={savingOAuth}
+            >
+              <Upload className="h-3.5 w-3.5" /> Import credentials.json
             </Button>
             <Button
               type="button"
@@ -433,9 +529,21 @@ export const GoogleConnectionsPanel: React.FC = () => {
               {status?.oauth_connected ? 'Re-authorize Google Account' : 'Connect Google Account'}
             </Button>
             {status?.oauth_connected && (
-              <Button type="button" variant="danger" size="sm" onClick={handleDisconnectGoogle}>
-                <Unlink className="h-3.5 w-3.5" /> Disconnect
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="tonal"
+                  size="sm"
+                  onClick={handleSyncAllGoogle}
+                  disabled={syncingAll}
+                >
+                  <RefreshCw className={`h-3.5 w-3.5 ${syncingAll ? 'animate-spin' : ''}`} />
+                  {syncingAll ? 'Syncing Workspace…' : 'Sync All Google'}
+                </Button>
+                <Button type="button" variant="danger" size="sm" onClick={handleDisconnectGoogle}>
+                  <Unlink className="h-3.5 w-3.5" /> Disconnect
+                </Button>
+              </>
             )}
           </div>
         </form>
@@ -480,7 +588,7 @@ export const GoogleConnectionsPanel: React.FC = () => {
           </div>
 
           {status?.calendar.last_synced_at && (
-            <div className="text-[11px] font-mono text-[var(--text-dim)]">
+            <div className="text-[11px] font-time tabular text-[var(--text-dim)]">
               Last synced {status.calendar.last_synced_count} event(s) at{' '}
               {status.calendar.last_synced_at.slice(0, 19).replace('T', ' ')}
             </div>
@@ -598,11 +706,23 @@ export const GoogleConnectionsPanel: React.FC = () => {
               Google Drive · Specific Folder Sync
             </div>
             <p className="mt-1 text-xs text-[var(--text-dim)]">
-              Choose individual Google Drive folders and map each one into a safe Vault subfolder.
-              Google Docs, Sheets, and Slides export cleanly as PDF/CSV.
+              Choose individual Google Drive folders and map each one into a safe Vault subfolder
+              (recursively syncs nested semester &amp; course folders). Google Docs, Sheets, and
+              Slides export cleanly as PDF/CSV.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {!hasClassWorkRule && (
+              <Button
+                variant="tonal"
+                size="sm"
+                onClick={handleQuickAddClassWork}
+                disabled={addingFolder}
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Class Work
+              </Button>
+            )}
             {status?.drive.connected && (
               <Button
                 variant="outlined"
@@ -739,7 +859,7 @@ export const GoogleConnectionsPanel: React.FC = () => {
                       /{rule.local_subfolder || '(root)'}
                     </span>
                     {typeof rule.last_synced_count === 'number' && rule.last_synced_at
-                      ? ` · ${rule.last_synced_count} file(s)`
+                      ? <span className="font-time tabular">{` · ${rule.last_synced_count} file(s)`}</span>
                       : ''}
                   </div>
                   {rule.last_error && (

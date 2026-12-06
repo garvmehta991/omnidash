@@ -1,20 +1,21 @@
 /* ==========================================================================
    OMNIDASH — TERMINAL 4-THEME INSTRUMENT PANEL DESIGN TOKENS
-   Clean, functional, high-density terminal aesthetic with 4 section hues:
+   Clean, functional, high-density terminal aesthetic with bold section hues:
      - Dashboard:            #00ff88 (Terminal Green)
      - Profile & Projects:   #6ea8fe (Calm Blue)
-     - Practice Arena:       #9d4edd (Shadow Purple)
+     - Practice Arena:       #ff4757 (Bold Crimson Red)
      - Drive Vault:          #eab308 (Golden Yellow)
+     - Help & Connections:   #a855f7 (Bold Electric Violet)
    ========================================================================== */
 
 :root {
   color-scheme: dark;
 
-  /* Terminal Surface Hierarchy */
+  /* Terminal Surface Hierarchy — embedded canvas look */
   --bg:            #0b0c0e;
-  --surface:       #111214;
-  --surface-2:     #17191c;
-  --surface-3:     #1e2126;
+  --surface:       #0b0c0e;
+  --surface-2:     #121417;
+  --surface-3:     #191c21;
 
   /* Single Hairlines */
   --line:          #23262b;
@@ -35,12 +36,12 @@
   --danger-soft:   rgba(248, 81, 73, 0.14);
   --info:          #58a6ff;
 
-  /* 4 Section Hues */
+  /* Bold Section Hues */
   --sec-dashboard: #00ff88;
   --sec-profile:   #6ea8fe;
-  --sec-arena:     #9d4edd;
+  --sec-arena:     #ff4757;
   --sec-vault:     #eab308;
-  --sec-reference: #58a6ff;
+  --sec-reference: #a855f7;
 
   /* Active Section Theme Variables (defaults to dashboard) */
   --sec-accent:       var(--sec-dashboard);
@@ -51,7 +52,8 @@
   --sec-border:       rgba(0, 255, 136, 0.36);
 
   /* Typography Stacks */
-  --font-sans: 'Inter', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-sans: 'Ubuntu Sans', 'Inter', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --font-time: 'Ubuntu Sans', 'Inter', 'Roboto', 'Noto Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 
   /* Elevation */
@@ -79,11 +81,11 @@ body[data-section="profile"] {
 
 body[data-section="arena"] {
   --sec-accent:       var(--sec-arena);
-  --sec-accent-hover: #b16cea;
-  --sec-text-accent:  #c77dff;
-  --sec-on-accent:    #ffffff;
-  --sec-soft:         rgba(157, 78, 221, 0.18);
-  --sec-border:       rgba(157, 78, 221, 0.42);
+  --sec-accent-hover: #ff6b78;
+  --sec-text-accent:  #ff6b6b;
+  --sec-on-accent:    #0b0c0e;
+  --sec-soft:         rgba(255, 71, 87, 0.16);
+  --sec-border:       rgba(255, 71, 87, 0.45);
 }
 
 body[data-section="vault"] {
@@ -97,11 +99,11 @@ body[data-section="vault"] {
 
 body[data-section="reference"] {
   --sec-accent:       var(--sec-reference);
-  --sec-accent-hover: #79b8ff;
-  --sec-text-accent:  #58a6ff;
+  --sec-accent-hover: #c084fc;
+  --sec-text-accent:  #c084fc;
   --sec-on-accent:    #0b0c0e;
-  --sec-soft:         rgba(88, 166, 255, 0.14);
-  --sec-border:       rgba(88, 166, 255, 0.36);
+  --sec-soft:         rgba(168, 85, 247, 0.17);
+  --sec-border:       rgba(168, 85, 247, 0.45);
 }
 
 html, body {
@@ -118,20 +120,14 @@ html, body {
 body {
   background-color: var(--bg);
   background-image:
-    linear-gradient(
-      90deg,
-      transparent 28%,
-      color-mix(in srgb, var(--sec-accent) 45%, transparent) 50%,
-      transparent 72%
-    ),
     radial-gradient(
-      ellipse 36% 210px at 50% 0%,
+      ellipse 56% 48% at 50% 50%,
       color-mix(in srgb, var(--sec-accent) 13%, transparent) 0%,
-      color-mix(in srgb, var(--sec-accent) 3.5%, transparent) 52%,
+      color-mix(in srgb, var(--sec-accent) 4%, transparent) 48%,
       transparent 78%
     );
-  background-size: 100% 1px, 100% 100%;
-  background-position: 50% 0%, 50% 0%;
+  background-size: 100% 100%;
+  background-position: 50% 50%;
   background-repeat: no-repeat;
   background-attachment: fixed;
   transition: background-image 180ms ease;
@@ -166,9 +162,15 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.font-time {
+  font-family: var(--font-time);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
+}
+
 .tabular {
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
 :focus-visible {

@@ -97,7 +97,7 @@ export const ArenaPage: React.FC = () => {
             <div className="inline-flex items-center gap-2 rounded-full bg-[var(--surface)] border border-[var(--line)] px-3.5 py-1.5 text-xs">
               <Sparkles className="h-3.5 w-3.5 text-[var(--sec-text-accent)]" />
               <span className="font-semibold text-[var(--text)]">Lvl {gamification.level}</span>
-              <span className="font-mono tabular text-[var(--text-dim)]">
+              <span className="font-time tabular text-[var(--text-dim)]">
                 {gamification.xp_current}/{gamification.xp_target} XP
               </span>
               {gamification.streak_days > 0 && (

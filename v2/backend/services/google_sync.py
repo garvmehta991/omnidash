@@ -323,6 +323,11 @@ def remove_drive_sync_folder(rule_id: str) -> bool:
     return True
 
 
+def _safe_drive_folder_name(raw_name: str) -> str:
+    base = Path(raw_name.replace("/", "_").replace("\\", "_")).name.strip().lstrip(".")
+    return base or "folder"
+
+
 def _safe_drive_filename(raw_name: str, fallback_ext: str = "") -> str:
     base = Path(raw_name.replace("/", "_").replace("\\", "_")).name.strip().lstrip(".")
     if not base:
@@ -337,6 +342,19 @@ def _is_allowed_vault_filename(filename: str) -> bool:
         vault_supervisor.validate_file_extension(filename)
         return True
     except ValueError:
+        return False
+
+
+def _local_vault_file_matches_size(rel_target: str, expected_size: int) -> bool:
+    if expected_size <= 0:
+        return False
+    try:
+        sanitized = vault_supervisor.sanitize_rel_path(rel_target, allow_root=False)
+        if not sanitized:
+            return False
+        local_candidate = vault_supervisor.resolve_safe_path(vault_supervisor.local_path, sanitized)
+        return local_candidate.is_file() and local_candidate.stat().st_size == expected_size
+    except Exception:
         return False
 
 
@@ -370,8 +388,119 @@ async def list_remote_drive_folders() -> List[Dict[str, Any]]:
         ]
 
 
+async def _sync_drive_folder_recursive(
+    client: httpx.AsyncClient,
+    access_tok: str,
+    folder_id: str,
+    rel_sub: str,
+    max_bytes: int,
+    visited_folders: set[str],
+    depth: int = 0,
+    max_depth: int = 8,
+) -> int:
+    if folder_id in visited_folders or depth > max_depth:
+        return 0
+    visited_folders.add(folder_id)
+
+    count_here = 0
+    page_token: Optional[str] = None
+    subfolders: List[Tuple[str, str]] = []
+
+    while True:
+        params: Dict[str, Any] = {
+            "q": f"'{folder_id}' in parents and trashed = false",
+            "fields": "nextPageToken, files(id, name, mimeType, size)",
+            "pageSize": 200,
+            "supportsAllDrives": "true",
+            "includeItemsFromAllDrives": "true",
+        }
+        if page_token:
+            params["pageToken"] = page_token
+
+        list_res = await client.get(
+            "https://www.googleapis.com/drive/v3/files",
+            headers={"Authorization": f"Bearer {access_tok}"},
+            params=params,
+        )
+        if list_res.status_code != 200:
+            raise RuntimeError(f"Drive API {list_res.status_code}: {list_res.text[:160]}")
+
+        payload = list_res.json()
+        for f in payload.get("files") or []:
+            fid = str(f.get("id") or "")
+            fname = str(f.get("name") or "file")
+            mime = str(f.get("mimeType") or "")
+            if not fid:
+                continue
+
+            if mime == "application/vnd.google-apps.folder":
+                safe_sub_name = _safe_drive_folder_name(fname)
+                next_rel = f"{rel_sub}/{safe_sub_name}" if rel_sub else safe_sub_name
+                sanitized_rel = vault_supervisor.sanitize_rel_path(next_rel, allow_root=False)
+                if sanitized_rel and not vault_supervisor.has_hidden_segment(sanitized_rel):
+                    subfolders.append((fid, sanitized_rel))
+                continue
+
+            if mime == "application/vnd.google-apps.shortcut":
+                continue
+
+            size_val = int(f.get("size") or 0)
+            if size_val > max_bytes:
+                continue
+
+            if mime in GOOGLE_WORKSPACE_EXPORT_MAP:
+                export_mime, export_ext = GOOGLE_WORKSPACE_EXPORT_MAP[mime]
+                safe_name = _safe_drive_filename(fname, export_ext)
+                if not _is_allowed_vault_filename(safe_name):
+                    continue
+                dl_res = await client.get(
+                    f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}/export",
+                    headers={"Authorization": f"Bearer {access_tok}"},
+                    params={"mimeType": export_mime},
+                )
+            elif mime.startswith("application/vnd.google-apps."):
+                continue
+            else:
+                safe_name = _safe_drive_filename(fname)
+                if not _is_allowed_vault_filename(safe_name):
+                    continue
+                rel_target = f"{rel_sub}/{safe_name}" if rel_sub else safe_name
+                if _local_vault_file_matches_size(rel_target, size_val):
+                    continue
+                dl_res = await client.get(
+                    f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}",
+                    headers={"Authorization": f"Bearer {access_tok}"},
+                    params={"alt": "media", "supportsAllDrives": "true"},
+                )
+
+            if dl_res.status_code != 200 or len(dl_res.content) > max_bytes:
+                continue
+
+            rel_target = f"{rel_sub}/{safe_name}" if rel_sub else safe_name
+            await vault_supervisor.save_document(rel_target, dl_res.content)
+            count_here += 1
+
+        page_token = payload.get("nextPageToken")
+        if not page_token:
+            break
+
+    for child_id, child_rel in subfolders:
+        count_here += await _sync_drive_folder_recursive(
+            client=client,
+            access_tok=access_tok,
+            folder_id=child_id,
+            rel_sub=child_rel,
+            max_bytes=max_bytes,
+            visited_folders=visited_folders,
+            depth=depth + 1,
+            max_depth=max_depth,
+        )
+
+    return count_here
+
+
 async def sync_drive_folders(rule_id: Optional[str] = None) -> Dict[str, Any]:
-    """Syncs configured Google Drive folders into the local Vault safely."""
+    """Syncs configured Google Drive folders (recursively) into the local Vault safely."""
     access_tok = await get_valid_google_access_token()
     if not access_tok:
         raise PermissionError("Google OAuth is not connected (connect Google first to sync Drive folders)")
@@ -391,58 +520,16 @@ async def sync_drive_folders(rule_id: Optional[str] = None) -> Dict[str, Any]:
                 continue
             folder_id = str(rule["drive_folder_id"])
             local_sub = str(rule.get("local_subfolder") or "").strip()
-            count_here = 0
             try:
-                list_res = await client.get(
-                    "https://www.googleapis.com/drive/v3/files",
-                    headers={"Authorization": f"Bearer {access_tok}"},
-                    params={
-                        "q": f"'{folder_id}' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'",
-                        "fields": "files(id, name, mimeType, size)",
-                        "pageSize": 100,
-                    },
+                count_here = await _sync_drive_folder_recursive(
+                    client=client,
+                    access_tok=access_tok,
+                    folder_id=folder_id,
+                    rel_sub=local_sub,
+                    max_bytes=max_bytes,
+                    visited_folders=set(),
                 )
-                if list_res.status_code != 200:
-                    raise RuntimeError(f"Drive API {list_res.status_code}: {list_res.text[:160]}")
-
-                for f in list_res.json().get("files") or []:
-                    fid = str(f.get("id") or "")
-                    fname = str(f.get("name") or "file")
-                    mime = str(f.get("mimeType") or "")
-                    size_val = int(f.get("size") or 0)
-                    if size_val > max_bytes:
-                        continue
-
-                    if mime in GOOGLE_WORKSPACE_EXPORT_MAP:
-                        export_mime, export_ext = GOOGLE_WORKSPACE_EXPORT_MAP[mime]
-                        safe_name = _safe_drive_filename(fname, export_ext)
-                        if not _is_allowed_vault_filename(safe_name):
-                            continue
-                        dl_res = await client.get(
-                            f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}/export",
-                            headers={"Authorization": f"Bearer {access_tok}"},
-                            params={"mimeType": export_mime},
-                        )
-                    elif mime.startswith("application/vnd.google-apps."):
-                        continue
-                    else:
-                        safe_name = _safe_drive_filename(fname)
-                        if not _is_allowed_vault_filename(safe_name):
-                            continue
-                        dl_res = await client.get(
-                            f"https://www.googleapis.com/drive/v3/files/{urllib.parse.quote(fid, safe='')}",
-                            headers={"Authorization": f"Bearer {access_tok}"},
-                            params={"alt": "media"},
-                        )
-
-                    if dl_res.status_code != 200 or len(dl_res.content) > max_bytes:
-                        continue
-
-                    rel_target = f"{local_sub}/{safe_name}" if local_sub else safe_name
-                    await vault_supervisor.save_document(rel_target, dl_res.content)
-                    count_here += 1
-                    synced_total += 1
-
+                synced_total += count_here
                 rule["last_synced_at"] = now_ist().isoformat()
                 rule["last_synced_count"] = count_here
                 rule["last_error"] = None

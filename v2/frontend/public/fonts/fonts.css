@@ -5,6 +5,14 @@
    ========================================================================== */
 
 @font-face {
+  font-family: 'Ubuntu Sans';
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+  src: url('/fonts/ubuntu-sans-var.ttf') format('truetype');
+}
+
+@font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
   font-weight: 400;

@@ -417,11 +417,13 @@ async def api_get_timetable(
 @router.get("/timetable/events")
 async def api_list_timetable_events(
     week_start: Optional[str] = Query(default=None),
+    start_date: Optional[str] = Query(default=None),
+    end_date: Optional[str] = Query(default=None),
     day_of_week: Optional[int] = Query(default=None, ge=0, le=6),
     category: Optional[str] = Query(default=None),
     db: AsyncSession = Depends(get_db),
 ):
-    """List timetable events, optionally filtered by week_start, day_of_week, or category."""
+    """List timetable events, optionally filtered by date range, week_start, day_of_week, or category."""
     stmt = select(TimetableEvent).order_by(
         TimetableEvent.day_of_week.asc().nullslast(),
         TimetableEvent.start_minutes.asc(),
@@ -432,7 +434,21 @@ async def api_list_timetable_events(
 
     week_start_str: Optional[str] = None
     week_end_str: Optional[str] = None
-    if week_start is not None and week_start.strip():
+    if (start_date is not None and start_date.strip()) or (end_date is not None and end_date.strip()):
+        try:
+            rs = date.fromisoformat(start_date.strip()) if start_date and start_date.strip() else now_ist().date()
+            re_dt = date.fromisoformat(end_date.strip()) if end_date and end_date.strip() else rs + timedelta(days=34)
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=422,
+                detail="start_date and end_date must be formatted as YYYY-MM-DD",
+            ) from exc
+        if re_dt < rs:
+            raise HTTPException(status_code=422, detail="end_date must be >= start_date")
+        week_start_str = rs.isoformat()
+        week_end_str = re_dt.isoformat()
+        events = [ev for ev in events if _event_occurs_in_week(ev, rs, re_dt)]
+    elif week_start is not None and week_start.strip():
         ws, we = _resolve_week_window(week_start)
         week_start_str = ws.isoformat()
         week_end_str = we.isoformat()

@@ -336,7 +336,7 @@ export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
                 >
                   <ChevronLeft className="h-3.5 w-3.5" />
                 </button>
-                <span className="font-mono tabular px-1.5 text-[var(--text)]">
+                <span className="font-time tabular px-1.5 text-[var(--text)]">
                   {pdfPage}/{pdfPages}
                 </span>
                 <button

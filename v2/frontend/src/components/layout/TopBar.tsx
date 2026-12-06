@@ -12,7 +12,6 @@ import {
   Timer,
   User,
 } from 'lucide-react';
-import { liveWs, VitalsTelemetryData } from '../../core/websocket';
 import { globalTimer, TimerState } from '../../core/timer_lock';
 import { keyRegistry } from '../../core/keyregistry';
 import { RouteId } from '../../lib/types';
@@ -37,7 +36,7 @@ const NAV_ITEMS: Array<{
   {
     id: 'dashboard',
     label: 'Dashboard',
-    shortcut: 'Alt+1 · [ / ]',
+    shortcut: 'Alt+1',
     accentHex: '#00ff88',
     icon: <LayoutDashboard className="h-4 w-4" />,
   },
@@ -52,7 +51,7 @@ const NAV_ITEMS: Array<{
     id: 'arena',
     label: 'Arena',
     shortcut: 'Alt+3',
-    accentHex: '#c77dff',
+    accentHex: '#ff4757',
     icon: <Timer className="h-4 w-4" />,
   },
   {
@@ -80,8 +79,6 @@ export const TopBar: React.FC<TopBarProps> = ({
   ritualCount,
   ritualStreak,
 }) => {
-  const [vitals, setVitals] = useState<VitalsTelemetryData | null>(null);
-  const [wsConnected, setWsConnected] = useState<boolean>(liveWs.isConnected);
   const [timerState, setTimerState] = useState<TimerState>(() => globalTimer.getState());
   const currentRouteRef = useRef<RouteId>(currentRoute);
 
@@ -90,12 +87,8 @@ export const TopBar: React.FC<TopBarProps> = ({
   }, [currentRoute]);
 
   useEffect(() => {
-    const offVitals = liveWs.on('vitals', (data: VitalsTelemetryData) => setVitals(data));
-    const offConn = liveWs.on('connection_change', (conn: boolean) => setWsConnected(conn));
     const offTimer = globalTimer.subscribe((state) => setTimerState(state));
     return () => {
-      offVitals();
-      offConn();
       offTimer();
     };
   }, []);
@@ -218,27 +211,73 @@ export const TopBar: React.FC<TopBarProps> = ({
       : formatTimerClock(timerState.secondsRemaining);
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-[var(--surface)]/95 backdrop-blur-md border-b border-[var(--line)]">
+    <header className="sticky top-0 z-40 h-14 bg-[var(--bg)]/95 backdrop-blur-md border-b border-[var(--line)]">
       <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* Brand + 4 Minimalist Terminal Tabs */}
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
           <button
             type="button"
             onClick={() => onRouteChange('dashboard')}
-            className="flex items-center gap-2 rounded-md px-1.5 py-1 hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0"
+            className="flex items-center rounded-md p-1 hover:bg-[var(--surface-2)] transition-colors cursor-pointer shrink-0"
             title="OmniDash Dashboard"
+            aria-label="OmniDash Dashboard"
           >
-            <img src="/logo.svg" alt="" className="h-6 w-6 rounded" />
-            <span
-              className="hidden sm:inline font-mono text-xs font-semibold tracking-widest uppercase px-1.5 py-0.5 rounded border"
-              style={{
-                color: 'var(--sec-text-accent)',
-                borderColor: 'var(--sec-border)',
-                backgroundColor: 'var(--sec-soft)',
-              }}
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              viewBox="0 0 40 40"
+              fill="none"
+              aria-hidden="true"
+              className="h-7 w-7 rounded"
             >
-              OMNIDASH
-            </span>
+              <rect
+                x="1.5"
+                y="1.5"
+                width="37"
+                height="37"
+                rx="8"
+                fill="#0b0c0e"
+                stroke="#23262b"
+                strokeWidth="1.25"
+              />
+              <line
+                x1="12"
+                y1="2"
+                x2="28"
+                y2="2"
+                stroke="var(--sec-accent, #00ff88)"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                opacity="0.85"
+              />
+              <path
+                d="M12.5 11.5H9.5V28.5H12.5"
+                stroke="#6b7280"
+                strokeWidth="1.8"
+                strokeLinecap="square"
+              />
+              <path
+                d="M27.5 11.5H30.5V28.5H27.5"
+                stroke="#6b7280"
+                strokeWidth="1.8"
+                strokeLinecap="square"
+              />
+              <path
+                d="M14.5 15.5L20 20L14.5 24.5"
+                stroke="#e7e9ee"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+              <line
+                x1="21.5"
+                y1="24.5"
+                x2="25.5"
+                y2="24.5"
+                stroke="var(--sec-accent, #00ff88)"
+                strokeWidth="2.2"
+                strokeLinecap="round"
+              />
+            </svg>
           </button>
 
           <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Primary sections">
@@ -271,40 +310,29 @@ export const TopBar: React.FC<TopBarProps> = ({
                 </button>
               );
             })}
-            <span
-              className="hidden lg:inline-flex items-center ml-1 px-1.5 py-0.5 rounded border border-[var(--line)] bg-[var(--bg)] text-[10px] font-mono text-[var(--text-faint)]"
-              title="Use [ and ] keys to cycle tabs"
-            >
-              [ / ]
-            </span>
           </nav>
         </div>
 
-        {/* Center Terminal Search Trigger */}
-        <button
-          type="button"
-          onClick={onOpenSearch}
-          className="hidden md:flex flex-1 max-w-sm items-center justify-between gap-3 rounded-md bg-[var(--bg)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] px-3 py-1.5 text-xs text-[var(--text-dim)] transition-colors cursor-pointer"
-          aria-label="Search workspace and commands"
-        >
-          <span className="flex items-center gap-2 truncate font-mono">
-            <span className="text-[var(--sec-text-accent)]">&gt;_</span>
-            <Search className="h-3.5 w-3.5 text-[var(--text-dim)] shrink-0" />
-            <span className="truncate">Search files, puzzles, commands…</span>
-          </span>
-          <kbd className="rounded bg-[var(--surface-2)] border border-[var(--line)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--text-dim)]">
-            Ctrl+K
-          </kbd>
-        </button>
-
-        {/* Right Telemetry & Actions */}
+        {/* Right Telemetry & Actions (with Search shifted right, no Ctrl+K badge) */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenSearch}
+            className="hidden md:flex w-60 lg:w-72 items-center gap-2 rounded-md bg-[var(--bg)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] px-3 py-1.5 text-xs text-[var(--text-dim)] transition-colors cursor-pointer mr-1"
+            aria-label="Search workspace and commands"
+          >
+            <span className="flex items-center gap-2 truncate font-mono">
+              <span className="text-[var(--sec-text-accent)]">&gt;_</span>
+              <Search className="h-3.5 w-3.5 text-[var(--text-dim)] shrink-0" />
+              <span className="truncate">Search files, puzzles, commands…</span>
+            </span>
+          </button>
           <button
             type="button"
             onClick={onOpenSearch}
             className="md:hidden rounded-md p-2 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)] cursor-pointer"
             aria-label="Search"
-            title="Search (Ctrl+K)"
+            title="Search"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -319,7 +347,7 @@ export const TopBar: React.FC<TopBarProps> = ({
               <button
                 type="button"
                 onClick={() => onRouteChange('arena')}
-                className="font-mono tabular font-semibold text-[var(--text)] hover:text-[var(--sec-text-accent)] cursor-pointer"
+                className="font-time tabular font-semibold text-[var(--text)] hover:text-[var(--sec-text-accent)] cursor-pointer"
                 title={timerState.label || 'Open Focus Timer'}
               >
                 {timerDisplay}
@@ -354,32 +382,14 @@ export const TopBar: React.FC<TopBarProps> = ({
             }`}
           >
             <CalendarCheck className="h-3.5 w-3.5" />
-            <span className="font-mono tabular">{ritualCount}/4</span>
+            <span className="font-time tabular">{ritualCount}/4</span>
             {ritualStreak > 0 && (
-              <span className="hidden sm:inline-flex items-center gap-0.5 text-[var(--warn)]">
+              <span className="hidden sm:inline-flex items-center gap-0.5 text-[var(--warn)] font-time tabular">
                 <Flame className="h-3 w-3" />
                 {ritualStreak}
               </span>
             )}
           </button>
-
-          <div
-            className="hidden sm:inline-flex items-center gap-2 rounded-md bg-[var(--bg)] border border-[var(--line)] px-2.5 py-1 text-xs text-[var(--text-dim)]"
-            title={
-              vitals
-                ? `CPU ${vitals.cpu_percent}% • RAM ${vitals.ram_used_gb}/${vitals.ram_total_gb} GB • Up ${vitals.uptime}`
-                : 'System Telemetry'
-            }
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                wsConnected ? 'bg-[var(--ok)] shadow-[0_0_6px_#3fb950]' : 'bg-[var(--danger)]'
-              }`}
-            />
-            <span className="font-mono tabular">
-              {vitals ? `${vitals.cpu_percent}% · ${vitals.uptime}` : 'LIVE'}
-            </span>
-          </div>
 
           <button
             type="button"

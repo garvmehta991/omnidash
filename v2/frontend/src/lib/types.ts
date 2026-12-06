@@ -90,6 +90,9 @@ export interface InboxState {
   email_address?: string | null;
   mode?: string;
   last_synced?: string | null;
+  last_error?: string | null;
+  imap_connected?: boolean;
+  oauth_connected?: boolean;
   items: InboxItem[];
   count: number;
 }

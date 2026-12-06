@@ -13,20 +13,52 @@ import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, EmptyState, Input, Select } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 
+function formatDueDate(dueRaw: string): string {
+  const trimmed = (dueRaw || '').trim();
+  if (!trimmed) return '';
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const dt = new Date(`${trimmed}T00:00:00+05:30`);
+    if (!Number.isNaN(dt.getTime())) {
+      return dt.toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+        timeZone: 'Asia/Kolkata',
+      });
+    }
+  }
+  const normalized = trimmed.includes(' ') && !trimmed.includes('T')
+    ? `${trimmed.replace(' ', 'T')}+05:30`
+    : trimmed;
+  const dt = new Date(normalized);
+  if (Number.isNaN(dt.getTime())) return trimmed;
+  return dt.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZone: 'Asia/Kolkata',
+  });
+}
+
 function getUrgencyBadge(dueRaw: string, completed: boolean) {
   if (completed) return <Badge tone="success">Done</Badge>;
   const trimmed = (dueRaw || '').trim();
-  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed) ? `${trimmed}T23:59:59+05:30` : trimmed;
+  const normalized = /^\d{4}-\d{2}-\d{2}$/.test(trimmed)
+    ? `${trimmed}T23:59:59+05:30`
+    : trimmed.includes(' ') && !trimmed.includes('T')
+      ? `${trimmed.replace(' ', 'T')}+05:30`
+      : trimmed;
   const ms = new Date(normalized).getTime();
   if (Number.isNaN(ms)) return <Badge tone="neutral">{trimmed || 'Scheduled'}</Badge>;
 
   const diff = ms - Date.now();
   if (diff < 0) return <Badge tone="danger">Overdue</Badge>;
   const hours = Math.floor(diff / 3600000);
-  if (hours < 24) return <Badge tone="danger">{Math.max(1, hours)}h left</Badge>;
+  if (hours < 24) return <Badge tone="danger" className="font-time tabular">{Math.max(1, hours)}h left</Badge>;
   const days = Math.floor(hours / 24);
-  if (days <= 3) return <Badge tone="warning">{days}d left</Badge>;
-  return <Badge tone="neutral">{days}d left</Badge>;
+  if (days <= 3) return <Badge tone="warning" className="font-time tabular">{days}d left</Badge>;
+  return <Badge tone="neutral" className="font-time tabular">{days}d left</Badge>;
 }
 
 interface DeadlinesNotesCardProps {
@@ -52,6 +84,7 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
   const [title, setTitle] = useState('');
   const [course, setCourse] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [addToCalendar, setAddToCalendar] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const visibleDeadlines = useMemo(() => {
@@ -119,6 +152,7 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
     setTitle('');
     setCourse(Object.keys(courses)[0] || '');
     setDueDate('');
+    setAddToCalendar(false);
     setModalOpen(true);
   };
 
@@ -152,9 +186,13 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
             title: title.trim(),
             course: course.trim(),
             due_date: dueDate.trim(),
+            add_to_calendar: addToCalendar,
           }),
         });
-        showToast('Deadline added', 'success');
+        showToast(
+          addToCalendar ? 'Added to tasks & calendar' : 'Deadline added',
+          'success'
+        );
       }
       setModalOpen(false);
       await onRefresh();
@@ -169,10 +207,14 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
     <div className="space-y-4">
       {/* Quick Capture Bar */}
       <form onSubmit={handleQuickCapture} className="flex items-center gap-2">
+        <span className="font-mono text-xs text-[var(--sec-text-accent)] select-none" aria-hidden="true">
+          &gt;
+        </span>
         <Input
           value={captureText}
           onChange={(e) => setCaptureText(e.target.value)}
-          placeholder='Quick capture ("dl: OS Lab due Fri" or note)...'
+          placeholder=""
+          aria-label="Quick capture deadline or note"
           disabled={capturing}
         />
         <Button type="submit" variant="tonal" size="md" disabled={capturing || !captureText.trim()}>
@@ -245,7 +287,7 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
                       </span>
                     )}
                     {getUrgencyBadge(dl.due_date, dl.completed)}
-                    <span className="truncate">{dl.due_date}</span>
+                    <span className="truncate font-time tabular">{formatDueDate(dl.due_date)}</span>
                   </div>
                 </div>
 
@@ -348,6 +390,17 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
               placeholder="YYYY-MM-DD or YYYY-MM-DDTHH:MM"
             />
           </div>
+          {!editing && (
+            <label className="flex items-center gap-2.5 text-xs text-[var(--text-muted)] cursor-pointer pt-1">
+              <input
+                type="checkbox"
+                checked={addToCalendar}
+                onChange={(e) => setAddToCalendar(e.target.checked)}
+                className="accent-[var(--sec-accent)]"
+              />
+              <span>Also add to Weekly Schedule calendar</span>
+            </label>
+          )}
         </form>
       </Modal>
     </div>

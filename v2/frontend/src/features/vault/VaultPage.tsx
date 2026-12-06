@@ -651,10 +651,10 @@ export const VaultPage: React.FC<VaultPageProps> = ({
                           <span className="truncate">{item.name}</span>
                         </button>
                       </td>
-                      <td className="px-3 py-2.5 text-xs text-[var(--text-dim)] whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-xs font-time tabular text-[var(--text-dim)] whitespace-nowrap">
                         {item.mtime || '—'}
                       </td>
-                      <td className="px-3 py-2.5 text-xs font-mono text-[var(--text-dim)] whitespace-nowrap">
+                      <td className="px-3 py-2.5 text-xs font-time tabular text-[var(--text-dim)] whitespace-nowrap">
                         {item.type === 'folder' ? 'Folder' : item.size_str || '—'}
                       </td>
                       <td className="px-3 py-2.5 text-right whitespace-nowrap">

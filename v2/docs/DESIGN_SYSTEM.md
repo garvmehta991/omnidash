@@ -2,8 +2,8 @@
 
 ## 1. Visual Philosophy
 OmniDash blends a **calm, high-contrast terminal instrument panel** aesthetic with **ergonomic, modern workspace layouts**:
-- **Surfaces**: Deep neutral dark surfaces (`#0b0c0e` canvas, `#111214` card, `#17191c` elevated modals/headers) with crisp minimalist `1px` hairlines (`#23262b`, `#363b42`) and a centered top-middle accent glow (`ellipse 36% 210px at 50% 0%`) + `1px` top hairline.
-- **4 Per-Section Themes & Tab Shortcuts**: Driven dynamically by `body[data-section]` in [`v2/frontend/src/App.tsx`](../frontend/src/App.tsx) and [`v2/frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css), updating `--sec-accent`, `--sec-text-accent`, `--sec-on-accent`, `--sec-soft`, `--sec-border`, and the top-middle ambient gradient. Users can cycle main tabs quickly via `[` and `]` (in addition to `Alt+1..5`).
+- **Surfaces**: Deep neutral dark embedded terminal surfaces (`#0b0c0e` canvas & cards, `#121417` / `#191c21` elevated dialogs/hover) with crisp minimalist `1px` hairlines (`#23262b`, `#363b42`) and a centered radial ambient glow (`ellipse 56% 48% at 50% 50%`).
+- **Section Themes & Tab Shortcuts**: Driven dynamically by `body[data-section]` in [`v2/frontend/src/App.tsx`](../frontend/src/App.tsx) and [`v2/frontend/src/styles/tokens.css`](../frontend/src/styles/tokens.css), updating `--sec-accent`, `--sec-text-accent`, `--sec-on-accent`, `--sec-soft`, `--sec-border`, and the centered ambient gradient. Users can navigate tabs via `Alt+1..5` (or `[` / `]`).
 
 ---
 
@@ -13,9 +13,9 @@ OmniDash blends a **calm, high-contrast terminal instrument panel** aesthetic wi
 |---|---|---|---|---|---|
 | **Dashboard** | `/` | `dashboard` | `#00ff88` | `#00ff88` | `#0b0c0e` |
 | **Profile & Projects** | `/profile` | `profile` | `#6ea8fe` | `#6ea8fe` | `#0b0c0e` |
-| **Practice Arena** | `/arena` | `arena` | `#9d4edd` | `#c77dff` | `#ffffff` |
+| **Practice Arena** | `/arena` | `arena` | `#ff4757` | `#ff6b6b` | `#0b0c0e` |
 | **Drive Vault** | `/vault` | `vault` | `#eab308` | `#eab308` | `#0b0c0e` |
-| **Connections & Settings** | `/reference` | `reference` | `#58a6ff` | `#58a6ff` | `#0b0c0e` |
+| **Connections & Settings** | `/reference` | `reference` | `#a855f7` | `#c084fc` | `#0b0c0e` |
 
 ---
 
@@ -23,9 +23,9 @@ OmniDash blends a **calm, high-contrast terminal instrument panel** aesthetic wi
 
 ```css
 --bg: #0b0c0e;        /* page canvas */
---surface: #111214;   /* card / panel surface */
---surface-2: #17191c; /* elevated dialog / header / hover */
---surface-3: #1e2126; /* active hover */
+--surface: #0b0c0e;   /* embedded panel surface */
+--surface-2: #121417; /* elevated dialog / hover */
+--surface-3: #191c21; /* active hover */
 --line: #23262b;      /* default hairline border */
 --line-hi: #363b42;   /* emphasized border */
 --text: #e7e9ee;      /* primary foreground */
@@ -50,5 +50,6 @@ Always reuse existing UI primitives rather than duplicating markup or inline mod
 
 ## 5. Typography, Offline Assets & Safety Rules
 - **Zero External CDNs**: Fonts (`/fonts/fonts.css`) and libraries (`/vendor/{dompurify,highlight,marked,katex,pdfjs}`) load strictly from `v2/frontend/public/`.
-- **Tabular Metrics**: Use `.font-mono.tabular` on clocks, XP counters, countdowns, and latencies so numbers never jitter.
+- **Clean Time & Tabular Metrics (No Dotted Zeros)**: Use `.font-time.tabular` (`--font-time`: self-hosted `'Ubuntu Sans'` with `tnum` + `lnum` and open `0`) on all clocks, countdowns, timers, timetable hours, due dates, and numeric counters. Reserve `.font-mono` (`JetBrains Mono`) for code snippets, `<kbd>`, and short course codes.
+- **Minimalist TopBar & Unified Dashboard Card**: Render the brand logo as an inline `<svg>` without `OMNIDASH` text, omit PC telemetry (`CPU`/`uptime`) and `[ / ]` hints from the top bar, and keep the Dashboard hero as a single combined card (greeting/date, ticking clock + quote below it, and reverse counter without redundant KPI tiles).
 - **Sanitization & External Links**: Sanitize rich HTML/Markdown/KaTeX via `DOMPurify` before rendering; guard external `<a>` tags with `isSafeHttpUrl()` and `rel="noopener noreferrer"`.

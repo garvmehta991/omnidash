@@ -48,7 +48,7 @@ export const Card: React.FC<{
   className?: string;
 }> = ({ children, className = '' }) => (
   <section
-    className={`rounded-lg bg-[var(--surface)] border border-[var(--line)] p-4 sm:p-5 ${className}`}
+    className={`rounded-md bg-[var(--bg)] border border-[var(--line)] p-4 ${className}`}
   >
     {children}
   </section>
@@ -118,7 +118,7 @@ export function PillTabs<T extends string>({
             <span>{opt.label}</span>
             {typeof opt.count === 'number' && (
               <span
-                className={`ml-0.5 rounded px-1.5 py-0.2 text-[11px] font-mono tabular ${
+                className={`ml-0.5 rounded px-1.5 py-0.2 text-[11px] font-time tabular ${
                   active
                     ? 'bg-[var(--sec-accent)]/20 text-[var(--sec-text-accent)]'
                     : 'bg-[var(--surface-2)] text-[var(--text-dim)]'

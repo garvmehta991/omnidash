@@ -274,7 +274,7 @@ export const ProfilePage: React.FC = () => {
                 <span>Codeforces</span>
                 <Code2 className="h-4 w-4 text-[var(--sec-text-accent)]" />
               </div>
-              <div className="mt-2 text-3xl font-semibold font-mono tabular text-[var(--text)]">
+              <div className="mt-2 text-3xl font-semibold font-time tabular text-[var(--text)]">
                 {cf?.rating ?? '—'}
               </div>
               <div className="mt-1 text-xs text-[var(--text-dim)]">
@@ -288,10 +288,10 @@ export const ProfilePage: React.FC = () => {
                 <span>LeetCode</span>
                 <BarChart3 className="h-4 w-4 text-[var(--warn)]" />
               </div>
-              <div className="mt-2 text-3xl font-semibold font-mono tabular text-[var(--text)]">
+              <div className="mt-2 text-3xl font-semibold font-time tabular text-[var(--text)]">
                 {lc?.total_solved ?? 0}
               </div>
-              <div className="mt-1 flex items-center gap-2 text-xs font-mono">
+              <div className="mt-1 flex items-center gap-2 text-xs font-time tabular">
                 <span className="text-[var(--ok)]">E {lc?.easy_solved ?? 0}</span>
                 <span className="text-[var(--warn)]">M {lc?.medium_solved ?? 0}</span>
                 <span className="text-[var(--danger)]">H {lc?.hard_solved ?? 0}</span>
@@ -303,7 +303,7 @@ export const ProfilePage: React.FC = () => {
                 <span>GitHub</span>
                 <FolderGit2 className="h-4 w-4 text-[var(--ok)]" />
               </div>
-              <div className="mt-2 text-3xl font-semibold font-mono tabular text-[var(--text)]">
+              <div className="mt-2 text-3xl font-semibold font-time tabular text-[var(--text)]">
                 {gh?.public_repos ?? 0} <span className="text-sm font-normal text-[var(--text-dim)]">repos</span>
               </div>
               <div className="mt-1 text-xs text-[var(--text-dim)]">
@@ -316,10 +316,10 @@ export const ProfilePage: React.FC = () => {
                 <span>Focus Time</span>
                 <Clock className="h-4 w-4 text-[var(--info)]" />
               </div>
-              <div className="mt-2 text-3xl font-semibold font-mono tabular text-[var(--text)]">
+              <div className="mt-2 text-3xl font-semibold font-time tabular text-[var(--text)]">
                 {focus?.total_hours ?? 0}h
               </div>
-              <div className="mt-1 text-xs text-[var(--text-dim)]">
+              <div className="mt-1 text-xs font-time tabular text-[var(--text-dim)]">
                 {focus?.total_sessions ?? 0} sessions · {focus?.this_week_minutes ?? 0}m this week
               </div>
             </Card>
@@ -337,14 +337,14 @@ export const ProfilePage: React.FC = () => {
                 <div className="space-y-2.5">
                   {ratingBars.map((b) => (
                     <div key={b.label} className="grid grid-cols-[52px_1fr_40px] items-center gap-3 text-xs">
-                      <span className="font-mono text-[var(--text-muted)]">{b.label}</span>
+                      <span className="font-time tabular text-[var(--text-muted)]">{b.label}</span>
                       <div className="h-2.5 rounded-full bg-[var(--bg)] overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[var(--sec-accent)]"
                           style={{ width: `${(b.count / maxRatingBar) * 100}%` }}
                         />
                       </div>
-                      <span className="text-right font-mono tabular text-[var(--text-dim)]">
+                      <span className="text-right font-time tabular text-[var(--text-dim)]">
                         {b.count}
                       </span>
                     </div>
@@ -368,7 +368,7 @@ export const ProfilePage: React.FC = () => {
                           style={{ width: `${(b.count / maxTagBar) * 100}%` }}
                         />
                       </div>
-                      <span className="text-right font-mono tabular text-[var(--text-dim)]">
+                      <span className="text-right font-time tabular text-[var(--text-dim)]">
                         {b.count}
                       </span>
                     </div>

@@ -293,7 +293,7 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
 
         {/* Giant Crisp Clock Readout */}
         <div className="w-full max-w-md text-center space-y-4">
-          <div className="text-6xl sm:text-7xl font-semibold font-mono tabular tracking-tight text-[var(--text)]">
+          <div className="text-6xl sm:text-7xl font-semibold font-time tabular tracking-tight text-[var(--text)]">
             {timerState.mode === 'stopwatch'
               ? formatClock(timerState.elapsedSeconds)
               : formatClock(timerState.secondsRemaining)}
@@ -315,7 +315,7 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
                   key={p.id}
                   type="button"
                   onClick={() => globalTimer.reset(p.secs, 'countdown')}
-                  className={`rounded-full px-3 py-1 text-xs font-mono cursor-pointer transition-colors ${
+                  className={`rounded-full px-3 py-1 text-xs font-time tabular cursor-pointer transition-colors ${
                     timerState.totalSeconds === p.secs
                       ? 'bg-[var(--sec-soft)] text-[var(--sec-text-accent)] border border-[var(--sec-border)]'
                       : 'bg-[var(--bg)] border border-[var(--line)] text-[var(--text-dim)] hover:text-[var(--text)]'
@@ -388,7 +388,7 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
         {laps.length > 0 && (
           <div className="w-full max-w-md rounded-xl bg-[var(--bg)] border border-[var(--line)] p-3 space-y-1 max-h-32 overflow-y-auto">
             {laps.map((l) => (
-              <div key={l.idx} className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
+              <div key={l.idx} className="flex justify-between text-xs font-time tabular text-[var(--text-muted)]">
                 <span>Lap {l.idx}</span>
                 <span>{l.formatted}</span>
               </div>
@@ -403,7 +403,7 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-base font-semibold text-[var(--text)]">Focus History</h2>
-              <p className="text-xs text-[var(--text-dim)]">
+              <p className="text-xs font-time tabular text-[var(--text-dim)]">
                 {sessions.length} sessions · {totalFocusMinutes}m total
               </p>
             </div>
@@ -446,10 +446,10 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
                         {s.label || 'Focus Session'}
                       </div>
                       <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                        <Badge tone="primary">{mins}m</Badge>
+                        <Badge tone="primary" className="font-time tabular">{mins}m</Badge>
                         {s.course_code && <Badge tone="success">{s.course_code}</Badge>}
                         {s.xp_awarded ? (
-                          <span className="text-[var(--text-dim)] font-mono">+{s.xp_awarded} XP</span>
+                          <span className="text-[var(--text-dim)] font-time tabular">+{s.xp_awarded} XP</span>
                         ) : null}
                       </div>
                     </div>

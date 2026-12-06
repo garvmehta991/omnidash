@@ -25,7 +25,7 @@ import requests
 from werkzeug.utils import secure_filename
 
 from v2.backend.core.config import settings
-from v2.backend.core.crypto import decrypt_secret, encrypt_secret
+from v2.backend.core.crypto import decrypt_secret, encrypt_secret, is_encrypted_secret
 from v2.backend.core.timeutil import now_ist, IST
 from v2.backend.services.config import load_courses, load_deadlines, save_deadlines
 from v2.backend.services.capture import _extract_course, _parse_due_date_time
@@ -776,6 +776,25 @@ def disconnect_email() -> bool:
     return True
 
 
+def clear_imap_config() -> bool:
+    """Clears only stored IMAP configuration while preserving Google OAuth tokens."""
+    db_set_config("email_imap_config", None)
+    return True
+
+
+def _record_imap_sync_error(err_msg: str) -> None:
+    """Records IMAP authentication/fetch failure onto stored IMAP config without altering its secret."""
+    raw_cfg = db_get_config("email_imap_config")
+    if isinstance(raw_cfg, dict):
+        updated_cfg = dict(raw_cfg)
+        pw_val = str(updated_cfg.get("app_password") or "")
+        if pw_val and not is_encrypted_secret(pw_val):
+            updated_cfg["app_password"] = encrypt_secret(pw_val)
+        updated_cfg["last_error"] = err_msg[:400]
+        db_set_config("email_imap_config", updated_cfg)
+    return True
+
+
 def _decode_mime_header(header_value: Optional[str]) -> str:
     """Safely decodes RFC 2047 MIME encoded headers."""
     if not header_value:
@@ -813,7 +832,9 @@ def sync_gmail_imap(
         mail.select("INBOX", readonly=True)
     except Exception as e:
         logger.error("IMAP login failed for %s: %s", clean_email, e)
-        return False, {"error": "auth_failed", "message": f"IMAP connection failed: {e}"}
+        err_detail = f"IMAP connection failed: {e}"
+        _record_imap_sync_error(err_detail)
+        return False, {"error": "auth_failed", "message": err_detail}
 
     try:
         # Search for messages in the last N days
@@ -956,6 +977,7 @@ def sync_gmail_imap(
             if pw_val and not is_encrypted_secret(pw_val):
                 updated_cfg["app_password"] = encrypt_secret(pw_val)
             updated_cfg["last_synced"] = datetime.now().isoformat()
+            updated_cfg["last_error"] = None
             db_set_config("email_imap_config", updated_cfg)
 
         return True, {
@@ -971,6 +993,7 @@ def sync_gmail_imap(
             mail.logout()
         except Exception:
             pass
+        _record_imap_sync_error(str(e))
         return False, {"error": "sync_failed", "message": str(e)}
 
 
@@ -1045,22 +1068,24 @@ def get_email_service_status() -> Dict[str, Any]:
     imap_cfg = get_imap_config()
     token = db_get_inbox_token()
     oauth_connected = bool(token and token.get("access_token"))
-    imap_connected = bool(imap_cfg and imap_cfg.get("email") and imap_cfg.get("app_password"))
+    imap_has_creds = bool(imap_cfg and imap_cfg.get("email") and imap_cfg.get("app_password"))
+    imap_last_error = imap_cfg.get("last_error") if imap_cfg else None
+    imap_connected = bool(imap_has_creds and not imap_last_error)
 
     mode = "none"
     active_email = "garvmehta441@gmail.com"
     last_sync = None
 
-    if imap_connected and imap_cfg:
-        mode = "imap"
-        active_email = imap_cfg.get("email", active_email)
-        last_sync = imap_cfg.get("last_synced")
-    elif oauth_connected:
+    if oauth_connected and (not imap_connected):
         mode = "oauth"
         oauth_cfg = get_oauth_config()
         if oauth_cfg:
             active_email = oauth_cfg.get("email_address", active_email)
             last_sync = oauth_cfg.get("last_synced")
+    elif imap_has_creds and imap_cfg:
+        mode = "imap"
+        active_email = imap_cfg.get("email", active_email)
+        last_sync = imap_cfg.get("last_synced")
 
     return {
         "status": "ok",
@@ -1071,6 +1096,7 @@ def get_email_service_status() -> Dict[str, Any]:
         "imap_connected": imap_connected,
         "oauth_connected": oauth_connected,
         "last_synced": last_sync,
+        "last_error": None if oauth_connected else imap_last_error,
     }
 
 
@@ -1351,20 +1377,26 @@ def sync_gmail_inbox(days_back: int = 7, max_results: int = 25) -> Tuple[bool, D
 def sync_email_inbox(days_back: int = 7, max_results: int = 30) -> Tuple[bool, Dict[str, Any]]:
     """
     Unified entry point for inbox syncing:
-    1. Dispatches to IMAP SSL if an App Password configuration exists.
-    2. Otherwise dispatches to Google OAuth 2.0 REST API if connected.
-    3. Returns actionable error if not configured.
+    1. Uses IMAP SSL when valid IMAP credentials are present without a recorded failure.
+    2. Automatically uses / falls back to Google OAuth 2.0 Gmail API if connected.
+    3. Returns actionable error if not configured or if IMAP fails without OAuth fallback.
     """
     imap_cfg = get_imap_config()
-    if imap_cfg and imap_cfg.get("email") and imap_cfg.get("app_password"):
-        return sync_gmail_imap(
-            email_addr=imap_cfg["email"],
-            app_password=imap_cfg["app_password"],
-            days_back=days_back,
-            max_results=max_results
-        )
+    token = db_get_inbox_token()
+    oauth_ready = bool(token and token.get("access_token"))
 
-    if is_inbox_connected():
+    if imap_cfg and imap_cfg.get("email") and imap_cfg.get("app_password"):
+        if not (oauth_ready and imap_cfg.get("last_error")):
+            ok, res = sync_gmail_imap(
+                email_addr=imap_cfg["email"],
+                app_password=imap_cfg["app_password"],
+                days_back=days_back,
+                max_results=max_results,
+            )
+            if ok or not oauth_ready:
+                return ok, res
+
+    if oauth_ready:
         return sync_gmail_inbox(days_back=days_back, max_results=max_results)
 
     return False, {
@@ -1377,16 +1409,17 @@ def sync_email_inbox(days_back: int = 7, max_results: int = 30) -> Tuple[bool, D
 # Inbox Candidate Lifecycle Actions
 # ==============================================================================
 
-def save_inbox_candidate_to_deadlines(
+def save_inbox_candidate_to_deadlines_and_calendar(
     item_id: str,
     title: Optional[str] = None,
     course: Optional[str] = None,
-    due_date: Optional[str] = None
-) -> Tuple[bool, str]:
-    """Converts an inbox candidate into an academic deadline and marks it 'saved'."""
+    due_date: Optional[str] = None,
+    add_to_calendar: bool = True,
+) -> Tuple[bool, str, Dict[str, Any]]:
+    """Converts an inbox candidate into both an academic deadline and a timetable event, marking it 'saved'."""
     item = db_get_inbox_item(item_id)
     if not item:
-        return False, "Item not found"
+        return False, "Item not found", {}
 
     deadlines = load_deadlines(max_completed_age_days=None)
     dl_id = f"dl-{uuid.uuid4().hex[:12]}"
@@ -1406,9 +1439,50 @@ def save_inbox_candidate_to_deadlines(
 
     deadlines.append(new_deadline)
     save_deadlines(deadlines)
+
+    calendar_event = None
+    if add_to_calendar:
+        from v2.backend.services.schedule_sync import upsert_timetable_event_from_due
+
+        raw_cat = (item.get("category") or "").strip().lower()
+        cal_cat = raw_cat if raw_cat in ("exam", "contest", "deadline") else "deadline"
+        sender = (item.get("sender") or "").strip()
+        notes = f"Added from Inbox ({sender})" if sender else "Added from Inbox"
+        calendar_event = upsert_timetable_event_from_due(
+            event_id=f"tt-inbox-{item_id}",
+            title=final_title,
+            due_raw=final_due,
+            course_code=final_course,
+            category=cal_cat,
+            notes=notes,
+        )
+
     db_update_inbox_item_status(item_id, "saved")
 
-    return True, f"Saved to schedule: {new_deadline['title']}"
+    msg = (
+        f"Added to tasks & calendar: {new_deadline['title']}"
+        if calendar_event
+        else f"Saved to tasks: {new_deadline['title']}"
+    )
+    return True, msg, {"deadline": new_deadline, "calendar_event": calendar_event}
+
+
+def save_inbox_candidate_to_deadlines(
+    item_id: str,
+    title: Optional[str] = None,
+    course: Optional[str] = None,
+    due_date: Optional[str] = None,
+    add_to_calendar: bool = True,
+) -> Tuple[bool, str]:
+    """Converts an inbox candidate into an academic deadline + calendar event and marks it 'saved'."""
+    ok, msg, _ = save_inbox_candidate_to_deadlines_and_calendar(
+        item_id,
+        title=title,
+        course=course,
+        due_date=due_date,
+        add_to_calendar=add_to_calendar,
+    )
+    return ok, msg
 
 
 def dismiss_inbox_candidate(item_id: str) -> Tuple[bool, str]:

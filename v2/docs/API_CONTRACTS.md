@@ -25,7 +25,7 @@
 | `PATCH`, `PUT` | `/api/v2/courses/{code}` | `{"name"?: str, "url"?: str}` | `{"status": "success", "course": {...}, "courses": {...}}` (`404` if missing, `422` on blank name) |
 | `DELETE` | `/api/v2/courses/{code}` | — | `{"status": "success"}` (`404` if missing) |
 | `GET` | `/api/v2/deadlines` | — | `{"status": "success", "deadlines": [...]}` |
-| `POST` | `/api/v2/deadlines` | `{"id"?: str, "course": str = "", "title": str, "due"?: str, "due_date"?: str, "due_time"?: str, "type"?: str = "assignment", "completed"?: bool = false}` | `{"status": "success", "deadline": {...}}` (`422` on blank title) |
+| `POST` | `/api/v2/deadlines` | `{"id"?: str, "course": str = "", "title": str, "due"?: str, "due_date"?: str, "due_time"?: str, "type"?: str = "assignment", "completed"?: bool = false, "add_to_calendar"?: bool = false, "duration_minutes"?: int, "calendar_category"?: str, "event_url"?: str}` | `{"status": "success", "deadline": {...}, "calendar_event": {...}\|null}` (auto-creates `timetable_events` entry when `type == "contest"` or `add_to_calendar=true`; `422` on blank title) |
 | `PATCH`, `PUT` | `/api/v2/deadlines/{dl_id}` | `{"title"?: str, "course"?: str, "due_date"?: str, "due"?: str, "completed"?: bool}` | `{"status": "success", "deadline": {...}}` (`404` if missing, `422` on blank title) |
 | `POST` | `/api/v2/deadlines/{dl_id}/toggle` | — | `{"status": "success", "deadline": {...}}` (`404` if missing) |
 | `DELETE` | `/api/v2/deadlines/{dl_id}` | — | `{"status": "success"}` (`404` if missing) |
@@ -90,7 +90,7 @@
 | `GET` | `/api/v2/inbox/{item_id}` | — | `{"status": "success", "item": {...}}` (`404` if missing) |
 | `GET` | `/api/v2/inbox/{item_id}/attachment/{att_idx}` | — | Sandboxed `FileResponse` (`X-Content-Type-Options: nosniff`, `CSP: sandbox; default-src 'none';`; `403` outside allowed roots, `404` if missing) |
 | `POST` | `/api/v2/inbox/{item_id}/attachment/{att_idx}/save-to-vault` | Optional `{"dest_folder"?: str}` | `{"status": "success", "message": str, ...}` |
-| `POST` | `/api/v2/inbox/{item_id}/save` | Optional `{"title"?: str, "course"?: str, "due_date"?: str}` | `{"status": "success", "message": str}` |
+| `POST` | `/api/v2/inbox/{item_id}/save` | Optional `{"title"?: str, "course"?: str, "due_date"?: str, "add_to_calendar"?: bool = true}` | `{"status": "success", "message": str, "deadline": {...}, "calendar_event": {...}\|null}` (saves to both `deadlines` and `timetable_events`) |
 | `POST` | `/api/v2/inbox/{item_id}/dismiss` | — | `{"status": "success", "message": "Dismissed"}` (`404` if missing) |
 | `GET`, `POST` | `/api/v2/quick-capture` | Query `text` / `q` / `type` or JSON `{"text"\|"line"\|"q": str, "type"?: str}` | Capture result (`400` if empty or failed) |
 | `GET` | `/api/v2/quick-notes` | Query `limit: int = 50` (`1..200`) | `{"status": "success", "notes": [...]}` |
@@ -382,4 +382,4 @@ Backed by encrypted PostgreSQL `system_config` (`google_oauth_client`, `google_c
 | `POST` | `/api/v2/integrations/drive/folders` | `{"folder_input": str, "local_subfolder"?: str, "name"?: str}` | Extracts Drive folder ID, validates safe Vault relative path (`422` on traversal), and adds mapping rule |
 | `DELETE` | `/api/v2/integrations/drive/folders/{rule_id}` | — | Removes Drive folder mapping (`404` if missing) |
 | `GET` | `/api/v2/integrations/drive/remote-folders` | — | Lists non-trashed folders in user's Google Drive when OAuth connected (`401` if disconnected) |
-| `POST` | `/api/v2/integrations/drive/sync` | Optional `{"rule_id"?: str}` | Downloads/exports allowed files from configured Drive folder(s) into `ResilientVaultSupervisor` + triggers FTS index (`401` if OAuth disconnected) |
+| `POST` | `/api/v2/integrations/drive/sync` | Optional `{"rule_id"?: str}` | Recursively downloads/exports allowed files from configured Drive folder(s) (skipping cross-drive shortcuts) into `ResilientVaultSupervisor` + triggers FTS index (`401` if OAuth disconnected) |

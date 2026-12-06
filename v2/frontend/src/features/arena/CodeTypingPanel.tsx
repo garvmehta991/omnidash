@@ -224,7 +224,7 @@ export const CodeTypingPanel: React.FC<CodeTypingPanelProps> = ({
                 {activeSnippet.categoryLabel || activeSnippet.category}
               </p>
             </div>
-            <div className="flex items-center gap-3 font-mono tabular text-sm">
+            <div className="flex items-center gap-3 font-time tabular text-sm">
               <span className="text-[var(--sec-text-accent)] font-semibold">{wpm} WPM</span>
               <span className="text-[var(--ok)]">{accuracy}% acc</span>
               <Button variant="tonal" size="sm" onClick={resetAttempt}>
