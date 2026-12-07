@@ -210,9 +210,12 @@ def test_semester_2_2_import_and_course_project_vault_paths(client, tmp_path):
         client.delete(f"/api/v2/projects/{proj['id']}")
     finally:
         client.put("/api/v2/vault/linked-roots", json={"roots": []})
+        for code in ("BEE-102", "CSC-202", "CSC-204", "CSC-206", "DAI-101", "MAO-101"):
+            client.delete(f"/api/v2/courses/{code}")
 
 
 def test_sunday_review_hours_breakdown_and_task_rollover_dual_sync(client):
+    client.post("/api/v2/courses", json={"code": "CSC-204", "name": "Operating Systems", "url": ""})
     # Log a focus timer tied to CSC-204
     sess_res = client.post(
         "/api/v2/timer/sessions",
@@ -270,3 +273,4 @@ def test_sunday_review_hours_breakdown_and_task_rollover_dual_sync(client):
     ]
     assert len(matched_events) == 1
     assert matched_events[0]["event_date"] == expected_date
+    client.delete("/api/v2/courses/CSC-204")

@@ -262,13 +262,14 @@ def test_admin_password_hashing_and_production_fail_closed(tmp_path: Path, monke
 
     empty_env = tmp_path / "empty.env"
     empty_env.write_text("", encoding="utf-8")
+    repo_root = str(Path(__file__).resolve().parent.parent.parent)
     for bad_pw in ("", "dev-insecure-admin-pass"):
         res = subprocess.run(
             [sys.executable, "-c", "from v2.backend.core.config import get_settings; get_settings()"],
-            cwd="/home/insan/omnidash",
+            cwd=repo_root,
             env={
                 "PATH": "/usr/bin:/bin",
-                "PYTHONPATH": "/home/insan/omnidash",
+                "PYTHONPATH": repo_root,
                 "OMNIDASH_V2_ENV": "production",
                 "OMNIDASH_V2_ENV_FILE": str(empty_env),
                 "OMNIDASH_V2_DATA_DIR": str(tmp_path / "prod_data"),
