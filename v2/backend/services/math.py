@@ -97,36 +97,35 @@ def _merge_math_state(data: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def load_math_mastery() -> Dict[str, Any]:
-    """Loads persistent mental math mastery data from runtime JSON / PostgreSQL app_state_kv."""
-    from v2.backend.services.db import db_get_app_state
-
-    file_path = settings.MATH_MASTERY_FILE
-    data_dir = os.path.dirname(file_path)
-    if data_dir:
-        os.makedirs(data_dir, exist_ok=True)
+    """Loads persistent mental math mastery data from PostgreSQL app_state_kv (migrating runtime JSON once)."""
+    from v2.backend.services.db import db_get_app_state, db_set_app_state
 
     with _math_lock:
-        data = safe_read_json(file_path, default=None)
+        data = None
+        try:
+            pg_data = db_get_app_state("math_mastery", default=None)
+            if isinstance(pg_data, dict):
+                data = pg_data
+        except Exception:
+            data = None
+
         if not isinstance(data, dict):
-            try:
-                pg_data = db_get_app_state("math_mastery", default=None)
-                if isinstance(pg_data, dict):
-                    data = pg_data
-            except Exception:
-                data = None
+            file_data = safe_read_json(settings.MATH_MASTERY_FILE, default=None)
+            if isinstance(file_data, dict):
+                data = _merge_math_state(file_data)
+                try:
+                    db_set_app_state("math_mastery", data)
+                except Exception:
+                    pass
+
         if isinstance(data, dict):
             return _merge_math_state(data)
         return _merge_math_state(DEFAULT_MATH_MASTERY)
 
 
 def save_math_mastery(payload: Dict[str, Any]) -> Dict[str, Any]:
-    """Saves updated mental math mastery data atomically to runtime JSON and PostgreSQL."""
+    """Saves updated mental math mastery data authoritatively to PostgreSQL app_state_kv."""
     from v2.backend.services.db import db_set_app_state
-
-    file_path = settings.MATH_MASTERY_FILE
-    data_dir = os.path.dirname(file_path)
-    if data_dir:
-        os.makedirs(data_dir, exist_ok=True)
 
     with _math_lock:
         current = load_math_mastery()
@@ -147,11 +146,7 @@ def save_math_mastery(payload: Dict[str, Any]) -> Dict[str, Any]:
                         if "lapHistory" in m_val and isinstance(m_val["lapHistory"], list):
                             current["modes"][m_key]["lapHistory"] = m_val["lapHistory"]
 
-        atomic_write_json(file_path, current, indent=2)
-        try:
-            db_set_app_state("math_mastery", current)
-        except Exception:
-            pass
+        db_set_app_state("math_mastery", current)
         return current
 
 
@@ -195,11 +190,7 @@ def reset_math_mode_lap(mode_id: str, force: bool = False) -> Tuple[bool, str, D
         mode_data["lapHistory"] = history
         state["modes"][mode_id] = mode_data
 
-        atomic_write_json(settings.MATH_MASTERY_FILE, state, indent=2)
-        try:
-            from v2.backend.services.db import db_set_app_state
+        from v2.backend.services.db import db_set_app_state
 
-            db_set_app_state("math_mastery", state)
-        except Exception:
-            pass
+        db_set_app_state("math_mastery", state)
         return True, f"Lap {current_lap} complete! Starting Lap {current_lap + 1}.", state

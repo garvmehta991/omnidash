@@ -105,7 +105,27 @@ def load_cf_cache() -> Dict[str, Any]:
         "hardest_solved": 1400,
         "error": None,
     }
-    saved = safe_read_json(settings.CF_CACHE_FILE, default=None)
+    saved = None
+    try:
+        from v2.backend.services.db import db_get_app_state, db_set_app_state
+
+        pg_saved = db_get_app_state("cf_cache", default=None)
+        if isinstance(pg_saved, dict):
+            saved = pg_saved
+    except Exception:
+        saved = None
+
+    if not isinstance(saved, dict):
+        disk_saved = safe_read_json(settings.CF_CACHE_FILE, default=None)
+        if isinstance(disk_saved, dict):
+            saved = disk_saved
+            try:
+                from v2.backend.services.db import db_set_app_state
+
+                db_set_app_state("cf_cache", saved)
+            except Exception:
+                pass
+
     if isinstance(saved, dict):
         default_cf.update(saved)
         global _last_sub_id
@@ -115,25 +135,16 @@ def load_cf_cache() -> Dict[str, Any]:
 
 
 def save_cf_cache(data: Dict[str, Any]):
-    """Persists Codeforces cache to disk atomically."""
-    global _cf_cache_mtime
-    ok = atomic_write_json(settings.CF_CACHE_FILE, data, indent=2)
-    if ok:
-        try:
-            _cf_cache_mtime = os.path.getmtime(settings.CF_CACHE_FILE)
-        except OSError:
-            pass
-    else:
-        logger.error("Failed to save cf_cache.json atomically")
+    """Persists Codeforces cache authoritatively to PostgreSQL app_state_kv."""
+    try:
+        from v2.backend.services.db import db_set_app_state
+
+        db_set_app_state("cf_cache", data)
+    except Exception as exc:
+        logger.error("Failed to save cf_cache to PostgreSQL: %s", exc)
 
 
 cf_cache: Dict[str, Any] = load_cf_cache()
-_cf_cache_mtime: Optional[float] = None
-try:
-    if os.path.exists(settings.CF_CACHE_FILE):
-        _cf_cache_mtime = os.path.getmtime(settings.CF_CACHE_FILE)
-except OSError:
-    _cf_cache_mtime = None
 
 
 def _external_sync_disabled() -> bool:
@@ -144,16 +155,12 @@ def _external_sync_disabled() -> bool:
 
 
 def get_cf_stats() -> Dict[str, Any]:
-    """Returns thread-safe snapshot of Codeforces statistics, reloading if disk cache changed."""
-    global cf_cache, _cf_cache_mtime
+    """Returns thread-safe snapshot of Codeforces statistics from PostgreSQL app_state_kv."""
+    global cf_cache
     with cf_lock:
         try:
-            if os.path.exists(settings.CF_CACHE_FILE):
-                mtime = os.path.getmtime(settings.CF_CACHE_FILE)
-                if _cf_cache_mtime is None or mtime != _cf_cache_mtime:
-                    cf_cache = load_cf_cache()
-                    _cf_cache_mtime = mtime
-        except OSError:
+            cf_cache = load_cf_cache()
+        except Exception:
             pass
         return dict(cf_cache)
 
@@ -422,7 +429,26 @@ def load_leetcode_cache(username: Optional[str] = None) -> Dict[str, Any]:
         "last_updated": "Never"
     }
     should_fetch = False
-    saved = safe_read_json(settings.LEETCODE_CACHE_FILE, default=None)
+    saved = None
+    try:
+        from v2.backend.services.db import db_get_app_state, db_set_app_state
+
+        pg_saved = db_get_app_state("leetcode_cache", default=None)
+        if isinstance(pg_saved, dict):
+            saved = pg_saved
+    except Exception:
+        saved = None
+
+    if not isinstance(saved, dict):
+        disk_saved = safe_read_json(settings.LEETCODE_CACHE_FILE, default=None)
+        if isinstance(disk_saved, dict):
+            saved = disk_saved
+            try:
+                from v2.backend.services.db import db_set_app_state
+
+                db_set_app_state("leetcode_cache", saved)
+            except Exception:
+                pass
     if isinstance(saved, dict):
         saved_handle = str(saved.get("username") or saved.get("handle") or "").strip().lower()
         target_handle = (username or "").strip().lower()
@@ -448,10 +474,13 @@ def load_leetcode_cache(username: Optional[str] = None) -> Dict[str, Any]:
 
 
 def save_leetcode_cache(data: Dict[str, Any]):
-    """Persists LeetCode profile cache atomically."""
-    ok = atomic_write_json(settings.LEETCODE_CACHE_FILE, data, indent=2)
-    if not ok:
-        logger.error("Failed to save leetcode_cache.json atomically")
+    """Persists LeetCode profile cache authoritatively to PostgreSQL app_state_kv."""
+    try:
+        from v2.backend.services.db import db_set_app_state
+
+        db_set_app_state("leetcode_cache", data)
+    except Exception as exc:
+        logger.error("Failed to save leetcode_cache to PostgreSQL: %s", exc)
 
 
 def fetch_leetcode_stats(username: str) -> Dict[str, Any]:
@@ -528,7 +557,26 @@ def load_github_cache(username: Optional[str] = None) -> Dict[str, Any]:
         "last_updated": "Never"
     }
     should_fetch = False
-    saved = safe_read_json(settings.GITHUB_CACHE_FILE, default=None)
+    saved = None
+    try:
+        from v2.backend.services.db import db_get_app_state, db_set_app_state
+
+        pg_saved = db_get_app_state("github_cache", default=None)
+        if isinstance(pg_saved, dict):
+            saved = pg_saved
+    except Exception:
+        saved = None
+
+    if not isinstance(saved, dict):
+        disk_saved = safe_read_json(settings.GITHUB_CACHE_FILE, default=None)
+        if isinstance(disk_saved, dict):
+            saved = disk_saved
+            try:
+                from v2.backend.services.db import db_set_app_state
+
+                db_set_app_state("github_cache", saved)
+            except Exception:
+                pass
     if isinstance(saved, dict):
         saved_handle = str(saved.get("username") or saved.get("handle") or "").strip().lower()
         target_handle = (username or "").strip().lower()
@@ -554,10 +602,13 @@ def load_github_cache(username: Optional[str] = None) -> Dict[str, Any]:
 
 
 def save_github_cache(data: Dict[str, Any]):
-    """Persists GitHub profile cache atomically."""
-    ok = atomic_write_json(settings.GITHUB_CACHE_FILE, data, indent=2)
-    if not ok:
-        logger.error("Failed to save github_cache.json atomically")
+    """Persists GitHub profile cache authoritatively to PostgreSQL app_state_kv."""
+    try:
+        from v2.backend.services.db import db_set_app_state
+
+        db_set_app_state("github_cache", data)
+    except Exception as exc:
+        logger.error("Failed to save github_cache to PostgreSQL: %s", exc)
 
 
 def fetch_github_stats(username: str) -> Dict[str, Any]:

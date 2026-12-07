@@ -6,11 +6,12 @@ Self-hosted personal productivity, academic scheduling, competitive programming,
 - **Backend**: Python FastAPI ASGI ([`v2/asgi.py`](v2/asgi.py) → [`v2/backend/main.py`](v2/backend/main.py)), served in production via Gunicorn + `UvicornWorker` (`omnidash.service`)
 - **Database**: PostgreSQL 16 (`omnidash-postgres` on `127.0.0.1:5432`), SQLAlchemy 2.x (`asyncpg` + `psycopg`), Alembic migrations ([`v2/alembic/`](v2/alembic/))
 - **Frontend**: React 19 + TypeScript + Vite 6 + Tailwind CSS v4 ([`v2/frontend/`](v2/frontend/)), 100% self-hosted fonts & vendor assets (`katex`, `DOMPurify`, `marked`, `highlight.js`, `pdfjs`)
-- **UI Themes**: Terminal dark surfaces (`#0b0c0e` / `#111214`) with centered top-middle ambient tint driven by `body[data-section]` and quick `[` / `]` tab cycling:
+- **UI Themes**: Terminal embedded dark surfaces (`#0b0c0e`) with centered ambient tint driven by `body[data-section]` and quick `[` / `]` tab cycling:
   - **Dashboard** (`/`): `#00ff88`
   - **Profile & Projects** (`/profile`): `#6ea8fe`
-  - **Practice Arena** (`/arena`): `#9d4edd`
+  - **Practice Arena** (`/arena`): `#ff4757`
   - **Drive Vault** (`/vault`): `#eab308`
+  - **Help & Connections** (`/reference`): `#a855f7`
 - **Google Connections**: Unified Google OAuth2 / `.ics` / IMAP integration (`/reference?tab=connections`) for **Google Calendar**, **Gmail**, and selective **Google Drive** folder-to-Vault syncing.
 
 ## Repository Layout
@@ -18,7 +19,6 @@ Self-hosted personal productivity, academic scheduling, competitive programming,
 omnidash/
 ├── README.md
 ├── .gitignore
-├── legacy_v1/                 # Locked read-only v1 archive (archived 2026-12-01)
 ├── user_vault/                # Local Vault fallback directory (gitignored)
 ├── venv/                      # Python virtual environment (gitignored)
 └── v2/

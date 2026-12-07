@@ -41,6 +41,7 @@ from v2.backend.services.db import (
     db_get_config,
     db_set_config,
 )
+from v2.backend.services.rules import build_gmail_search_query, get_email_triage_rules
 
 logger = logging.getLogger("omnidash.inbox")
 
@@ -169,67 +170,6 @@ def sanitize_email_html(raw_html: str) -> str:
         logger.debug("HTML sanitization fallback: %s", e)
         return linkify_plain_text(_clean_html_to_text(raw_html))
 
-EVENT_KEYWORDS = [
-    # Academic deadlines & exams
-    "deadline", "exam", "examination", "submission", "test", "quiz", "assignment",
-    "project", "presentation", "midterm", "endterm", "viva", "lab", "practical",
-    "evaluation", "hall ticket", "admit card", "commencement", "rescheduled", "postponed",
-    "due date", "timetable", "schedule", "syllabus",
-    # Career, internship & placements
-    "intern", "internship", "interview", "oa", "shortlist", "assessment",
-    "hiring", "recruitment", "drive", "challenge", "online assessment",
-    "test link", "oa link", "google meet", "zoom", "teams", "venue", "slot",
-    # Contests & hackathons
-    "hackathon", "contest", "codeforces", "leetcode", "unstop", "icpc",
-    "registration", "moodle", "classroom"
-]
-
-GMAIL_SEARCH_QUERY_TERMS = (
-    "deadline OR exam OR submission OR test OR quiz OR assignment OR "
-    "project OR presentation OR midterm OR endterm OR viva OR lab OR "
-    "intern OR internship OR interview OR shortlist OR oa OR assessment OR "
-    "challenge OR hiring OR recruitment OR drive OR schedule OR timetable OR "
-    "hackathon OR contest OR evaluation OR registration"
-)
-
-NOISE_TRIGGERS = [
-    "submission has been received",
-    "submission status: submitted",
-    "you have submitted your assignment",
-    "acknowledgement of receipt",
-    "your order has been",
-    "security alert",
-    "password reset",
-    "one-time password",
-    "verification code",
-    "we regret to inform you",
-    "thank you for your interest, unfortunately",
-    "unsubscribe from this list",
-    "view this email in your browser",
-    "newsletter",
-    "weekly digest",
-    "daily digest",
-    "top stories for you",
-    "quarantined emails",
-    "quarantined email",
-    "boards inspired by",
-    "pinterest",
-    "recommended for you",
-    "top pins for you",
-    "trending on",
-    "spam notification",
-    "updates: your list of",
-]
-
-NOISE_SENDER_DOMAINS = [
-    "pinterest.com",
-    "explore.pinterest.com",
-    "noreply-emailsupport@iitr.ac.in",
-    "comms.assemblyai.com",
-    "insideapple.apple.com",
-]
-
-
 # ==============================================================================
 # Forwarded Email & Event Extraction Helpers
 # ==============================================================================
@@ -281,21 +221,30 @@ def _clean_html_to_text(html_content: str) -> str:
     """Safely converts HTML email bodies to readable plain text with preserved line structure."""
     if not html_content:
         return ""
-    text = re.sub(r'<br\s*/?>', '\n', html_content, flags=re.IGNORECASE)
+    text = re.sub(r'<!--[\s\S]*?-->', ' ', html_content)
+    text = re.sub(r'<(style|script|head|title|noscript)\b[^>]*>[\s\S]*?</\1>', ' ', text, flags=re.IGNORECASE)
+    text = re.sub(r'<br\s*/?>', '\n', text, flags=re.IGNORECASE)
     text = re.sub(r'</?(?:p|div|tr|h\d|li)[^>]*>', '\n', text, flags=re.IGNORECASE)
     text = re.sub(r'<[^>]+>', ' ', text)
     text = html.unescape(text)
     lines = [re.sub(r'[ \t]+', ' ', line_item).strip() for line_item in text.splitlines()]
-    return '\n'.join(lines).strip()
+    cleaned = [line_item for line_item in lines if line_item]
+    return '\n'.join(cleaned).strip()
 
 
-def _is_ignorable_noise(subject: str, body: str, sender: str = "") -> bool:
+def _is_ignorable_noise(
+    subject: str,
+    body: str,
+    sender: str = "",
+    rules: Optional[Dict[str, Any]] = None,
+) -> bool:
     """Returns True if email matches automated receipts, password resets, or newsletter marketing."""
+    active_rules = rules if rules is not None else get_email_triage_rules()
     combined = f"{sender} {subject} {body[:1500]}".lower()
-    if any(nt in combined for nt in NOISE_TRIGGERS):
+    if any(nt in combined for nt in (active_rules.get("noise_triggers") or [])):
         return True
     sender_lower = (sender or "").lower()
-    if any(d in sender_lower for d in NOISE_SENDER_DOMAINS):
+    if any(d in sender_lower for d in (active_rules.get("noise_sender_domains") or [])):
         return True
     return False
 
@@ -526,7 +475,8 @@ def _classify_event_intent(
     body: str,
     course: str,
     has_explicit_date: bool,
-    is_ics: bool = False
+    is_ics: bool = False,
+    rules: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str]:
     """
     Classifies event intent into category and confidence:
@@ -534,22 +484,19 @@ def _classify_event_intent(
     Confidence: 'high' | 'medium' | 'low'
     """
     text = f"{subject} {body}".lower()
+    active_rules = rules if rules is not None else get_email_triage_rules()
+    cat_rules = active_rules.get("category_rules") or {}
 
     if is_ics:
         category = "career" if any(w in text for w in ("interview", "assessment", "shortlist", "oa")) else "exam"
         return category, "high"
 
-    # Category classification
-    if any(k in text for k in ("midterm", "endterm", "exam", "quiz", "viva", "test", "practical", "evaluation", "hall ticket")):
-        category = "exam"
-    elif any(k in text for k in ("assignment", "homework", "project", "presentation", "submission", "lab report")):
-        category = "assignment"
-    elif any(k in text for k in ("oa", "interview", "shortlist", "intern", "internship", "placement", "hiring", "recruitment", "drive", "online assessment")):
-        category = "career"
-    elif any(k in text for k in ("hackathon", "contest", "codeforces", "leetcode", "unstop", "icpc")):
-        category = "contest"
-    else:
-        category = "academic"
+    category = "academic"
+    for candidate_cat in ("exam", "assignment", "career", "contest"):
+        kws = cat_rules.get(candidate_cat) or []
+        if any(k in text for k in kws):
+            category = candidate_cat
+            break
 
     # Confidence scoring
     if has_explicit_date and (course or category in ("career", "contest")):
@@ -612,13 +559,15 @@ def parse_email_for_events(
                 })
             return results
 
+    triage_rules = get_email_triage_rules()
+
     # 2. Rejection of automated receipts / noise
-    if _is_ignorable_noise(clean_sub, inner_body, actual_sender):
+    if _is_ignorable_noise(clean_sub, inner_body, actual_sender, rules=triage_rules):
         return []
 
     # 3. Fast keyword trigger check across full body
     full_text = f"{clean_sub} {inner_body}"
-    has_event_keyword = any(kw in full_text.lower() for kw in EVENT_KEYWORDS)
+    has_event_keyword = any(kw in full_text.lower() for kw in (triage_rules.get("event_keywords") or []))
     if not has_event_keyword:
         return []
 
@@ -629,7 +578,7 @@ def parse_email_for_events(
         line_course, rem_text = _extract_course(line, courses)
         line_date, has_explicit_line_date, _ = _extract_event_datetime(rem_text, email_dt=anchor_dt)
         if line_course and line_date and has_explicit_line_date:
-            cat, conf = _classify_event_intent(line, inner_body, line_course, True)
+            cat, conf = _classify_event_intent(line, inner_body, line_course, True, rules=triage_rules)
             line_title = re.sub(r'^\s*(?:[-*•]|\d+[.)])\s*', '', line).strip()
             # Clean up line title
             line_title = re.sub(r'\s*[:–-]\s*\d{1,2}.*$', '', line_title).strip()
@@ -667,7 +616,7 @@ def parse_email_for_events(
             except Exception:
                 pass
 
-    category, confidence = _classify_event_intent(clean_sub, inner_body, detected_course, has_explicit_date)
+    category, confidence = _classify_event_intent(clean_sub, inner_body, detected_course, has_explicit_date, rules=triage_rules)
 
     snippet = inner_body[:250].strip().replace("\n", " ").replace("\r", " ")
     full_body = inner_body.strip() or snippet
@@ -840,9 +789,10 @@ def sync_gmail_imap(
         # Search for messages in the last N days
         since_date = (datetime.now() - timedelta(days=days_back)).strftime("%d-%b-%Y")
 
-        # 1. First attempt: Gmail native X-GM-RAW search with comprehensive query
+        # 1. First attempt: Gmail native X-GM-RAW search with DB triage keywords
         after_str = (datetime.now() - timedelta(days=days_back)).strftime("%Y/%m/%d")
-        x_gm_query = f'after:{after_str} ({GMAIL_SEARCH_QUERY_TERMS})'
+        query_terms = build_gmail_search_query(get_email_triage_rules())
+        x_gm_query = f'after:{after_str} ({query_terms})'
 
         status, data = mail.search(None, f'X-GM-RAW "{x_gm_query}"')
         if status != "OK" or not data or not data[0]:
@@ -1214,7 +1164,7 @@ def sync_gmail_inbox(days_back: int = 7, max_results: int = 25) -> Tuple[bool, D
         return False, {"error": "not_authenticated", "message": "Gmail account not connected via OAuth"}
 
     after_date = (datetime.now() - timedelta(days=days_back)).strftime("%Y/%m/%d")
-    q = f'after:{after_date} ({GMAIL_SEARCH_QUERY_TERMS})'
+    q = f'after:{after_date} ({build_gmail_search_query(get_email_triage_rules())})'
 
     headers = {"Authorization": f"Bearer {access_token}"}
     params = {"q": q, "maxResults": str(max_results)}

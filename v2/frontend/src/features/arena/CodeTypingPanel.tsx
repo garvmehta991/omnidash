@@ -63,9 +63,19 @@ export const CodeTypingPanel: React.FC<CodeTypingPanelProps> = ({
   }, [loadTyping]);
 
   const categories = useMemo(() => {
-    const set = new Set<string>();
-    snippets.forEach((s) => set.add(s.category));
-    return ['all', ...Array.from(set)];
+    const map = new Map<string, string>();
+    snippets.forEach((s) => {
+      if (!map.has(s.category)) {
+        map.set(
+          s.category,
+          s.categoryLabel ||
+            s.category
+              .replace(/_/g, ' ')
+              .replace(/\b\w/g, (ch) => ch.toUpperCase())
+        );
+      }
+    });
+    return [{ id: 'all', label: 'All Categories' }, ...Array.from(map, ([id, label]) => ({ id, label }))];
   }, [snippets]);
 
   const filteredSnippets = useMemo(() => {
@@ -176,8 +186,8 @@ export const CodeTypingPanel: React.FC<CodeTypingPanelProps> = ({
             }}
           >
             {categories.map((c) => (
-              <option key={c} value={c}>
-                {c === 'all' ? 'All Categories' : c}
+              <option key={c.id} value={c.id}>
+                {c.label}
               </option>
             ))}
           </Select>

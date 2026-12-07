@@ -20,6 +20,7 @@ export async function apiFetch<T = Record<string, unknown>>(
   }
 
   const res = await fetch(url, {
+    credentials: 'same-origin',
     ...options,
     headers,
   });
@@ -38,6 +39,9 @@ export async function apiFetch<T = Record<string, unknown>>(
   }
 
   if (!res.ok) {
+    if (res.status === 401 && url !== '/api/v2/auth/login') {
+      window.dispatchEvent(new CustomEvent('omnidash:auth-required'));
+    }
     const detail =
       typeof json.detail === 'string'
         ? json.detail
@@ -91,6 +95,10 @@ export function getIstGreeting(now = new Date()): string {
 
 export function emitRitualUpdated(detail?: unknown) {
   window.dispatchEvent(new CustomEvent('omnidash:ritual-updated', { detail }));
+}
+
+export function emitSessionSaved(detail?: unknown) {
+  window.dispatchEvent(new CustomEvent('omnidash:session-saved', { detail }));
 }
 
 const loadedVendorScripts = new Map<string, Promise<void>>();

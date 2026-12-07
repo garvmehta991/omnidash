@@ -17,7 +17,7 @@ import {
   TimetableEventItem,
 } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
-import { Button, Input, Select, Textarea } from '../../components/ui/Primitives';
+import { Button, Input, Select, Textarea, WorkspaceSkeleton } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 
 type CalendarViewMode = 'default' | 'day' | 'week' | 'month' | 'schedule';
@@ -696,7 +696,7 @@ export const WeeklyTimetable: React.FC<WeeklyTimetableProps> = ({
   }, [anchorDate, viewMode, weekStart]);
 
   return (
-    <div className="rounded-md bg-[var(--bg)] border border-[var(--line)] overflow-hidden flex flex-col">
+    <div className="rounded-xl bg-[var(--surface-1)] border border-[var(--line)] shadow-[var(--shadow-card)] overflow-hidden flex flex-col">
       {/* Terminal Calendar Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 border-b border-[var(--line)]">
         <div className="flex items-center gap-3 min-w-0">
@@ -719,12 +719,12 @@ export const WeeklyTimetable: React.FC<WeeklyTimetableProps> = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 max-w-full">
           {/* Google Calendar-inspired View Mode Switcher */}
           <div
             role="tablist"
             aria-label="Calendar view mode"
-            className="inline-flex items-center rounded-md border border-[var(--line)] bg-[var(--bg)] p-0.5"
+            className="inline-flex max-w-full overflow-x-auto items-center rounded-lg border border-[var(--line)] bg-[var(--surface-2)] shadow-[var(--shadow-tile)] p-0.5"
           >
             {VIEW_MODES.map((m) => {
               const active = viewMode === m.id;
@@ -748,7 +748,7 @@ export const WeeklyTimetable: React.FC<WeeklyTimetableProps> = ({
           </div>
 
           {viewMode !== 'default' && (
-            <div className="inline-flex items-center rounded-md border border-[var(--line-hi)] bg-[var(--bg)] p-0.5">
+            <div className="inline-flex items-center rounded-lg border border-[var(--line-hi)] bg-[var(--surface-2)] p-0.5">
               <button
                 type="button"
                 onClick={() => stepPeriod(-1)}
@@ -996,8 +996,14 @@ export const WeeklyTimetable: React.FC<WeeklyTimetableProps> = ({
                 {hours.slice(0, -1).map((hr) => (
                   <div
                     key={hr}
-                    className="absolute right-2 -translate-y-2 text-[11px] font-time tabular text-[var(--text-dim)]"
-                    style={{ top: (hr - START_HOUR) * PX_PER_HOUR }}
+                    className={`absolute right-2 text-[11px] font-time tabular text-[var(--text-dim)] ${
+                      hr === START_HOUR ? 'top-0.5' : '-translate-y-2'
+                    }`}
+                    style={
+                      hr === START_HOUR
+                        ? undefined
+                        : { top: (hr - START_HOUR) * PX_PER_HOUR }
+                    }
                   >
                     {String(hr).padStart(2, '0')}:00
                   </div>
@@ -1286,8 +1292,8 @@ export const WeeklyTimetable: React.FC<WeeklyTimetableProps> = ({
       )}
 
       {loading && (
-        <div className="px-4 py-2 text-xs text-[var(--text-dim)] border-t border-[var(--line)]">
-          Loading schedule…
+        <div className="px-4 py-3 border-t border-[var(--line)]">
+          <WorkspaceSkeleton label="Loading schedule…" rows={2} compact />
         </div>
       )}
 

@@ -1,12 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Calendar, Copy, Keyboard, Link2, Save, Settings, Terminal } from 'lucide-react';
+import { Calendar, Copy, Filter, Keyboard, Link2, Save, Settings, Terminal } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
 import { ConfigData } from '../../lib/types';
 import { Button, Card, Input, PillTabs } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { GoogleConnectionsPanel } from './GoogleConnectionsPanel';
+import { RulesSettingsPanel } from './RulesSettingsPanel';
 
-type ReferenceTab = 'connections' | 'settings' | 'guide';
+type ReferenceTab = 'connections' | 'settings' | 'rules' | 'guide';
 
 export const ReferencePage: React.FC<{
   initialTab?: string | null;
@@ -16,15 +17,25 @@ export const ReferencePage: React.FC<{
   const [cfg, setCfg] = useState<ConfigData>({});
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<ReferenceTab>(() => {
-    if (initialTab === 'connections' || initialTab === 'settings' || initialTab === 'guide') {
+    if (
+      initialTab === 'connections' ||
+      initialTab === 'settings' ||
+      initialTab === 'rules' ||
+      initialTab === 'guide'
+    ) {
       return initialTab;
     }
     const q = new URLSearchParams(window.location.search).get('tab');
-    return q === 'connections' || q === 'guide' ? q : 'connections';
+    return q === 'settings' || q === 'rules' || q === 'guide' ? q : 'connections';
   });
 
   useEffect(() => {
-    if (initialTab === 'connections' || initialTab === 'settings' || initialTab === 'guide') {
+    if (
+      initialTab === 'connections' ||
+      initialTab === 'settings' ||
+      initialTab === 'rules' ||
+      initialTab === 'guide'
+    ) {
       setTab(initialTab);
       onClearInitialTab?.();
     }
@@ -110,6 +121,11 @@ export const ReferencePage: React.FC<{
               icon: <Settings className="h-3.5 w-3.5" />,
             },
             {
+              id: 'rules',
+              label: 'Parser & Triage Rules',
+              icon: <Filter className="h-3.5 w-3.5" />,
+            },
+            {
               id: 'guide',
               label: 'Guide & Shortcuts',
               icon: <Keyboard className="h-3.5 w-3.5" />,
@@ -121,6 +137,12 @@ export const ReferencePage: React.FC<{
       {tab === 'connections' && (
         <div role="tabpanel" aria-label="Google Connections">
           <GoogleConnectionsPanel />
+        </div>
+      )}
+
+      {tab === 'rules' && (
+        <div role="tabpanel" aria-label="Parser & Triage Rules">
+          <RulesSettingsPanel />
         </div>
       )}
 
@@ -176,7 +198,7 @@ export const ReferencePage: React.FC<{
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-[minmax(0,2fr)_minmax(140px,1fr)] gap-3">
                 <div>
                   <label
                     htmlFor="ref-milestone-label"
@@ -199,6 +221,7 @@ export const ReferencePage: React.FC<{
                   </label>
                   <Input
                     id="ref-milestone-date"
+                    className="font-time tabular"
                     value={cfg.intern_target_date || ''}
                     onChange={(e) => setCfg({ ...cfg, intern_target_date: e.target.value })}
                   />

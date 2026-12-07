@@ -298,3 +298,87 @@ def test_websocket_live_ping_pong(client):
         pong_data = json.loads(ws.receive_text())
         assert pong_data["type"] == "pong"
         assert pong_data["client_ts"] == 1234567
+
+
+def test_clean_html_to_text_strips_style_and_script():
+    from v2.backend.services.inbox import _clean_html_to_text
+
+    raw_html = """
+    <html>
+      <head><style>@media only screen and (max-width:600px){ .x { color: red; } }</style></head>
+      <body>
+        <script>alert('ignore');</script>
+        <!-- hidden comment -->
+        <p>Submission due <strong>Dec 16, 23:59 IST</strong>.</p>
+      </body>
+    </html>
+    """
+    cleaned = _clean_html_to_text(raw_html)
+    assert "@media" not in cleaned
+    assert "color: red" not in cleaned
+    assert "alert(" not in cleaned
+    assert "hidden comment" not in cleaned
+    assert "Submission due Dec 16, 23:59 IST ." in cleaned
+
+
+def test_digest_preview_matches_iso_deadlines_and_contests(client, monkeypatch):
+    from datetime import datetime, timedelta
+    from v2.backend.core.timeutil import IST
+    from v2.backend.services import digest as digest_svc
+
+    tomorrow_iso = (datetime.now(IST) + timedelta(days=2)).strftime("%Y-%m-%dT23:59:00+05:30")
+    dl_res = client.post(
+        "/api/v2/deadlines",
+        json={"title": "Digest ISO Deadline", "due_date": tomorrow_iso},
+    )
+    assert dl_res.status_code == 200
+
+    future_ts = int((datetime.now(IST) + timedelta(days=1)).timestamp())
+    monkeypatch.setattr(
+        digest_svc,
+        "get_contest_data",
+        lambda: {
+            "contests": [
+                {"id": "cf_1", "name": "CF Mock Round", "start_epoch": future_ts, "start_time_ist": "Tomorrow 20:05"}
+            ]
+        },
+    )
+
+    res = client.get("/api/v2/digest/preview")
+    assert res.status_code == 200
+    d = res.json()["digest"]
+    titles = [x["title"] for x in d["upcoming"]["deadlines"]]
+    contest_names = [c["name"] for c in d["upcoming"]["contests"]]
+    assert "Digest ISO Deadline" in titles
+    assert "CF Mock Round" in contest_names
+
+
+def test_timer_session_completes_linked_task(client):
+    dl_res = client.post(
+        "/api/v2/deadlines",
+        json={"title": "Focus Linked Task", "due_date": "2026-12-20"},
+    )
+    assert dl_res.status_code == 200
+    task_id = dl_res.json()["deadline"]["id"]
+
+    sess_res = client.post(
+        "/api/v2/timer/sessions",
+        json={
+            "id": "test_linked_focus_1",
+            "label": "Focus Linked Task",
+            "duration_ms": 1500000,
+            "mode": "focus",
+            "task_id": task_id,
+            "complete_task": True,
+        },
+    )
+    assert sess_res.status_code == 200
+    body = sess_res.json()
+    assert body["task_completed"] is True
+    assert body["session"]["task_id"] == task_id
+
+    list_res = client.get("/api/v2/deadlines")
+    assert list_res.status_code == 200
+    matched = [d for d in list_res.json()["deadlines"] if d["id"] == task_id]
+    assert len(matched) == 1
+    assert matched[0]["completed"] is True

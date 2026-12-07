@@ -13,6 +13,7 @@ from typing import Dict, Any, Optional, Tuple
 from v2.backend.core.timeutil import now_ist
 from v2.backend.services.config import load_courses, load_deadlines, save_deadlines
 from v2.backend.services.db import db_add_quick_note
+from v2.backend.services.rules import get_course_aliases
 
 logger = logging.getLogger("omnidash.capture")
 
@@ -26,29 +27,6 @@ WEEKDAYS = {
     "sunday": 6, "sun": 6,
 }
 
-
-COURSE_ALIASES = {
-    "algorithms": "CSC-203",
-    "algorithm": "CSC-203",
-    "daa": "CSC-203",
-    "design and analysis of algorithms": "CSC-203",
-    "computer organization": "CSC-201",
-    "computer architecture": "CSC-201",
-    "coa": "CSC-201",
-    "cryptography": "CST-107",
-    "crypto": "CST-107",
-    "network security": "CST-107",
-    "numerical methods": "MAB-103",
-    "numerical analysis": "MAB-103",
-    "nm": "MAB-103",
-    "optimisation models": "MSO-103",
-    "optimization": "MSO-103",
-    "omm": "MSO-103",
-    "personality": "HSS-210",
-    "psc": "HSS-210",
-    "management": "MSI-101",
-    "fom": "MSI-101",
-}
 
 MONTH_MAP = {
     "jan": 1, "feb": 2, "mar": 3, "apr": 4, "may": 5, "jun": 6,
@@ -85,8 +63,9 @@ def _extract_course(text: str, available_courses: Dict[str, Any]) -> Tuple[str, 
                     clean = re.sub(name_pattern, '', clean, flags=re.IGNORECASE).strip()
                     return c, clean
 
-    # Search for aliases (e.g. "DAA", "Algorithms", "COA", "Crypto")
-    for alias, mapped_code in COURSE_ALIASES.items():
+    # Search for DB-backed course aliases (e.g. "DAA", "Algorithms", "COA", "Crypto")
+    course_aliases = get_course_aliases()
+    for alias, mapped_code in course_aliases.items():
         if mapped_code in available_courses:
             alias_pattern = r'\b' + re.escape(alias) + r'\b'
             if re.search(alias_pattern, clean, re.IGNORECASE):

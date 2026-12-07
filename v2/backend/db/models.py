@@ -171,12 +171,18 @@ class MasteredPuzzle(Base):
     __tablename__ = "mastered_puzzles"
     __table_args__ = (
         Index("idx_mastered_puzzles_ts", text("timestamp DESC")),
+        Index("idx_mastered_puzzles_next_review", text("next_review_at ASC")),
     )
 
     puzzle_id: Mapped[str] = mapped_column(Text, primary_key=True)
     title: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("''"))
     mastered_at: Mapped[str] = mapped_column(Text, nullable=False)
     timestamp: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    ease_factor: Mapped[float] = mapped_column(Double, nullable=False, server_default=text("2.5"))
+    interval_days: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("1"))
+    repetitions: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    next_review_at: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    last_quality: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("4"))
 
 
 class DailyQuoteHistory(Base):

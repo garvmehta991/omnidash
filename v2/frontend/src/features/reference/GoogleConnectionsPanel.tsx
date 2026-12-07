@@ -15,7 +15,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { apiFetch } from '../../lib/api';
-import { Badge, Button, Card, Input } from '../../components/ui/Primitives';
+import { Badge, Button, Card, Input, WorkspaceSkeleton } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 
 export interface DriveFolderRule {
@@ -384,9 +384,7 @@ export const GoogleConnectionsPanel: React.FC = () => {
   if (loading && !status) {
     return (
       <Card>
-        <div className="py-10 text-center text-sm font-mono text-[var(--text-dim)]">
-          Loading Google Workspace connections…
-        </div>
+        <WorkspaceSkeleton label="Loading Google Workspace connections…" rows={4} />
       </Card>
     );
   }

@@ -16,13 +16,17 @@ from sqlalchemy import select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from v2.backend.core.timeutil import IST
+from datetime import datetime
 from v2.backend.db.engine import get_db
-from v2.backend.db.models import Course, TimerSession
+from v2.backend.db.models import Course, Deadline, TimerSession
 from v2.backend.services.db import (
     db_bulk_sync_mastered_puzzles,
     db_get_mastered_puzzle_ids,
     db_is_puzzle_mastered,
+    db_list_mastered_puzzles,
     db_load_timer_sessions,
+    db_record_puzzle_review,
     db_set_puzzle_mastered,
 )
 from v2.backend.services.gamification import (
@@ -39,6 +43,8 @@ from v2.backend.services.math import (
 )
 from v2.backend.services.puzzles import (
     get_daily_puzzle,
+    get_daily_warmup_bundle,
+    get_due_puzzles,
     get_random_puzzle,
     load_quant_puzzles,
 )
@@ -77,6 +83,8 @@ class TimerSessionPayload(BaseModel):
     ritual_category: Optional[str] = None
     laps: Optional[List[Any]] = None
     laps_json: Optional[List[Any]] = None
+    task_id: Optional[str] = None
+    complete_task: bool = False
 
     @property
     def resolved_duration_ms(self) -> int:
@@ -273,6 +281,7 @@ async def api_add_timer_session(
 
     xp_awarded = 0
     ritual_updated = False
+    task_completed = False
     if inserted:
         invalidate_timer_cache()
         xp_awarded, ritual_updated, gamification = await async_award_xp(
@@ -282,8 +291,19 @@ async def api_add_timer_session(
             reason=f"Completed {max(1, dur_ms // 60000)}m {mode} session",
             source_ref_id=sid,
             ritual_category=ritual_cat,
-            metadata={"course_code": course_code, "duration_ms": dur_ms},
+            metadata={
+                "course_code": course_code,
+                "duration_ms": dur_ms,
+                "task_id": payload.task_id,
+            },
         )
+        if payload.task_id and payload.complete_task:
+            task_res = await db.execute(
+                update(Deadline)
+                .where(Deadline.id == payload.task_id)
+                .values(completed=True, completed_at=datetime.now(IST).isoformat())
+            )
+            task_completed = bool(task_res.rowcount and task_res.rowcount > 0)
     else:
         gamification = await async_get_gamification_snapshot(db)
 
@@ -291,6 +311,7 @@ async def api_add_timer_session(
         "status": "success",
         "xp_awarded": xp_awarded,
         "ritual_updated": ritual_updated,
+        "task_completed": task_completed,
         "gamification": gamification,
         "session": {
             "id": sid,
@@ -301,6 +322,7 @@ async def api_add_timer_session(
             "mode": mode,
             "course_code": course_code,
             "ritual_category": ritual_cat,
+            "task_id": payload.task_id,
             "laps": payload.resolved_laps,
             "laps_json": payload.resolved_laps,
             "xp_awarded": xp_awarded,
@@ -556,6 +578,66 @@ async def api_master_puzzle(
         "ritual_updated": ritual_updated,
         "gamification": gamification,
     }
+
+
+class PuzzleReviewPayload(BaseModel):
+    quality: int  # 1=Again, 3=Hard, 4=Good, 5=Easy
+    title: Optional[str] = ""
+
+
+@router.get("/puzzles/due")
+async def api_get_due_puzzles(limit: int = Query(default=3, ge=1, le=20)):
+    bundle = await asyncio.to_thread(get_due_puzzles, limit)
+    return {"status": "success", **bundle}
+
+
+@router.post("/puzzles/{puzzle_id}/review")
+async def api_review_puzzle(
+    puzzle_id: str,
+    payload: PuzzleReviewPayload,
+    db: AsyncSession = Depends(get_db),
+):
+    quality = max(1, min(5, int(payload.quality)))
+    review_state = await asyncio.to_thread(
+        db_record_puzzle_review,
+        puzzle_id,
+        quality,
+        payload.title or "",
+    )
+    xp_awarded = 0
+    ritual_updated = False
+    if quality >= 3:
+        xp_delta = 10 if quality == 3 else (15 if quality == 4 else 20)
+        xp_awarded, ritual_updated, gamification = await async_award_xp(
+            db,
+            source="quant_puzzle",
+            xp_delta=xp_delta,
+            reason=f"SM-2 review ({quality}/5): {review_state.get('title') or puzzle_id}",
+            source_ref_id=review_state["puzzle_id"],
+            ritual_category="prob",
+            metadata={"quality": quality, "interval_days": review_state["interval_days"]},
+        )
+    else:
+        gamification = await async_get_gamification_snapshot(db)
+
+    all_mastered = await asyncio.to_thread(db_get_mastered_puzzle_ids)
+    return {
+        "status": "success",
+        "review": review_state,
+        "total_mastered": len(all_mastered),
+        "xp_awarded": xp_awarded,
+        "ritual_updated": ritual_updated,
+        "gamification": gamification,
+    }
+
+
+@router.get("/warmup/daily")
+async def api_get_daily_warmup(
+    math_limit: int = Query(default=8, ge=1, le=20),
+    puzzle_limit: int = Query(default=2, ge=1, le=10),
+):
+    bundle = await asyncio.to_thread(get_daily_warmup_bundle, math_limit, puzzle_limit)
+    return {"status": "success", **bundle}
 
 
 @router.post("/puzzles/mastered/sync")

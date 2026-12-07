@@ -2,44 +2,19 @@ import React, { useMemo, useState } from 'react';
 import {
   Check,
   Edit3,
+  Play,
   Plus,
   Send,
   StickyNote,
   Trash2,
 } from 'lucide-react';
+import { globalTimer } from '../../core/timer_lock';
 import { apiFetch } from '../../lib/api';
+import { formatDueDate } from '../../lib/date';
 import { CourseMap, DeadlineItem, QuickNote } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, EmptyState, Input, Select } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
-
-function formatDueDate(dueRaw: string): string {
-  const trimmed = (dueRaw || '').trim();
-  if (!trimmed) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
-    const dt = new Date(`${trimmed}T00:00:00+05:30`);
-    if (!Number.isNaN(dt.getTime())) {
-      return dt.toLocaleDateString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        timeZone: 'Asia/Kolkata',
-      });
-    }
-  }
-  const normalized = trimmed.includes(' ') && !trimmed.includes('T')
-    ? `${trimmed.replace(' ', 'T')}+05:30`
-    : trimmed;
-  const dt = new Date(normalized);
-  if (Number.isNaN(dt.getTime())) return trimmed;
-  return dt.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-    timeZone: 'Asia/Kolkata',
-  });
-}
 
 function getUrgencyBadge(dueRaw: string, completed: boolean) {
   if (completed) return <Badge tone="success">Done</Badge>;
@@ -292,6 +267,25 @@ export const DeadlinesNotesCard: React.FC<DeadlinesNotesCardProps> = ({
                 </div>
 
                 <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
+                  {!dl.completed && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        globalTimer.startTaskFocus({
+                          taskId: dl.id,
+                          title: dl.title,
+                          courseCode: dl.course || null,
+                          durationSeconds: 25 * 60,
+                        });
+                        showToast(`Started 25m focus: ${dl.title}`, 'success');
+                      }}
+                      className="rounded-full p-1.5 text-[var(--text-dim)] hover:bg-[var(--sec-soft)] hover:text-[var(--sec-text-accent)] cursor-pointer"
+                      aria-label={`Start focus timer for ${dl.title}`}
+                      title="Start 25m focus session"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => openEdit(dl)}

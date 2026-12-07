@@ -17,8 +17,9 @@ import { FocusClockPanel } from './FocusClockPanel';
 import { MentalMathPanel } from './MentalMathPanel';
 import { CodeTypingPanel } from './CodeTypingPanel';
 import { QuantPuzzlesPanel } from './QuantPuzzlesPanel';
+import { DailyWarmupPanel } from './DailyWarmupPanel';
 
-type ArenaTab = 'timer' | 'math' | 'typing' | 'puzzles';
+type ArenaTab = 'warmup' | 'timer' | 'math' | 'typing' | 'puzzles';
 
 export const ArenaPage: React.FC = () => {
   const [tab, setTab] = useState<ArenaTab>('timer');
@@ -83,6 +84,7 @@ export const ArenaPage: React.FC = () => {
               value={tab}
               onChange={setTab}
               options={[
+                { id: 'warmup', label: '10-Min Warmup', icon: <Flame className="h-3.5 w-3.5" /> },
                 { id: 'timer', label: 'Focus Clock', icon: <Clock className="h-3.5 w-3.5" /> },
                 { id: 'math', label: 'Mental Math', icon: <Calculator className="h-3.5 w-3.5" /> },
                 { id: 'typing', label: 'Typing', icon: <Keyboard className="h-3.5 w-3.5" /> },
@@ -124,6 +126,7 @@ export const ArenaPage: React.FC = () => {
       </div>
 
       {/* Tab Content */}
+      {tab === 'warmup' && <DailyWarmupPanel onGamificationUpdate={setGamification} />}
       {tab === 'timer' && (
         <FocusClockPanel
           courses={courses}

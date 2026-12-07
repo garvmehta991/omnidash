@@ -54,37 +54,35 @@ def load_config() -> Dict[str, Any]:
     }
 
     with _config_lock:
-        loaded_from_file = False
-        if os.path.exists(settings.CONFIG_FILE):
+        pg_cfg = None
+        try:
+            pg_cfg = db_get_app_state("app_config", default=None)
+            if not isinstance(pg_cfg, dict):
+                pg_cfg = db_get_app_state("config", default=None)
+        except Exception as exc:
+            logger.debug("PostgreSQL app_state_kv config lookup skipped: %s", exc)
+
+        if not isinstance(pg_cfg, dict) and os.path.exists(settings.CONFIG_FILE):
             try:
                 with open(settings.CONFIG_FILE, "r", encoding="utf-8") as f:
-                    user_cfg = json.load(f)
-                    if isinstance(user_cfg, dict):
-                        loaded_from_file = True
-                        for k, v in user_cfg.items():
-                            if k == "handles" and isinstance(v, dict):
-                                handles = default_config.get("handles")
-                                if isinstance(handles, dict):
-                                    handles.update(v)
-                            elif v is not None:
-                                default_config[k] = v
+                    file_cfg = json.load(f)
+                    if isinstance(file_cfg, dict):
+                        pg_cfg = file_cfg
+                        try:
+                            db_set_app_state("app_config", pg_cfg)
+                        except Exception:
+                            pass
             except Exception as e:
-                logger.warning("Could not read config.json: %s", e)
-        if not loaded_from_file:
-            try:
-                pg_cfg = db_get_app_state("app_config", default=None)
-                if not isinstance(pg_cfg, dict):
-                    pg_cfg = db_get_app_state("config", default=None)
-                if isinstance(pg_cfg, dict):
-                    for k, v in pg_cfg.items():
-                        if k == "handles" and isinstance(v, dict):
-                            handles = default_config.get("handles")
-                            if isinstance(handles, dict):
-                                handles.update(v)
-                        elif v is not None:
-                            default_config[k] = v
-            except Exception as e:
-                logger.debug("PostgreSQL app_state_kv config lookup skipped: %s", e)
+                logger.warning("Could not read legacy config.json: %s", e)
+
+        if isinstance(pg_cfg, dict):
+            for k, v in pg_cfg.items():
+                if k == "handles" and isinstance(v, dict):
+                    handles = default_config.get("handles")
+                    if isinstance(handles, dict):
+                        handles.update(v)
+                elif v is not None:
+                    default_config[k] = v
 
     return default_config
 
@@ -103,7 +101,7 @@ ALLOWED_USER_CONFIG_KEYS = {
 
 
 def save_config(new_cfg: Dict[str, Any], allow_internal: bool = False) -> bool:
-    """Updates and saves config atomically to PostgreSQL app_state_kv and runtime config.json."""
+    """Updates and saves config authoritatively to PostgreSQL app_state_kv."""
     with _config_lock:
         try:
             cfg = load_config()
@@ -113,14 +111,10 @@ def save_config(new_cfg: Dict[str, Any], allow_internal: bool = False) -> bool:
                 else {k: v for k, v in new_cfg.items() if k in ALLOWED_USER_CONFIG_KEYS}
             )
             cfg.update(filtered_cfg)
-            ok = atomic_write_json(settings.CONFIG_FILE, cfg, indent=2)
-            try:
-                db_set_app_state("app_config", cfg)
-            except Exception as exc:
-                logger.debug("PostgreSQL config upsert skipped: %s", exc)
-            return ok
+            db_set_app_state("app_config", cfg)
+            return True
         except Exception as e:
-            logger.error("Failed to save config.json: %s", e)
+            logger.error("Failed to save config to PostgreSQL: %s", e)
             return False
 
 

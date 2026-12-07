@@ -2,11 +2,11 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import katex from 'katex';
 import { Check, ChevronDown, ChevronUp, Puzzle, Sparkles } from 'lucide-react';
 import { apiFetch, emitRitualUpdated, loadLocalVendorScript } from '../../lib/api';
-import { GamificationSnapshot } from '../../lib/types';
+import { GamificationSnapshot, Sm2ReviewState } from '../../lib/types';
 import { Badge, Button, Card, EmptyState, Input, Select } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 
-interface QuantPuzzle {
+export interface QuantPuzzle {
   id: string;
   title: string;
   category: string;
@@ -26,7 +26,7 @@ declare global {
   }
 }
 
-function renderMathText(raw: string, purifyReady: boolean): string {
+export function renderMathText(raw: string, purifyReady: boolean): string {
   const escaped = raw
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
@@ -70,6 +70,39 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
   const [showHint, setShowHint] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
   const [purifyReady, setPurifyReady] = useState(() => Boolean(window.DOMPurify));
+  const [viewMode, setViewMode] = useState<'due' | 'bank'>('due');
+  const [dueQueue, setDueQueue] = useState<(QuantPuzzle & { srs?: Sm2ReviewState })[]>([]);
+  const [dueStats, setDueStats] = useState({ due_count: 0, total_tracked: 0, total_bank: 0 });
+  const [submittingReview, setSubmittingReview] = useState(false);
+
+  const loadDueQueue = useCallback(async () => {
+    try {
+      const res = await apiFetch<{
+        due?: (QuantPuzzle & { srs?: Sm2ReviewState })[];
+        due_count?: number;
+        total_tracked?: number;
+        total_bank?: number;
+      }>('/api/v2/puzzles/due?limit=3');
+      const items = res.due || [];
+      setDueQueue(items);
+      setDueStats({
+        due_count: res.due_count ?? 0,
+        total_tracked: res.total_tracked ?? 0,
+        total_bank: res.total_bank ?? 0,
+      });
+      if (items.length > 0) {
+        setSelectedId((prev) =>
+          items.some((x) => x.id === prev) ? prev : items[0].id
+        );
+      }
+    } catch {
+      // fallback to full bank smoothly
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDueQueue();
+  }, [loadDueQueue]);
 
   const loadPuzzles = useCallback(async () => {
     try {
@@ -162,6 +195,34 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
           placeholder="Filter puzzles..."
         />
 
+        <div className="flex items-center gap-1.5 rounded-xl bg-[var(--surface-2)] border border-[var(--line)] p-1">
+          <button
+            type="button"
+            onClick={() => {
+              setViewMode('due');
+              if (dueQueue.length > 0) setSelectedId(dueQueue[0].id);
+            }}
+            className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+              viewMode === 'due'
+                ? 'bg-[var(--sec-accent)] text-[var(--sec-on-accent)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            Due Today ({dueQueue.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('bank')}
+            className={`flex-1 rounded-lg px-2.5 py-1.5 text-xs font-medium cursor-pointer transition-colors ${
+              viewMode === 'bank'
+                ? 'bg-[var(--sec-accent)] text-[var(--sec-on-accent)]'
+                : 'text-[var(--text-muted)] hover:text-[var(--text)]'
+            }`}
+          >
+            Full Bank ({dueStats.total_bank || puzzles.length})
+          </button>
+        </div>
+
         <Select value={difficulty} onChange={(e) => setDifficulty(e.target.value)}>
           <option value="all">All difficulties</option>
           <option value="easy">Easy</option>
@@ -173,6 +234,7 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
           <button
             type="button"
             onClick={() => {
+              setViewMode('bank');
               setSelectedId(dailyPuzzle.id);
               setShowHint(false);
               setShowSolution(false);
@@ -187,8 +249,17 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
         )}
 
         <div className="space-y-1.5 max-h-[440px] overflow-y-auto pr-1">
-          {filtered.map((p) => {
+          {(viewMode === 'due'
+            ? dueQueue.filter((p) => {
+                const q = search.trim().toLowerCase();
+                if (difficulty !== 'all' && p.difficulty.toLowerCase() !== difficulty) return false;
+                if (!q) return true;
+                return p.title.toLowerCase().includes(q) || p.category.toLowerCase().includes(q);
+              })
+            : filtered
+          ).map((p) => {
             const active = selected?.id === p.id;
+            const srsMeta = (p as QuantPuzzle & { srs?: Sm2ReviewState }).srs;
             return (
               <button
                 key={p.id}
@@ -200,12 +271,18 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
                 }}
                 className={`w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs cursor-pointer transition-colors ${
                   active
-                    ? 'bg-[var(--surface-2)] border border-[var(--sec-border)] text-[var(--text)]'
-                    : 'bg-[var(--bg)] border border-[var(--line)] text-[var(--text-muted)] hover:bg-[var(--surface-2)]'
+                    ? 'bg-[var(--surface-3)] border border-[var(--sec-border)] text-[var(--text)] shadow-sm'
+                    : 'bg-[var(--surface-2)]/70 border border-[var(--line)] text-[var(--text-muted)] hover:bg-[var(--surface-2)]'
                 }`}
               >
                 <span className="truncate font-medium">{p.title}</span>
-                {p.mastered && <Check className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" />}
+                {srsMeta ? (
+                  <span className="shrink-0 text-[10px] font-time tabular text-[var(--sec-text-accent)]">
+                    {srsMeta.is_new ? 'NEW' : `${srsMeta.interval_days}d`}
+                  </span>
+                ) : p.mastered ? (
+                  <Check className="h-3.5 w-3.5 shrink-0 text-[var(--ok)]" />
+                ) : null}
               </button>
             );
           })}
@@ -235,6 +312,19 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
                     {selected.difficulty}
                   </Badge>
                   {selected.source && <Badge tone="neutral">{selected.source}</Badge>}
+                  {(() => {
+                    const dueEntry = dueQueue.find((x) => x.id === selected.id);
+                    if (!dueEntry?.srs) return null;
+                    return (
+                      <Badge tone={dueEntry.srs.is_new ? 'warning' : 'success'}>
+                        <span className="font-time tabular">
+                          {dueEntry.srs.is_new
+                            ? 'SM-2 New'
+                            : `Interval ${dueEntry.srs.interval_days}d · EF ${dueEntry.srs.ease_factor.toFixed(2)}`}
+                        </span>
+                      </Badge>
+                    );
+                  })()}
                 </div>
               </div>
 
@@ -254,6 +344,72 @@ export const QuantPuzzlesPanel: React.FC<QuantPuzzlesPanelProps> = ({
                 __html: renderMathText(selected.question || '', purifyReady),
               }}
             />
+
+            {/* SM-2 Spaced Repetition Rating Bar */}
+            <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] p-3">
+              <div className="mb-2 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                <span>SM-2 Spaced Repetition Rating</span>
+                <span className="font-time tabular">
+                  Tracked: {dueStats.total_tracked} · Overdue: {dueStats.due_count}
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {(
+                  [
+                    { label: 'Again', q: 1 as const, key: 'again', cls: 'border-[var(--danger)]/40 text-[var(--danger)]' },
+                    { label: 'Hard', q: 3 as const, key: 'hard', cls: 'border-[var(--warn)]/40 text-[var(--warn)]' },
+                    { label: 'Good', q: 4 as const, key: 'good', cls: 'border-[var(--ok)]/40 text-[var(--ok)]' },
+                    { label: 'Easy', q: 5 as const, key: 'easy', cls: 'border-[var(--sec-border)] text-[var(--sec-text-accent)]' },
+                  ] as const
+                ).map((btn) => {
+                  const previewMap = dueQueue.find((x) => x.id === selected.id)?.srs?.preview_intervals;
+                  return (
+                    <button
+                      key={btn.label}
+                      type="button"
+                      disabled={submittingReview}
+                      onClick={async () => {
+                        setSubmittingReview(true);
+                        try {
+                          const res = await apiFetch<{
+                            xp_awarded?: number;
+                            ritual_updated?: boolean;
+                            gamification?: GamificationSnapshot;
+                            review?: { interval_days?: number };
+                          }>(`/api/v2/puzzles/${encodeURIComponent(selected.id)}/review`, {
+                            method: 'POST',
+                            body: JSON.stringify({ quality: btn.q, title: selected.title }),
+                          });
+                          if (res.gamification) onGamificationUpdate(res.gamification);
+                          if (res.ritual_updated) emitRitualUpdated();
+                          const days = res.review?.interval_days ?? 0;
+                          showToast(
+                            `${btn.label} · ${days <= 0 ? 'retry in 10m' : `next in ${days}d`}${
+                              res.xp_awarded ? ` (+${res.xp_awarded} XP)` : ''
+                            }`,
+                            'success'
+                          );
+                          await Promise.all([loadPuzzles(), loadDueQueue()]);
+                        } catch (err) {
+                          showToast(
+                            err instanceof Error ? err.message : 'SM-2 review failed',
+                            'error'
+                          );
+                        } finally {
+                          setSubmittingReview(false);
+                        }
+                      }}
+                      className={`rounded-xl border bg-[var(--surface)] px-3 py-2 text-center transition-colors hover:bg-[var(--surface-2)] cursor-pointer disabled:opacity-50 ${btn.cls}`}
+                    >
+                      <div className="text-xs font-semibold">{btn.label}</div>
+                      <div className="text-[11px] opacity-80 font-time tabular">
+                        {previewMap?.[btn.key] || (btn.q === 1 ? '10m' : btn.q === 5 ? '4d' : '1d')}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
 
             {selected.hint && (
               <div className="rounded-2xl border border-[var(--line)] bg-[var(--bg)] overflow-hidden">

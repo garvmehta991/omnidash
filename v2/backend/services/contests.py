@@ -5,6 +5,7 @@ Maintains thread-safe in-memory caching and periodic background updates.
 """
 
 import re
+import html
 import time
 import logging
 import threading
@@ -33,16 +34,33 @@ contest_cache: Dict[str, Any] = {
 
 
 def _load_disk_contest_cache() -> Optional[Dict[str, Any]]:
+    try:
+        from v2.backend.services.db import db_get_app_state, db_set_app_state
+
+        pg_data = db_get_app_state("contests_cache", default=None)
+        if isinstance(pg_data, dict) and pg_data.get("contests"):
+            return pg_data
+    except Exception:
+        pass
     data = safe_read_json(settings.CONTESTS_CACHE_FILE, default=None)
     if isinstance(data, dict) and data.get("contests"):
+        try:
+            from v2.backend.services.db import db_set_app_state
+
+            db_set_app_state("contests_cache", data)
+        except Exception:
+            pass
         return data
     return None
 
 
 def _save_disk_contest_cache(cache_obj: Dict[str, Any]) -> None:
-    ok = atomic_write_json(settings.CONTESTS_CACHE_FILE, cache_obj, indent=2)
-    if not ok:
-        logger.warning("Failed to write contests cache file atomically.")
+    try:
+        from v2.backend.services.db import db_set_app_state
+
+        db_set_app_state("contests_cache", cache_obj)
+    except Exception as exc:
+        logger.warning("Failed to write contests cache to PostgreSQL: %s", exc)
 
 
 def fetch_from_codeforces() -> List[Dict[str, Any]]:
@@ -108,7 +126,8 @@ def fetch_from_atcoder() -> List[Dict[str, Any]]:
             if time_match and title_match:
                 time_str = time_match.group(1).strip()
                 contest_id = title_match.group(1).strip()
-                contest_name = re.sub(r"<[^>]+>", "", title_match.group(2)).strip()
+                raw_name = re.sub(r"<[^>]+>", " ", title_match.group(2))
+                contest_name = re.sub(r"\s+", " ", html.unescape(raw_name)).strip()
 
                 duration_sec = 0
                 if dur_match:

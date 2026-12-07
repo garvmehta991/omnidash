@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, loadLocalVendorScript } from '../../lib/api';
+import { formatDueDate } from '../../lib/date';
 import { InboxItem, InboxState } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, EmptyState, Input } from '../../components/ui/Primitives';
@@ -380,7 +381,7 @@ export const InboxCard: React.FC<InboxCardProps> = ({ inbox, onRefresh }) => {
                   {item.course && <Badge tone="primary">{item.course}</Badge>}
                   {item.guessed_date && (
                     <Badge tone="warning" className="font-time tabular">
-                      {item.guessed_date}
+                      {formatDueDate(item.guessed_date)}
                     </Badge>
                   )}
                 </div>

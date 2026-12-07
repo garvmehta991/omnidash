@@ -20,7 +20,7 @@ import tempfile
 from typing import Any, Dict, List, Optional
 import zipfile
 
-from fastapi import APIRouter, Body, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Body, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 
 from v2.backend.core.config import settings
@@ -187,8 +187,12 @@ def _scan_directory(base_dir: Path, current_dir: Path) -> List[Dict[str, Any]]:
     return items
 
 
-def _resolve_existing_target(sanitized: str, tier: StorageTier) -> Path:
+def _resolve_existing_target(
+    sanitized: str, tier: StorageTier, allow_linked: bool = False
+) -> Path:
     """Resolves an existing vault file/folder across active tier and local mirror with symlink checks."""
+    from v2.backend.services.vault_workspace import is_allowlisted_external_path
+
     active_dir = vault_supervisor.get_active_read_dir(tier)
     roots = [active_dir]
     if vault_supervisor.local_path != active_dir:
@@ -198,13 +202,23 @@ def _resolve_existing_target(sanitized: str, tier: StorageTier) -> Path:
         try:
             candidate = vault_supervisor.resolve_safe_path(root, sanitized)
         except PermissionError as exc:
+            raw_candidate = root / sanitized
+            if allow_linked and (raw_candidate.exists() or raw_candidate.is_symlink()):
+                try:
+                    resolved = raw_candidate.resolve()
+                except (OSError, ValueError):
+                    raise HTTPException(status_code=403, detail=str(exc))
+                if is_allowlisted_external_path(resolved) and resolved.exists():
+                    return resolved
             raise HTTPException(status_code=403, detail=str(exc))
         except ValueError as exc:
             raise HTTPException(status_code=400, detail=str(exc))
 
         if candidate.is_symlink():
-            # Any symlink that reached here is inside root, but reject symlinks for direct access safety
-            if not candidate.resolve().is_relative_to(root.resolve()):
+            resolved = candidate.resolve()
+            if not resolved.is_relative_to(root.resolve()) and not (
+                allow_linked and is_allowlisted_external_path(resolved)
+            ):
                 raise HTTPException(status_code=403, detail="Forbidden: symlink escapes vault root")
 
         if candidate.exists():
@@ -316,7 +330,7 @@ async def api_get_vault_file_preview(path: str):
         raise HTTPException(status_code=400, detail="Invalid file path")
 
     tier = await vault_supervisor.check_tier_health()
-    file_path = _resolve_existing_target(sanitized, tier)
+    file_path = _resolve_existing_target(sanitized, tier, allow_linked=True)
 
     if file_path.is_dir():
         raise HTTPException(status_code=400, detail="Path is a directory")
@@ -942,6 +956,101 @@ async def api_drain_vault_spool():
     return {"status": "success", "result": res}
 
 
+@router.get("/api/v2/vault/linked-roots")
+async def api_get_vault_linked_roots():
+    from v2.backend.services.vault_workspace import get_vault_linked_roots
+
+    roots = await asyncio.to_thread(get_vault_linked_roots)
+    return {"status": "success", "roots": roots}
+
+
+@router.put("/api/v2/vault/linked-roots")
+async def api_put_vault_linked_roots(request: Request):
+    from v2.backend.services.vault_workspace import save_vault_linked_roots
+
+    body = await request.json()
+    raw_roots = body.get("roots", []) if isinstance(body, dict) else []
+    if not isinstance(raw_roots, list):
+        raise HTTPException(status_code=422, detail="'roots' must be a list of directory paths")
+    try:
+        saved = await asyncio.to_thread(save_vault_linked_roots, [str(r) for r in raw_roots])
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "success", "roots": saved}
+
+
+@router.get("/api/v2/vault/workspace-context")
+async def api_get_vault_workspace_context(path: str):
+    from v2.backend.services.vault_workspace import get_workspace_context_sync
+
+    tier = await vault_supervisor.check_tier_health()
+    ctx = await asyncio.to_thread(get_workspace_context_sync, path, tier)
+    return {"status": "success", **ctx}
+
+
+@router.patch("/api/v2/vault/workspace-todo")
+async def api_patch_vault_workspace_todo(request: Request):
+    from v2.backend.services.vault_workspace import toggle_workspace_todo_sync
+
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="JSON body expected")
+    root_path = str(body.get("path") or "").strip()
+    file_rel = str(body.get("file") or "").strip()
+    try:
+        line_num = int(body.get("line"))
+    except (TypeError, ValueError) as exc:
+        raise HTTPException(status_code=422, detail="'line' must be an integer >= 1") from exc
+    checked = body.get("checked")
+    if checked is not None and not isinstance(checked, bool):
+        raise HTTPException(status_code=422, detail="'checked' must be boolean or null")
+
+    tier = await vault_supervisor.check_tier_health()
+    result = await asyncio.to_thread(
+        toggle_workspace_todo_sync,
+        root_path,
+        file_rel,
+        line_num,
+        checked,
+        tier,
+    )
+    return {"status": "success", **result}
+
+
+@router.get("/api/v2/vault/workspace-file")
+async def api_get_vault_workspace_file(root: str, rel: str):
+    from urllib.parse import quote
+    from v2.backend.services.vault_workspace import read_workspace_file_sync
+
+    tier = await vault_supervisor.check_tier_health()
+    data = await asyncio.to_thread(read_workspace_file_sync, root, rel, tier)
+    data["raw_url"] = (
+        f"/api/v2/vault/workspace-raw?root={quote(root, safe='')}&rel={quote(rel, safe='')}"
+    )
+    return data
+
+
+@router.get("/api/v2/vault/workspace-raw")
+async def api_get_vault_workspace_raw(root: str, rel: str):
+    from v2.backend.services.vault_workspace import _resolve_workspace_child_file
+
+    tier = await vault_supervisor.check_tier_health()
+    target, _, _ = await asyncio.to_thread(_resolve_workspace_child_file, root, rel, tier)
+    mime_type, _ = mimetypes.guess_type(str(target))
+    if not mime_type:
+        mime_type = "application/octet-stream"
+    headers = {
+        "X-Content-Type-Options": "nosniff",
+        "Content-Security-Policy": "sandbox; default-src 'none';",
+    }
+    return FileResponse(
+        path=str(target),
+        media_type=mime_type,
+        filename=target.name,
+        headers=headers,
+    )
+
+
 @router.get("/vault/{filepath:path}")
 async def api_download_vault_raw(filepath: str):
     sanitized = vault_supervisor.sanitize_rel_path(filepath, allow_root=False)
@@ -949,7 +1058,7 @@ async def api_download_vault_raw(filepath: str):
         raise HTTPException(status_code=400, detail="Invalid path")
 
     tier = await vault_supervisor.check_tier_health()
-    target = _resolve_existing_target(sanitized, tier)
+    target = _resolve_existing_target(sanitized, tier, allow_linked=True)
 
     if target.is_dir() or not target.is_file():
         raise HTTPException(status_code=404, detail="File not found")

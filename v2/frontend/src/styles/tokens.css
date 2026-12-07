@@ -11,21 +11,22 @@
 :root {
   color-scheme: dark;
 
-  /* Terminal Surface Hierarchy — embedded canvas look */
-  --bg:            #0b0c0e;
-  --surface:       #0b0c0e;
-  --surface-2:     #121417;
-  --surface-3:     #191c21;
+  /* Obsidian Cockpit Surface Elevation */
+  --bg:            #08090c;
+  --surface:       #101217;
+  --surface-1:     #101217;
+  --surface-2:     #161922;
+  --surface-3:     #1c202b;
 
-  /* Single Hairlines */
-  --line:          #23262b;
-  --line-hi:       #363b42;
+  /* Translucent Obsidian Rims */
+  --line:          rgba(255, 255, 255, 0.055);
+  --line-hi:       rgba(255, 255, 255, 0.12);
 
   /* Typography Colors */
-  --text:          #e7e9ee;
-  --text-muted:    #c4c7c5;
-  --text-dim:      #9aa1ab;
-  --text-faint:    #6b7280;
+  --text:          #eaecf2;
+  --text-muted:    #c4c8d1;
+  --text-dim:      #939aa6;
+  --text-faint:    #68707d;
 
   /* Semantic Status Signals */
   --ok:            #3fb950;
@@ -47,7 +48,7 @@
   --sec-accent:       var(--sec-dashboard);
   --sec-accent-hover: #33ff9f;
   --sec-text-accent:  var(--sec-dashboard);
-  --sec-on-accent:    #0b0c0e;
+  --sec-on-accent:    #08090c;
   --sec-soft:         rgba(0, 255, 136, 0.13);
   --sec-border:       rgba(0, 255, 136, 0.36);
 
@@ -57,6 +58,8 @@
   --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 
   /* Elevation */
+  --shadow-tile: 0 1px 3px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.03);
+  --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.045);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
   --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.72);
 }
@@ -65,7 +68,7 @@ body[data-section="dashboard"] {
   --sec-accent:       var(--sec-dashboard);
   --sec-accent-hover: #33ff9f;
   --sec-text-accent:  #00ff88;
-  --sec-on-accent:    #0b0c0e;
+  --sec-on-accent:    #08090c;
   --sec-soft:         rgba(0, 255, 136, 0.13);
   --sec-border:       rgba(0, 255, 136, 0.36);
 }
@@ -74,7 +77,7 @@ body[data-section="profile"] {
   --sec-accent:       var(--sec-profile);
   --sec-accent-hover: #8bb9fe;
   --sec-text-accent:  #6ea8fe;
-  --sec-on-accent:    #0b0c0e;
+  --sec-on-accent:    #08090c;
   --sec-soft:         rgba(110, 168, 254, 0.14);
   --sec-border:       rgba(110, 168, 254, 0.36);
 }
@@ -83,7 +86,7 @@ body[data-section="arena"] {
   --sec-accent:       var(--sec-arena);
   --sec-accent-hover: #ff6b78;
   --sec-text-accent:  #ff6b6b;
-  --sec-on-accent:    #0b0c0e;
+  --sec-on-accent:    #08090c;
   --sec-soft:         rgba(255, 71, 87, 0.16);
   --sec-border:       rgba(255, 71, 87, 0.45);
 }
@@ -92,7 +95,7 @@ body[data-section="vault"] {
   --sec-accent:       var(--sec-vault);
   --sec-accent-hover: #facc15;
   --sec-text-accent:  #eab308;
-  --sec-on-accent:    #0b0c0e;
+  --sec-on-accent:    #08090c;
   --sec-soft:         rgba(234, 179, 8, 0.14);
   --sec-border:       rgba(234, 179, 8, 0.36);
 }
@@ -101,9 +104,9 @@ body[data-section="reference"] {
   --sec-accent:       var(--sec-reference);
   --sec-accent-hover: #c084fc;
   --sec-text-accent:  #c084fc;
-  --sec-on-accent:    #0b0c0e;
-  --sec-soft:         rgba(168, 85, 247, 0.17);
-  --sec-border:       rgba(168, 85, 247, 0.45);
+  --sec-on-accent:    #08090c;
+  --sec-soft:         rgba(168, 85, 247, 0.16);
+  --sec-border:       rgba(168, 85, 247, 0.44);
 }
 
 html, body {

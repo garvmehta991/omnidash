@@ -14,11 +14,14 @@ from __future__ import annotations
 
 import copy
 from functools import lru_cache
+import hashlib
 import hmac
+from http.cookies import SimpleCookie
 import ipaddress
 import json
 import os
 import subprocess
+import time
 from typing import Any, FrozenSet, List, Optional
 from urllib.parse import urlparse
 
@@ -26,7 +29,7 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 from werkzeug.security import check_password_hash
 
-from v2.backend.core.config import get_settings
+from v2.backend.core.config import DEFAULT_ADMIN_PASSWORD, get_settings
 from v2.backend.core.crypto import (
     ENC_PREFIX,
     SECRET_PREFIX,
@@ -47,6 +50,11 @@ __all__ = [
     "scrub_sensitive_config",
     "verify_calendar_token",
     "verify_admin_password",
+    "SESSION_COOKIE_NAME",
+    "SESSION_TTL_SECONDS",
+    "create_session_cookie_value",
+    "verify_session_cookie_value",
+    "is_session_auth_required",
     "is_tailscale_or_local",
     "get_local_tailscale_hosts",
     "get_local_tailscale_origins",
@@ -184,6 +192,90 @@ def verify_admin_password(
     return hmac.compare_digest(password, expected)
 
 
+SESSION_COOKIE_NAME = "omnidash_session"
+SESSION_TTL_SECONDS = 30 * 24 * 3600
+
+
+def _session_signing_key() -> bytes:
+    cur = get_settings()
+    pw_material = getattr(cur, "ADMIN_PASSWORD_HASH", "") or cur.ADMIN_PASSWORD or ""
+    fernet_raw = os.environ.get("OMNIDASH_V2_FERNET_KEY", "").strip()
+    seed = f"omnidash-session-v1:{fernet_raw}:{pw_material}".encode("utf-8")
+    return hashlib.sha256(seed).digest()
+
+
+def create_session_cookie_value(ttl_seconds: int = SESSION_TTL_SECONDS) -> str:
+    """Create signed `<exp_epoch>.<hmac_hex>` session cookie token."""
+    exp = int(time.time()) + max(60, int(ttl_seconds))
+    payload = str(exp).encode("ascii")
+    sig = hmac.new(_session_signing_key(), payload, hashlib.sha256).hexdigest()
+    return f"{exp}.{sig}"
+
+
+def verify_session_cookie_value(raw_val: Optional[str]) -> bool:
+    """Verify HMAC signature and expiry on an `omnidash_session` cookie."""
+    if not isinstance(raw_val, str) or "." not in raw_val:
+        return False
+    exp_str, sig_hex = raw_val.strip().split(".", 1)
+    if not exp_str.isdigit() or not sig_hex:
+        return False
+    if int(exp_str) <= int(time.time()):
+        return False
+    expected_sig = hmac.new(
+        _session_signing_key(), exp_str.encode("ascii"), hashlib.sha256
+    ).hexdigest()
+    return hmac.compare_digest(sig_hex, expected_sig)
+
+
+def _extract_cookie_from_headers(headers: Headers, name: str) -> Optional[str]:
+    for raw_cookie in headers.getlist("cookie"):
+        if not raw_cookie:
+            continue
+        jar = SimpleCookie()
+        try:
+            jar.load(raw_cookie)
+        except Exception:
+            continue
+        if name in jar:
+            return jar[name].value
+    return None
+
+
+def is_session_auth_required() -> bool:
+    """Return True when session cookie auth is enforced based on OMNIDASH_ADMIN_PASSWORD & env."""
+    flag = os.environ.get("OMNIDASH_REQUIRE_SESSION", "").strip().lower()
+    if flag in ("1", "true", "yes"):
+        return True
+    if flag in ("0", "false", "no"):
+        return False
+    if os.environ.get("PYTEST_CURRENT_TEST"):
+        return False
+    cur = get_settings()
+    pw = (cur.ADMIN_PASSWORD or "").strip()
+    return bool(pw and pw != DEFAULT_ADMIN_PASSWORD)
+
+
+_PUBLIC_EXEMPT_PATHS = frozenset(
+    {
+        "/healthz",
+        "/api/v2/health",
+        "/api/v2/auth/status",
+        "/api/v2/auth/login",
+        "/api/v2/auth/logout",
+        "/api/v2/integrations/google/callback",
+        "/calendar.ics",
+    }
+)
+
+
+def _requires_session_for_request(scope_type: str, req_path: str) -> bool:
+    if scope_type == "websocket":
+        return True
+    if req_path in _PUBLIC_EXEMPT_PATHS:
+        return False
+    return req_path.startswith("/api/") or req_path.startswith("/vault/")
+
+
 def is_tailscale_or_local(addr: Optional[str], *, allow_testclient: bool = False) -> bool:
     """Return True iff `addr` belongs to `ALLOWED_NETWORKS` (or testclient when allowed)."""
     if not isinstance(addr, str) or not addr.strip():
@@ -299,8 +391,17 @@ class _PayloadTooLarge(Exception):
     """Internal signal raised when streaming HTTP request body exceeds MAX_CONTENT_LENGTH."""
 
 
-async def _send_json_error(send: Send, status_code: int, message: str) -> None:
-    body = json.dumps({"status": "error", "message": message}).encode("utf-8")
+async def _send_json_error(
+    send: Send,
+    status_code: int,
+    message: str,
+    *,
+    extra: Optional[dict[str, Any]] = None,
+) -> None:
+    payload: dict[str, Any] = {"status": "error", "message": message}
+    if extra:
+        payload.update(extra)
+    body = json.dumps(payload).encode("utf-8")
     headers = [
         (b"content-type", b"application/json; charset=utf-8"),
         (b"content-length", str(len(body)).encode("ascii")),
@@ -392,8 +493,43 @@ class SecurityPerimeterMiddleware:
             return
 
         req_host = headers.get("host", "")
+        req_path = scope.get("path") or "/"
+        method = (scope.get("method") or "GET").upper()
 
-        # 3. WebSocket CSRF Origin check
+        # 3. Sec-Fetch-Site protection on ALL HTTP methods (including GET against XS-leaks/CSRF)
+        if scope_type == "http":
+            sec_fetch_site = (headers.get("sec-fetch-site") or "").strip().lower()
+            sec_fetch_mode = (headers.get("sec-fetch-mode") or "").strip().lower()
+            if sec_fetch_site == "cross-site":
+                allow_oauth_nav = (
+                    method in ("GET", "HEAD")
+                    and req_path == "/api/v2/integrations/google/callback"
+                    and sec_fetch_mode == "navigate"
+                )
+                if not allow_oauth_nav:
+                    await _send_json_error(
+                        send,
+                        403,
+                        "Forbidden: Cross-site request blocked (Sec-Fetch-Site policy).",
+                    )
+                    return
+
+        # 4. Single-user session cookie gate (when OMNIDASH_ADMIN_PASSWORD is enforced)
+        if is_session_auth_required() and _requires_session_for_request(scope_type, req_path):
+            cookie_val = _extract_cookie_from_headers(headers, SESSION_COOKIE_NAME)
+            if not verify_session_cookie_value(cookie_val):
+                if scope_type == "websocket":
+                    await _reject_websocket(send, code=1008, reason="Unauthorized")
+                else:
+                    await _send_json_error(
+                        send,
+                        401,
+                        "Authentication required",
+                        extra={"auth_required": True},
+                    )
+                return
+
+        # 5. WebSocket CSRF Origin check
         if scope_type == "websocket":
             origin_vals = headers.getlist("origin")
             if origin_vals:
@@ -407,8 +543,7 @@ class SecurityPerimeterMiddleware:
             await self.app(scope, receive, send)
             return
 
-        # 4. HTTP CSRF Origin / Referer check on state-mutating methods
-        method = (scope.get("method") or "GET").upper()
+        # 6. HTTP CSRF Origin / Referer check on state-mutating methods
         if method in ("POST", "PUT", "PATCH", "DELETE"):
             origin_vals = [v.strip() for v in headers.getlist("origin") if isinstance(v, str)]
             referer_vals = [v.strip() for v in headers.getlist("referer") if isinstance(v, str)]

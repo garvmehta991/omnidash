@@ -1,12 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
+  BarChart3,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Edit3,
   Mail,
   PanelRightClose,
   PanelRightOpen,
+  Plus,
+  Star,
   Target,
+  Trash2,
   Trophy,
   X,
 } from 'lucide-react';
@@ -17,19 +23,22 @@ import {
   CourseMap,
   DeadlineItem,
   InboxState,
+  MilestoneItem,
   QuickNote,
   QuoteData,
 } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
-import { Button, Card, Input, PillTabs } from '../../components/ui/Primitives';
+import { Button, Card, Input, PillTabs, WorkspaceSkeleton } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { WeeklyTimetable } from '../calendar/WeeklyTimetable';
 import { DeadlinesNotesCard } from './DeadlinesNotesCard';
 import { InboxCard } from './InboxCard';
 import { ContestsCoursesCard } from './ContestsCoursesCard';
+import { ReviewPanel } from './ReviewPanel';
 
 interface SummaryResponse {
   config?: ConfigData;
+  milestones?: MilestoneItem[];
   deadlines?: DeadlineItem[];
   courses?: CourseMap;
   contests?: ContestItem[];
@@ -38,7 +47,7 @@ interface SummaryResponse {
   quick_notes?: QuickNote[];
 }
 
-type SideTab = 'tasks' | 'inbox' | 'contests';
+type SideTab = 'tasks' | 'inbox' | 'contests' | 'review';
 
 function formatCountdown(targetIso: string) {
   const cleaned = (targetIso || '').trim();
@@ -65,6 +74,8 @@ function formatCountdown(targetIso: string) {
 export const DashboardPage: React.FC = () => {
   const { showToast } = useToast();
   const [config, setConfig] = useState<ConfigData>({});
+  const [milestones, setMilestones] = useState<MilestoneItem[]>([]);
+  const [activeMilestoneIdx, setActiveMilestoneIdx] = useState(0);
   const [deadlines, setDeadlines] = useState<DeadlineItem[]>([]);
   const [courses, setCourses] = useState<CourseMap>({});
   const [contests, setContests] = useState<ContestItem[]>([]);
@@ -79,7 +90,10 @@ export const DashboardPage: React.FC = () => {
   const [sideTab, setSideTab] = useState<SideTab>('tasks');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(() => {
     try {
-      return localStorage.getItem('omnidash_sidebar_open') === 'true';
+      const saved = localStorage.getItem('omnidash_sidebar_open');
+      if (saved === 'true') return true;
+      if (saved === 'false') return false;
+      return typeof window !== 'undefined' ? window.innerWidth >= 1280 : false;
     } catch {
       return false;
     }
@@ -117,8 +131,7 @@ export const DashboardPage: React.FC = () => {
   );
 
   const [targetModalOpen, setTargetModalOpen] = useState(false);
-  const [editTargetTitle, setEditTargetTitle] = useState('');
-  const [editTargetDate, setEditTargetDate] = useState('');
+  const [draftMilestones, setDraftMilestones] = useState<MilestoneItem[]>([]);
   const [savingTarget, setSavingTarget] = useState(false);
 
   const loadSummary = useCallback(async () => {
@@ -148,6 +161,11 @@ export const DashboardPage: React.FC = () => {
         };
       }
       if (res.config) setConfig(res.config);
+      if (Array.isArray(res.milestones) && res.milestones.length > 0) {
+        setMilestones(res.milestones);
+        const primaryIdx = res.milestones.findIndex((m) => m.is_primary);
+        setActiveMilestoneIdx(primaryIdx >= 0 ? primaryIdx : 0);
+      }
       if (res.deadlines) setDeadlines(res.deadlines);
       if (res.courses) setCourses(res.courses);
       if (res.contests) setContests(res.contests);
@@ -164,10 +182,21 @@ export const DashboardPage: React.FC = () => {
 
   useEffect(() => {
     loadSummary();
+    const onSessionSaved = () => {
+      loadSummary();
+    };
+    window.addEventListener('omnidash:session-saved', onSessionSaved);
+    return () => {
+      window.removeEventListener('omnidash:session-saved', onSessionSaved);
+    };
   }, [loadSummary]);
 
-  const targetDateRaw = config.intern_target_date || '2027-08-01T00:00:00+05:30';
-  const targetTitle = config.intern_target_title || 'Target Milestone';
+  const activeMilestone: MilestoneItem | null =
+    milestones[activeMilestoneIdx] || milestones[0] || null;
+  const targetDateRaw =
+    activeMilestone?.target_date || config.intern_target_date || '2027-08-01T00:00:00+05:30';
+  const targetTitle =
+    activeMilestone?.title || config.intern_target_title || 'Target Milestone';
 
   useEffect(() => {
     const tick = () => {
@@ -191,22 +220,47 @@ export const DashboardPage: React.FC = () => {
     return () => window.clearInterval(id);
   }, [targetDateRaw]);
 
-  const handleSaveTarget = async (e: React.FormEvent) => {
+  const openMilestonesModal = () => {
+    const list =
+      milestones.length > 0
+        ? milestones.map((m) => ({ ...m }))
+        : [
+            {
+              id: 'ms-primary',
+              title: targetTitle,
+              target_date: targetDateRaw,
+              category: 'goal',
+              is_primary: true,
+            },
+          ];
+    setDraftMilestones(list);
+    setTargetModalOpen(true);
+  };
+
+  const handleSaveMilestones = async (e: React.FormEvent) => {
     e.preventDefault();
+    const cleaned = draftMilestones
+      .map((m) => ({
+        ...m,
+        title: m.title.trim(),
+        target_date: m.target_date.trim(),
+      }))
+      .filter((m) => m.title && m.target_date);
+    if (!cleaned.length) {
+      showToast('Keep at least one valid milestone', 'error');
+      return;
+    }
     setSavingTarget(true);
     try {
-      await apiFetch('/api/v2/config', {
-        method: 'POST',
-        body: JSON.stringify({
-          intern_target_title: editTargetTitle.trim(),
-          intern_target_date: editTargetDate.trim(),
-        }),
+      await apiFetch('/api/v2/milestones', {
+        method: 'PUT',
+        body: JSON.stringify({ milestones: cleaned }),
       });
       setTargetModalOpen(false);
-      showToast('Target milestone updated', 'success');
+      showToast('Milestones updated', 'success');
       await loadSummary();
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save target', 'error');
+      showToast(err instanceof Error ? err.message : 'Failed to save milestones', 'error');
     } finally {
       setSavingTarget(false);
     }
@@ -258,19 +312,43 @@ export const DashboardPage: React.FC = () => {
                 {targetTitle}
               </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                setEditTargetTitle(targetTitle);
-                setEditTargetDate(targetDateRaw);
-                setTargetModalOpen(true);
-              }}
-              className="rounded-md border border-[var(--line)] bg-[var(--bg)] p-1.5 text-[var(--text-dim)] hover:border-[var(--sec-border)] hover:text-[var(--sec-text-accent)] cursor-pointer transition-colors shrink-0"
-              aria-label="Edit target milestone"
-              title="Edit target milestone"
-            >
-              <Edit3 className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-1 shrink-0">
+              {milestones.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveMilestoneIdx((i) => (i - 1 + milestones.length) % milestones.length)
+                    }
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-1 text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--surface-3)] cursor-pointer transition-colors"
+                    aria-label="Previous milestone"
+                    title="Previous milestone"
+                  >
+                    <ChevronLeft className="h-3.5 w-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setActiveMilestoneIdx((i) => (i + 1) % milestones.length)
+                    }
+                    className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-1 text-[var(--text-dim)] hover:text-[var(--text)] hover:bg-[var(--surface-3)] cursor-pointer transition-colors"
+                    aria-label="Next milestone"
+                    title="Next milestone"
+                  >
+                    <ChevronRight className="h-3.5 w-3.5" />
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={openMilestonesModal}
+                className="rounded-lg border border-[var(--line)] bg-[var(--surface-2)] p-1.5 text-[var(--text-dim)] hover:border-[var(--sec-border)] hover:text-[var(--sec-text-accent)] cursor-pointer transition-colors shrink-0"
+                aria-label="Manage milestones"
+                title="Manage milestones"
+              >
+                <Edit3 className="h-3.5 w-3.5" />
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-4 gap-2 text-center">
@@ -282,7 +360,7 @@ export const DashboardPage: React.FC = () => {
             ].map((cell) => (
               <div
                 key={cell.label}
-                className="rounded-md bg-[var(--bg)] border border-[var(--line)] py-3 px-2 flex flex-col items-center justify-center"
+                className="rounded-xl bg-[var(--surface-2)] border border-[var(--line)] shadow-[var(--shadow-tile)] py-3 px-2 flex flex-col items-center justify-center"
               >
                 <div
                   className={`text-2xl sm:text-3xl font-bold font-time tabular leading-none tracking-tight ${
@@ -339,20 +417,28 @@ export const DashboardPage: React.FC = () => {
                     icon: <Trophy className="h-4 w-4" />,
                     count: contests.length,
                   },
+                  {
+                    id: 'review' as const,
+                    label: 'Review',
+                    icon: <BarChart3 className="h-4 w-4" />,
+                    count: null,
+                  },
                 ] as const
               ).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => toggleSidebarTab(item.id)}
-                  title={`${item.label} (${item.count})`}
+                  title={item.count !== null ? `${item.label} (${item.count})` : item.label}
                   className="relative flex xl:flex-col items-center justify-center gap-1.5 rounded-md border border-[var(--line)] bg-[var(--bg)] hover:border-[var(--sec-border)] hover:text-[var(--sec-text-accent)] px-3 py-2 xl:px-1.5 xl:py-2.5 xl:w-full text-xs text-[var(--text-dim)] transition-colors cursor-pointer"
                 >
                   {item.icon}
                   <span className="xl:hidden font-medium">{item.label}</span>
-                  <span className="font-time tabular text-[10px] font-semibold text-[var(--sec-text-accent)]">
-                    {item.count}
-                  </span>
+                  {item.count !== null && (
+                    <span className="font-time tabular text-[10px] font-semibold text-[var(--sec-text-accent)]">
+                      {item.count}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
@@ -395,6 +481,11 @@ export const DashboardPage: React.FC = () => {
                       icon: <Trophy className="h-3.5 w-3.5" />,
                       count: contests.length,
                     },
+                    {
+                      id: 'review',
+                      label: 'Review',
+                      icon: <BarChart3 className="h-3.5 w-3.5" />,
+                    },
                   ]}
                 />
                 <button
@@ -410,9 +501,7 @@ export const DashboardPage: React.FC = () => {
               </div>
 
               {loading ? (
-                <div className="py-12 text-center text-sm text-[var(--text-dim)]">
-                  Loading workspace…
-                </div>
+                <WorkspaceSkeleton label="Loading workspace…" rows={4} compact />
               ) : (
                 <>
                   {sideTab === 'tasks' && (
@@ -433,6 +522,9 @@ export const DashboardPage: React.FC = () => {
                       onRefresh={loadSummary}
                     />
                   )}
+                  {sideTab === 'review' && (
+                    <ReviewPanel onRefreshDashboard={loadSummary} />
+                  )}
                 </>
               )}
             </aside>
@@ -440,54 +532,108 @@ export const DashboardPage: React.FC = () => {
         )}
       </div>
 
-      {/* Edit Target Modal */}
+      {/* Milestones Manager Modal */}
       <Modal
         isOpen={targetModalOpen}
         onClose={() => setTargetModalOpen(false)}
-        title="Target Milestone"
-        subtitle="Update your primary countdown label and date"
-        maxWidthClass="max-w-md"
+        title="Custom Milestones"
+        subtitle="Manage countdown targets and pin your primary goal"
+        maxWidthClass="max-w-lg"
         footer={
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setTargetModalOpen(false)}>
-              Cancel
+          <div className="w-full flex items-center justify-between gap-2">
+            <Button
+              type="button"
+              variant="tonal"
+              size="sm"
+              onClick={() =>
+                setDraftMilestones((prev) => [
+                  ...prev,
+                  {
+                    id: `ms-${Date.now()}`,
+                    title: '',
+                    target_date: '2027-01-01T00:00:00+05:30',
+                    category: 'goal',
+                    is_primary: false,
+                  },
+                ])
+              }
+            >
+              <Plus className="h-3.5 w-3.5" /> Add milestone
             </Button>
-            <Button variant="primary" size="sm" onClick={handleSaveTarget} disabled={savingTarget}>
-              {savingTarget ? 'Saving…' : 'Save'}
-            </Button>
-          </>
+            <div className="flex items-center gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setTargetModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="primary" size="sm" onClick={handleSaveMilestones} disabled={savingTarget}>
+                {savingTarget ? 'Saving…' : 'Save'}
+              </Button>
+            </div>
+          </div>
         }
       >
-        <form onSubmit={handleSaveTarget} className="space-y-4">
-          <div>
-            <label
-              htmlFor="edit-target-title"
-              className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
+        <form onSubmit={handleSaveMilestones} className="space-y-3 max-h-[55vh] overflow-y-auto pr-1">
+          {draftMilestones.map((ms, idx) => (
+            <div
+              key={ms.id || idx}
+              className={`rounded-md border p-3 space-y-2 ${
+                ms.is_primary
+                  ? 'border-[var(--sec-border)] bg-[var(--sec-soft)]/25'
+                  : 'border-[var(--line)] bg-[var(--bg)]'
+              }`}
             >
-              Milestone Title
-            </label>
-            <Input
-              id="edit-target-title"
-              value={editTargetTitle}
-              onChange={(e) => setEditTargetTitle(e.target.value)}
-              required
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="edit-target-date"
-              className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]"
-            >
-              Target Date / ISO Timestamp
-            </label>
-            <Input
-              id="edit-target-date"
-              value={editTargetDate}
-              onChange={(e) => setEditTargetDate(e.target.value)}
-              placeholder="2027-08-01T00:00:00+05:30"
-              required
-            />
-          </div>
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setDraftMilestones((prev) =>
+                      prev.map((row, rIdx) => ({ ...row, is_primary: rIdx === idx }))
+                    )
+                  }
+                  className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-medium cursor-pointer ${
+                    ms.is_primary
+                      ? 'bg-[var(--sec-accent)] text-[var(--sec-on-accent)]'
+                      : 'bg-[var(--surface-2)] text-[var(--text-dim)] hover:text-[var(--text)]'
+                  }`}
+                >
+                  <Star className="h-3 w-3" />
+                  {ms.is_primary ? 'Primary' : 'Set Primary'}
+                </button>
+                <button
+                  type="button"
+                  disabled={draftMilestones.length <= 1}
+                  onClick={() =>
+                    setDraftMilestones((prev) => prev.filter((_, rIdx) => rIdx !== idx))
+                  }
+                  className="rounded p-1 text-[var(--text-dim)] hover:text-[var(--danger)] disabled:opacity-35 cursor-pointer"
+                  title="Remove milestone"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <Input
+                value={ms.title}
+                onChange={(e) =>
+                  setDraftMilestones((prev) =>
+                    prev.map((row, rIdx) => (rIdx === idx ? { ...row, title: e.target.value } : row))
+                  )
+                }
+                placeholder="e.g., Endterm Exams / Contest Target / Launch v1"
+                required
+              />
+              <Input
+                value={ms.target_date}
+                onChange={(e) =>
+                  setDraftMilestones((prev) =>
+                    prev.map((row, rIdx) =>
+                      rIdx === idx ? { ...row, target_date: e.target.value } : row
+                    )
+                  )
+                }
+                placeholder="YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS+05:30"
+                required
+              />
+            </div>
+          ))}
         </form>
       </Modal>
     </div>

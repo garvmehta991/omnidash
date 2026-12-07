@@ -193,6 +193,20 @@ export const MentalMathPanel: React.FC<MentalMathPanelProps> = ({
       ...(existingMode.mastered || {}),
       [problem.key]: { time: Math.round(elapsedSec * 100) / 100 },
     };
+    const nextStruggled = { ...(existingMode.struggled || {}) } as Record<string, number | Record<string, unknown>>;
+    if (elapsedSec >= 3.5) {
+      const prev = nextStruggled[problem.key];
+      const prevCount =
+        typeof prev === 'number'
+          ? prev
+          : typeof prev === 'object' && prev !== null && 'count' in prev
+            ? Number(prev.count || 0)
+            : 0;
+      nextStruggled[problem.key] = {
+        count: prevCount + 1,
+        time: Math.round(elapsedSec * 100) / 100,
+      };
+    }
     try {
       const res = await apiFetch<{
         data?: MathMasteryPayload;
@@ -206,6 +220,7 @@ export const MentalMathPanel: React.FC<MentalMathPanelProps> = ({
             [mode]: {
               ...existingMode,
               mastered: nextMastered,
+              struggled: nextStruggled,
             },
           },
         }),

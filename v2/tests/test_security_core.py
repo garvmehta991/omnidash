@@ -448,3 +448,73 @@ def test_spa_path_traversal_blocked(isolated_client):
     # Unnormalized dotfile/dot-segment path never leaks .env
     res_normalized = client.get("/assets/../../v2/.env")
     assert "OMNIDASH_V2_FERNET_KEY" not in res_normalized.text
+
+
+def test_sec_fetch_site_blocks_cross_site_get_except_oauth_callback(isolated_client):
+    client, _ = isolated_client
+
+    # Cross-site GET on API or calendar feed is blocked
+    res_api = client.get("/api/v2/vitals", headers={"Sec-Fetch-Site": "cross-site"})
+    assert res_api.status_code == 403
+    assert "Sec-Fetch-Site" in res_api.json()["message"]
+
+    res_cal = client.get("/calendar.ics", headers={"Sec-Fetch-Site": "cross-site"})
+    assert res_cal.status_code == 403
+
+    # Same-origin GET succeeds cleanly
+    res_same = client.get("/api/v2/vitals", headers={"Sec-Fetch-Site": "same-origin"})
+    assert res_same.status_code == 200
+
+    # Top-level OAuth navigation callback from Google is permitted past Sec-Fetch-Site check
+    res_oauth = client.get(
+        "/api/v2/integrations/google/callback?error=access_denied",
+        headers={"Sec-Fetch-Site": "cross-site", "Sec-Fetch-Mode": "navigate"},
+        follow_redirects=False,
+    )
+    assert res_oauth.status_code in (302, 307)
+
+
+def test_session_cookie_auth_enforced_with_admin_password(isolated_client, monkeypatch):
+    client, _ = isolated_client
+    monkeypatch.setenv("OMNIDASH_ADMIN_PASSWORD", "test-single-user-pass-99")
+    monkeypatch.setenv("OMNIDASH_REQUIRE_SESSION", "1")
+
+    # Status reports auth_required=True and unauthenticated initially
+    st_before = client.get("/api/v2/auth/status")
+    assert st_before.status_code == 200
+    assert st_before.json()["auth_required"] is True
+    assert st_before.json()["authenticated"] is False
+
+    # Protected API & Vault reject unauthenticated GET with 401
+    res_unauth = client.get("/api/v2/vitals")
+    assert res_unauth.status_code == 401
+    assert res_unauth.json()["auth_required"] is True
+
+    # Invalid password rejected
+    bad_login = client.post(
+        "/api/v2/auth/login",
+        headers={"Origin": "http://127.0.0.1:5000"},
+        json={"password": "wrong-password"},
+    )
+    assert bad_login.status_code == 401
+
+    # Valid OMNIDASH_ADMIN_PASSWORD sets signed HttpOnly cookie & unlocks API
+    ok_login = client.post(
+        "/api/v2/auth/login",
+        headers={"Origin": "http://127.0.0.1:5000"},
+        json={"password": "test-single-user-pass-99"},
+    )
+    assert ok_login.status_code == 200
+    assert "omnidash_session" in client.cookies
+
+    res_authed = client.get("/api/v2/vitals")
+    assert res_authed.status_code == 200
+
+    # Logout clears cookie and re-locks protected endpoints
+    res_logout = client.post(
+        "/api/v2/auth/logout",
+        headers={"Origin": "http://127.0.0.1:5000"},
+    )
+    assert res_logout.status_code == 200
+    res_relocked = client.get("/api/v2/vitals")
+    assert res_relocked.status_code == 401

@@ -472,3 +472,123 @@ async def test_drive_sync_recursive_subfolders_and_skips_shortcuts(monkeypatch, 
         assert not (vault_supervisor.local_path / "Class Work" / "Saviour CSE").exists()
     finally:
         client.delete(f"/api/v2/integrations/drive/folders/{rule_id}")
+
+
+def test_custom_milestones_and_configurable_habits(client):
+    # 1. Milestones CRUD + primary sync to /api/v2/config
+    ms_res = client.put(
+        "/api/v2/milestones",
+        json={
+            "milestones": [
+                {
+                    "id": "ms-sem",
+                    "title": "Spring Endterms",
+                    "target_date": "2027-05-10T09:00:00+05:30",
+                    "category": "academic",
+                    "is_primary": False,
+                },
+                {
+                    "id": "ms-icpc",
+                    "title": "ICPC Regionals",
+                    "target_date": "2027-01-15T10:00:00+05:30",
+                    "category": "contest",
+                    "is_primary": True,
+                },
+            ]
+        },
+    )
+    assert ms_res.status_code == 200
+    ms_list = ms_res.json()["milestones"]
+    assert len(ms_list) == 2
+    assert next(m for m in ms_list if m["id"] == "ms-icpc")["is_primary"] is True
+
+    cfg_res = client.get("/api/v2/config").json()["config"]
+    assert cfg_res["intern_target_title"] == "ICPC Regionals"
+    assert cfg_res["intern_target_date"] == "2027-01-15T10:00:00+05:30"
+
+    # 2. Switch Habit Modes & customize items
+    mode_res = client.put("/api/v2/habits/mode", json={"mode_id": "builder"})
+    assert mode_res.status_code == 200
+    assert mode_res.json()["data"]["active_mode"] == "builder"
+
+    cust_res = client.put(
+        "/api/v2/habits/items",
+        json={
+            "mode_id": "builder",
+            "items": [
+                {"id": "sys_design", "label": "Systems Design Note", "hint": "15 min writeup"},
+                {"id": "ship", "label": "Deep Build Block", "hint": "60 min focus"},
+            ],
+        },
+    )
+    assert cust_res.status_code == 200
+    assert cust_res.json()["data"]["total"] == 2
+
+    tog_res = client.post("/api/v2/ritual/toggle", json={"item": "sys_design"})
+    assert tog_res.status_code == 200
+    assert tog_res.json()["data"]["count"] == 1
+    assert tog_res.json()["data"]["commitments"]["sys_design"] is True
+
+    # Reset back to semester or contest mode cleanly
+    client.put("/api/v2/habits/mode", json={"mode_id": "contest"})
+
+
+def test_db_backed_course_aliases_and_email_triage_rules(client):
+    from v2.backend.services.capture import parse_and_capture
+    from v2.backend.services.config import load_courses
+    from v2.backend.services.inbox import parse_email_for_events
+
+    try:
+        # Ensure target course exists in isolated DB before testing alias resolution
+        existing_courses = load_courses()
+        target_code = next(iter(existing_courses.keys()), "CSC-203")
+        if target_code not in existing_courses:
+            c_res = client.post(
+                "/api/v2/courses",
+                json={"code": target_code, "name": "Algorithms", "url": ""},
+            )
+            assert c_res.status_code == 200
+
+        # 1. Custom course alias persisted in DB drives quick-capture course extraction
+        a_res = client.put(
+            "/api/v2/rules/course-aliases",
+            json={"aliases": {"qcomp": target_code, "algorithms": target_code}},
+        )
+        assert a_res.status_code == 200
+        cap = parse_and_capture("dl: qcomp problem set due tomorrow 18:00")
+        assert cap["type"] == "deadline"
+        assert cap["item"]["course"] == target_code
+        client.delete(f"/api/v2/deadlines/{cap['item']['id']}")
+
+        # 2. Custom email triage rules drive dynamic noise & trigger classification
+        t_res = client.put(
+            "/api/v2/rules/email-triage",
+            json={
+                "event_keywords": ["hackathon", "specialtrigger"],
+                "noise_triggers": ["ignore this circular"],
+                "noise_sender_domains": ["spam.example.com"],
+            },
+        )
+        assert t_res.status_code == 200
+
+        courses = load_courses()
+        matched = parse_email_for_events(
+            subject="SpecialTrigger Briefing",
+            sender="coord@iitr.ac.in",
+            body_text="Mandatory specialtrigger meeting on 20 Dec 2026 at 17:00",
+            courses=courses,
+            msg_id="msg-custom-rule-1",
+        )
+        assert len(matched) == 1
+
+        suppressed = parse_email_for_events(
+            subject="SpecialTrigger Update",
+            sender="digest@spam.example.com",
+            body_text="SpecialTrigger tomorrow 10:00",
+            courses=courses,
+            msg_id="msg-custom-rule-2",
+        )
+        assert suppressed == []
+    finally:
+        reset_res = client.post("/api/v2/rules/reset", json={"target": "all"})
+        assert reset_res.status_code == 200

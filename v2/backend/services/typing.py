@@ -218,21 +218,26 @@ DEFAULT_TYPING_STATS: Dict[str, Any] = {
 
 
 def load_typing_stats() -> Dict[str, Any]:
-    """Loads persistent code typing statistics from isolated file / PostgreSQL app_state_kv."""
-    from v2.backend.services.db import db_get_app_state
+    """Loads persistent code typing statistics from PostgreSQL app_state_kv (migrating runtime JSON once)."""
+    from v2.backend.services.db import db_get_app_state, db_set_app_state
 
-    stats_file = settings.TYPING_STATS_FILE
-    stats_dir = os.path.dirname(stats_file)
-    if stats_dir:
-        os.makedirs(stats_dir, exist_ok=True)
-    data = safe_read_json(stats_file, default=None)
+    data = None
+    try:
+        pg_data = db_get_app_state("typing_stats", default=None)
+        if isinstance(pg_data, dict):
+            data = pg_data
+    except Exception:
+        data = None
+
     if not isinstance(data, dict):
-        try:
-            pg_data = db_get_app_state("typing_stats", default=None)
-            if isinstance(pg_data, dict):
-                data = pg_data
-        except Exception:
-            data = None
+        file_data = safe_read_json(settings.TYPING_STATS_FILE, default=None)
+        if isinstance(file_data, dict):
+            data = file_data
+            try:
+                db_set_app_state("typing_stats", data)
+            except Exception:
+                pass
+
     if isinstance(data, dict):
         merged = dict(DEFAULT_TYPING_STATS)
         merged.update(data)
@@ -241,13 +246,9 @@ def load_typing_stats() -> Dict[str, Any]:
 
 
 def save_typing_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
-    """Atomically saves typing telemetry (both aggregate and per-run payloads) to runtime JSON and PostgreSQL."""
+    """Saves typing telemetry authoritatively to PostgreSQL app_state_kv."""
     from v2.backend.services.db import db_set_app_state
 
-    stats_file = settings.TYPING_STATS_FILE
-    stats_dir = os.path.dirname(stats_file)
-    if stats_dir:
-        os.makedirs(stats_dir, exist_ok=True)
     current = load_typing_stats()
     if isinstance(stats, dict):
         if stats.get("historyCleared"):
@@ -292,34 +293,15 @@ def save_typing_stats(stats: Dict[str, Any]) -> Dict[str, Any]:
             })
             current["history"] = hist[-200:]
 
-    atomic_write_json(stats_file, current, indent=2)
-    try:
-        db_set_app_state("typing_stats", current)
-    except Exception:
-        pass
+    db_set_app_state("typing_stats", current)
     return current
 
 
 def reset_typing_stats() -> Dict[str, Any]:
-    """Resets persistent code typing statistics and marks historyCleared=True."""
+    """Resets all typing statistics and history in PostgreSQL cleanly."""
     from v2.backend.services.db import db_set_app_state
 
-    reset_payload = dict(DEFAULT_TYPING_STATS)
-    reset_payload["historyCleared"] = True
-    stats_file = settings.TYPING_STATS_FILE
-    stats_dir = os.path.dirname(stats_file)
-    if stats_dir:
-        os.makedirs(stats_dir, exist_ok=True)
-    atomic_write_json(stats_file, reset_payload, indent=2)
-    try:
-        db_set_app_state("typing_stats", reset_payload)
-    except Exception:
-        pass
-    return reset_payload
-
-
-def reset_typing_stats() -> Dict[str, Any]:
-    """Resets all typing statistics and history back to clean defaults."""
     cleared = dict(DEFAULT_TYPING_STATS)
     cleared["historyCleared"] = True
-    return save_typing_stats(cleared)
+    db_set_app_state("typing_stats", cleared)
+    return cleared

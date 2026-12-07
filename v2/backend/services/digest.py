@@ -81,7 +81,7 @@ def compile_weekly_digest() -> Dict[str, Any]:
             continue
         due = dl.get("due_date", "")
         if due:
-            due_part = due.split(" ")[0]
+            due_part = str(due).split("T")[0].split(" ")[0]
             if now_date_str <= due_part <= ahead_date_str:
                 upcoming_deadlines.append(dl)
 
@@ -91,7 +91,7 @@ def compile_weekly_digest() -> Dict[str, Any]:
     now_ts = int(now.timestamp())
     ahead_ts = int(seven_days_ahead.timestamp())
     for c in contest_data.get("contests", []):
-        start_ts = c.get("start_time_ts")
+        start_ts = c.get("start_epoch") or c.get("start_time_ts")
         if start_ts and now_ts <= start_ts <= ahead_ts:
             upcoming_contests.append(c)
 

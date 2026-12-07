@@ -48,7 +48,7 @@ export const Modal: React.FC<ModalProps> = ({
       <div
         role="dialog"
         aria-modal="true"
-        className={`w-full ${maxWidthClass} max-h-[88vh] flex flex-col rounded-[28px] bg-[var(--surface-2)] border border-[var(--line-hi)] shadow-[0_16px_40px_rgba(0,0,0,0.6)] overflow-hidden`}
+        className={`w-full ${maxWidthClass} max-h-[88vh] flex flex-col rounded-2xl bg-[var(--surface-2)] border border-[var(--line-hi)] shadow-[var(--shadow-lg)] ring-1 ring-inset ring-white/[0.06] overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
       >
         {(title || subtitle) && (
@@ -75,7 +75,7 @@ export const Modal: React.FC<ModalProps> = ({
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+        <div className="flex-1 overflow-y-auto overscroll-contain px-6 py-5">{children}</div>
 
         {footer && (
           <div className="flex items-center justify-end gap-2.5 px-6 py-4 border-t border-[var(--line-hi)] bg-[var(--surface-2)]">

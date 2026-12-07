@@ -1,10 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   CalendarCheck,
+  Check,
   Flame,
   FolderOpen,
   HelpCircle,
   LayoutDashboard,
+  Lock,
   Pause,
   Play,
   RotateCcw,
@@ -14,7 +16,10 @@ import {
 } from 'lucide-react';
 import { globalTimer, TimerState } from '../../core/timer_lock';
 import { keyRegistry } from '../../core/keyregistry';
+import { apiFetch, emitRitualUpdated, emitSessionSaved } from '../../lib/api';
 import { RouteId } from '../../lib/types';
+import { useToast } from '../ui/Toast';
+import { StatusDot, Tooltip } from '../ui/Primitives';
 
 interface TopBarProps {
   currentRoute: RouteId;
@@ -23,7 +28,9 @@ interface TopBarProps {
   onToggleRituals: () => void;
   onOpenShortcuts: () => void;
   ritualCount: number;
+  ritualTotal?: number;
   ritualStreak: number;
+  onLogout?: () => void;
 }
 
 const NAV_ITEMS: Array<{
@@ -77,9 +84,13 @@ export const TopBar: React.FC<TopBarProps> = ({
   onToggleRituals,
   onOpenShortcuts,
   ritualCount,
+  ritualTotal = 4,
   ritualStreak,
+  onLogout,
 }) => {
+  const { showToast } = useToast();
   const [timerState, setTimerState] = useState<TimerState>(() => globalTimer.getState());
+  const [savingTimer, setSavingTimer] = useState(false);
   const currentRouteRef = useRef<RouteId>(currentRoute);
 
   useEffect(() => {
@@ -210,8 +221,48 @@ export const TopBar: React.FC<TopBarProps> = ({
       ? formatTimerClock(timerState.elapsedSeconds)
       : formatTimerClock(timerState.secondsRemaining);
 
+  const timerElapsedSec =
+    timerState.mode === 'stopwatch'
+      ? timerState.elapsedSeconds
+      : timerState.elapsedSeconds > 0
+        ? timerState.elapsedSeconds
+        : Math.max(0, timerState.totalSeconds - timerState.secondsRemaining);
+
+  const handleQuickSaveTimer = async () => {
+    if (savingTimer || timerElapsedSec < 5) return;
+    setSavingTimer(true);
+    try {
+      const res = await apiFetch<{ xp_awarded?: number; ritual_updated?: boolean }>(
+        '/api/v2/timer/sessions',
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            label: timerState.label || 'Focus Session',
+            duration_ms: Math.max(60_000, Math.round(timerElapsedSec * 1000)),
+            mode: 'focus',
+            course_code: timerState.courseCode || null,
+            task_id: timerState.taskId || null,
+            complete_task: false,
+          }),
+        }
+      );
+      if (res.ritual_updated) emitRitualUpdated();
+      emitSessionSaved();
+      showToast(`Logged focus session (+${res.xp_awarded || 0} XP)`, 'success');
+      globalTimer.clearTaskContext();
+      globalTimer.reset(
+        timerState.mode === 'stopwatch' ? 0 : timerState.totalSeconds,
+        timerState.mode
+      );
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to save timer', 'error');
+    } finally {
+      setSavingTimer(false);
+    }
+  };
+
   return (
-    <header className="sticky top-0 z-40 h-14 bg-[var(--bg)]/95 backdrop-blur-md border-b border-[var(--line)]">
+    <header className="sticky top-0 z-40 h-14 bg-[var(--bg)]/88 backdrop-blur-md border-b border-[var(--line)]">
       <div className="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* Brand + 4 Minimalist Terminal Tabs */}
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
@@ -280,7 +331,10 @@ export const TopBar: React.FC<TopBarProps> = ({
             </svg>
           </button>
 
-          <nav className="flex items-center gap-1 overflow-x-auto" aria-label="Primary sections">
+          <nav
+            className="fixed bottom-0 inset-x-0 z-40 grid grid-cols-5 border-t border-[var(--line)] bg-[var(--bg)]/95 backdrop-blur-md px-1 py-1 sm:static sm:flex sm:items-center sm:gap-1 sm:border-t-0 sm:bg-transparent sm:backdrop-blur-none sm:p-0"
+            aria-label="Primary sections"
+          >
             {NAV_ITEMS.map((item) => {
               const active = currentRoute === item.id;
               return (
@@ -295,18 +349,18 @@ export const TopBar: React.FC<TopBarProps> = ({
                       ? {
                           color: item.accentHex,
                           backgroundColor: `${item.accentHex}14`,
-                          borderBottomColor: item.accentHex,
+                          borderColor: item.accentHex,
                         }
                       : undefined
                   }
-                  className={`inline-flex items-center gap-1.5 rounded-md border border-transparent border-b-2 px-3 py-1.5 text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`inline-flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-0.5 sm:gap-1.5 rounded-md border-t-2 sm:border-t-0 sm:border-b-2 border-transparent px-1.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap min-w-0 ${
                     active
                       ? ''
                       : 'text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
                   }`}
                 >
                   {item.icon}
-                  <span>{item.label}</span>
+                  <span className="truncate max-w-full">{item.label}</span>
                 </button>
               );
             })}
@@ -318,7 +372,7 @@ export const TopBar: React.FC<TopBarProps> = ({
           <button
             type="button"
             onClick={onOpenSearch}
-            className="hidden md:flex w-60 lg:w-72 items-center gap-2 rounded-md bg-[var(--bg)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] px-3 py-1.5 text-xs text-[var(--text-dim)] transition-colors cursor-pointer mr-1"
+            className="hidden md:flex w-60 lg:w-72 items-center gap-2 rounded-lg bg-[var(--surface-1)] hover:bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--line-hi)] shadow-[var(--shadow-tile)] px-3 py-1.5 text-xs text-[var(--text-dim)] transition-colors cursor-pointer mr-1"
             aria-label="Search workspace and commands"
           >
             <span className="flex items-center gap-2 truncate font-mono">
@@ -339,10 +393,9 @@ export const TopBar: React.FC<TopBarProps> = ({
 
           {showTimerChip && (
             <div className="inline-flex items-center gap-1.5 rounded-md bg-[var(--surface-2)] border border-[var(--line)] pl-2.5 pr-1 py-1 text-xs">
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${
-                  timerState.isRunning ? 'bg-[var(--ok)] animate-pulse' : 'bg-[var(--warn)]'
-                }`}
+              <StatusDot
+                status={timerState.isRunning ? 'online' : 'warn'}
+                pulse={timerState.isRunning}
               />
               <button
                 type="button"
@@ -360,9 +413,24 @@ export const TopBar: React.FC<TopBarProps> = ({
               >
                 {timerState.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
               </button>
+              {timerElapsedSec >= 5 && (
+                <button
+                  type="button"
+                  onClick={handleQuickSaveTimer}
+                  disabled={savingTimer}
+                  className="rounded p-1 text-[var(--text-dim)] hover:bg-[var(--ok-soft)] hover:text-[var(--ok)] cursor-pointer disabled:opacity-50"
+                  title="Log session & earn XP"
+                  aria-label="Log focus session"
+                >
+                  <Check className="h-3 w-3" />
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => globalTimer.reset()}
+                onClick={() => {
+                  globalTimer.clearTaskContext();
+                  globalTimer.reset();
+                }}
                 className="rounded p-1 text-[var(--text-dim)] hover:bg-[var(--surface-3)] hover:text-[var(--danger)] cursor-pointer"
                 title="Reset timer"
               >
@@ -371,31 +439,35 @@ export const TopBar: React.FC<TopBarProps> = ({
             </div>
           )}
 
-          <button
-            type="button"
-            onClick={onToggleRituals}
-            title="Daily Commitments (r)"
-            className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
-              ritualCount === 4
-                ? 'bg-[var(--ok-soft)] border-[var(--ok)]/40 text-[var(--ok)]'
-                : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--text)] hover:border-[var(--line-hi)]'
-            }`}
-          >
-            <CalendarCheck className="h-3.5 w-3.5" />
-            <span className="font-time tabular">{ritualCount}/4</span>
-            {ritualStreak > 0 && (
-              <span className="hidden sm:inline-flex items-center gap-0.5 text-[var(--warn)] font-time tabular">
-                <Flame className="h-3 w-3" />
-                {ritualStreak}
+          <Tooltip content="Daily Habits & Focus Mode" shortcut="R">
+            <button
+              type="button"
+              onClick={onToggleRituals}
+              aria-label="Daily Habits & Focus Mode"
+              className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer ${
+                ritualTotal > 0 && ritualCount === ritualTotal
+                  ? 'bg-[var(--ok-soft)] border-[var(--ok)]/40 text-[var(--ok)]'
+                  : 'bg-[var(--surface-2)] border-[var(--line)] text-[var(--text)] hover:border-[var(--line-hi)]'
+              }`}
+            >
+              <CalendarCheck className="h-3.5 w-3.5" />
+              <span className="font-time tabular">
+                {ritualCount}/{ritualTotal}
               </span>
-            )}
-          </button>
+              {ritualStreak > 0 && (
+                <span className="hidden sm:inline-flex items-center gap-0.5 text-[var(--warn)] font-time tabular">
+                  <Flame className="h-3 w-3" />
+                  {ritualStreak}
+                </span>
+              )}
+            </button>
+          </Tooltip>
 
-          <button
-            type="button"
-            onClick={() => onRouteChange('reference')}
-            title="Connections, Settings & Help (Alt+5)"
-            aria-label="Connections & Settings"
+          <Tooltip content="Connections & Settings" shortcut="Alt+5">
+            <button
+              type="button"
+              onClick={() => onRouteChange('reference')}
+              aria-label="Connections & Settings"
             style={
               currentRoute === 'reference'
                 ? {
@@ -409,6 +481,19 @@ export const TopBar: React.FC<TopBarProps> = ({
           >
             <HelpCircle className="h-4 w-4" />
           </button>
+          </Tooltip>
+
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              title="Lock session"
+              aria-label="Lock session"
+              className="rounded-md border border-transparent p-1.5 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--danger)] transition-colors cursor-pointer"
+            >
+              <Lock className="h-4 w-4" />
+            </button>
+          )}
         </div>
       </div>
     </header>

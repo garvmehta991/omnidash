@@ -1,18 +1,40 @@
 export type RouteId = 'dashboard' | 'profile' | 'arena' | 'vault' | 'reference';
 
-export interface RitualCommitments {
-  math: boolean;
-  prob: boolean;
-  cp: boolean;
-  course: boolean;
+export interface HabitItem {
+  id: string;
+  label: string;
+  hint: string;
 }
+
+export interface HabitModeSummary {
+  id: string;
+  name: string;
+  description?: string;
+  count: number;
+}
+
+export type RitualCommitments = Record<string, boolean>;
 
 export interface RitualData {
   date?: string;
-  commitments?: Partial<RitualCommitments>;
+  active_mode?: string;
+  mode_name?: string;
+  mode_description?: string;
+  modes?: HabitModeSummary[];
+  habits?: HabitItem[];
+  commitments?: RitualCommitments;
   count?: number;
+  total?: number;
   completed?: boolean;
   streak?: number;
+}
+
+export interface MilestoneItem {
+  id: string;
+  title: string;
+  target_date: string;
+  category?: string;
+  is_primary?: boolean;
 }
 
 export interface ConfigData {
@@ -39,6 +61,7 @@ export interface DeadlineItem {
 export interface CourseInfo {
   name: string;
   url: string;
+  vault_path?: string;
   base_attended?: number;
   base_missed?: number;
 }
@@ -167,6 +190,7 @@ export interface ProjectItem {
   url: string;
   health_url?: string | null;
   repo_url?: string | null;
+  vault_path?: string | null;
   category: string;
   tech_stack: string[];
   display_order: number;
@@ -199,4 +223,44 @@ export interface VaultSearchHit {
   scope: string;
   snippet: string;
   rank?: number;
+}
+
+export interface Sm2ReviewState {
+  is_new: boolean;
+  ease_factor: number;
+  interval_days: number;
+  repetitions: number;
+  next_review_at: number;
+  last_quality: number;
+  preview_intervals?: Record<'again' | 'hard' | 'good' | 'easy', string>;
+}
+
+export interface WorkspaceTodoItem {
+  file: string;
+  line: number;
+  checked: boolean;
+  text: string;
+}
+
+export interface WorkspaceFileItem {
+  type: 'folder' | 'file';
+  name: string;
+  rel: string;
+  vault_path?: string;
+  ext: string;
+  size: number;
+  mtime: string;
+  is_text: boolean;
+  is_pdf: boolean;
+  is_image: boolean;
+  is_markdown: boolean;
+}
+
+export interface WorkspaceContextData {
+  path: string;
+  resolved_dir: string;
+  is_external: boolean;
+  files: WorkspaceFileItem[];
+  primary_doc: { name: string; rel: string; content: string } | null;
+  todos: WorkspaceTodoItem[];
 }

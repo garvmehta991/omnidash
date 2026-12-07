@@ -1069,8 +1069,81 @@ def db_clear_pending_inbox_items() -> int:
 
 
 # -----------------------------------------------------------------------------
-# Mastered Puzzles Helpers
+# Mastered Puzzles & SM-2 Spaced Repetition Helpers
 # -----------------------------------------------------------------------------
+def compute_sm2_next(
+    ease_factor: float = 2.5,
+    interval_days: int = 1,
+    repetitions: int = 0,
+    quality: int = 4,
+    now_ts: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Compute next SM-2 scheduling state for quality in 0..5 (1=Again, 3=Hard, 4=Good, 5=Easy)."""
+    ts = int(now_ts if now_ts is not None else time.time())
+    q = max(0, min(5, int(quality)))
+    ef = float(ease_factor or 2.5)
+    reps = max(0, int(repetitions or 0))
+    prev_interval = max(1, int(interval_days or 1))
+
+    new_ef = round(
+        max(1.3, ef + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02))),
+        2,
+    )
+
+    if q < 3:
+        # Again: reset repetition streak, re-queue in 10 minutes
+        new_reps = 0
+        new_interval = 0
+        next_review_at = ts + 600
+    else:
+        new_reps = reps + 1
+        if q == 3:
+            if reps == 0:
+                new_interval = 1
+            elif reps == 1:
+                new_interval = 3
+            else:
+                new_interval = max(1, round(prev_interval * 1.2))
+        elif q == 4:
+            if reps == 0:
+                new_interval = 1
+            elif reps == 1:
+                new_interval = 6
+            else:
+                new_interval = max(1, round(prev_interval * new_ef))
+        else:  # q >= 5 (Easy)
+            if reps == 0:
+                new_interval = 4
+            elif reps == 1:
+                new_interval = 8
+            else:
+                new_interval = max(1, round(prev_interval * new_ef * 1.3))
+        next_review_at = ts + new_interval * 86400
+
+    return {
+        "ease_factor": new_ef,
+        "interval_days": new_interval,
+        "repetitions": new_reps,
+        "next_review_at": next_review_at,
+        "last_quality": q,
+        "timestamp": ts,
+    }
+
+
+def compute_sm2_previews(
+    ease_factor: float = 2.5,
+    interval_days: int = 1,
+    repetitions: int = 0,
+) -> Dict[str, str]:
+    """Human-readable next-interval preview labels for quality buttons (1, 3, 4, 5)."""
+    previews: Dict[str, str] = {}
+    for label, q in (("again", 1), ("hard", 3), ("good", 4), ("easy", 5)):
+        res = compute_sm2_next(ease_factor, interval_days, repetitions, q, now_ts=0)
+        days = res["interval_days"]
+        previews[label] = "10m" if days <= 0 else f"{days}d"
+    return previews
+
+
 def db_list_mastered_puzzles() -> List[Dict[str, Any]]:
     with run_sync_db() as session:
         rows = (
@@ -1086,6 +1159,11 @@ def db_list_mastered_puzzles() -> List[Dict[str, Any]]:
                 "title": r.title,
                 "mastered_at": r.mastered_at,
                 "timestamp": int(r.timestamp),
+                "ease_factor": float(getattr(r, "ease_factor", 2.5) or 2.5),
+                "interval_days": int(getattr(r, "interval_days", 1) or 0),
+                "repetitions": int(getattr(r, "repetitions", 0) or 0),
+                "next_review_at": int(getattr(r, "next_review_at", 0) or 0),
+                "last_quality": int(getattr(r, "last_quality", 4) or 4),
             }
             for r in rows
         ]
@@ -1109,6 +1187,70 @@ def db_is_puzzle_mastered(puzzle_id: str) -> bool:
         return session.get(MasteredPuzzle, puzzle_id) is not None
 
 
+def db_record_puzzle_review(
+    puzzle_id: str,
+    quality: int,
+    title: str = "",
+    now_ts: Optional[int] = None,
+) -> Dict[str, Any]:
+    """Record an SM-2 review rating (1=Again, 3=Hard, 4=Good, 5=Easy) for a puzzle."""
+    from v2.backend.services.puzzles import migrate_legacy_puzzle_identifier
+
+    stable_id = migrate_legacy_puzzle_identifier(puzzle_id) or puzzle_id
+    ts = int(now_ts if now_ts is not None else time.time())
+    now_iso = datetime.fromtimestamp(ts).isoformat()
+
+    with run_sync_db() as session:
+        existing = session.get(MasteredPuzzle, stable_id)
+        prev_ef = float(existing.ease_factor) if existing else 2.5
+        prev_interval = int(existing.interval_days) if existing else 1
+        prev_reps = int(existing.repetitions) if existing else 0
+        resolved_title = title or (existing.title if existing else "")
+
+        sm2 = compute_sm2_next(
+            ease_factor=prev_ef,
+            interval_days=prev_interval,
+            repetitions=prev_reps,
+            quality=quality,
+            now_ts=ts,
+        )
+
+        stmt = (
+            pg_insert(MasteredPuzzle)
+            .values(
+                puzzle_id=stable_id,
+                title=resolved_title,
+                mastered_at=now_iso,
+                timestamp=ts,
+                ease_factor=sm2["ease_factor"],
+                interval_days=sm2["interval_days"],
+                repetitions=sm2["repetitions"],
+                next_review_at=sm2["next_review_at"],
+                last_quality=sm2["last_quality"],
+            )
+            .on_conflict_do_update(
+                index_elements=["puzzle_id"],
+                set_={
+                    "title": resolved_title,
+                    "mastered_at": now_iso,
+                    "timestamp": ts,
+                    "ease_factor": sm2["ease_factor"],
+                    "interval_days": sm2["interval_days"],
+                    "repetitions": sm2["repetitions"],
+                    "next_review_at": sm2["next_review_at"],
+                    "last_quality": sm2["last_quality"],
+                },
+            )
+        )
+        session.execute(stmt)
+        return {
+            "puzzle_id": stable_id,
+            "title": resolved_title,
+            "mastered_at": now_iso,
+            **sm2,
+        }
+
+
 def db_set_puzzle_mastered(
     puzzle_id: str, title: str = "", mastered: bool = True
 ) -> bool:
@@ -1119,6 +1261,7 @@ def db_set_puzzle_mastered(
         if mastered:
             now_iso = datetime.now().isoformat()
             now_ts = int(time.time())
+            next_due = now_ts + 86400
             stmt = (
                 pg_insert(MasteredPuzzle)
                 .values(
@@ -1126,6 +1269,11 @@ def db_set_puzzle_mastered(
                     title=title,
                     mastered_at=now_iso,
                     timestamp=now_ts,
+                    ease_factor=2.5,
+                    interval_days=1,
+                    repetitions=1,
+                    next_review_at=next_due,
+                    last_quality=4,
                 )
                 .on_conflict_do_update(
                     index_elements=["puzzle_id"],
@@ -1133,6 +1281,7 @@ def db_set_puzzle_mastered(
                         "title": title,
                         "mastered_at": now_iso,
                         "timestamp": now_ts,
+                        "next_review_at": next_due,
                     },
                 )
             )
@@ -1154,6 +1303,7 @@ def db_bulk_sync_mastered_puzzles(raw_identifiers: List[Any]) -> List[str]:
     puzzles_by_id = {p["id"]: p for p in puzzles}
     now_iso = datetime.now().isoformat()
     now_ts = int(time.time())
+    next_due = now_ts + 86400
 
     with run_sync_db() as session:
         for raw_id in raw_identifiers or []:
@@ -1167,6 +1317,11 @@ def db_bulk_sync_mastered_puzzles(raw_identifiers: List[Any]) -> List[str]:
                         title=title,
                         mastered_at=now_iso,
                         timestamp=now_ts,
+                        ease_factor=2.5,
+                        interval_days=1,
+                        repetitions=1,
+                        next_review_at=next_due,
+                        last_quality=4,
                     )
                     .on_conflict_do_nothing(index_elements=["puzzle_id"])
                 )

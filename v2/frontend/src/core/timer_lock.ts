@@ -18,6 +18,8 @@ export interface TimerState {
   totalSeconds: number;
   isRunning: boolean;
   label: string;
+  taskId?: string | null;
+  courseCode?: string | null;
   isLeader: boolean;
   startTimestamp?: number;
   accumulatedSeconds?: number;
@@ -38,6 +40,8 @@ class GlobalFocusTimer {
     totalSeconds: DEFAULT_DURATION_SECONDS,
     isRunning: false,
     label: 'Focus Session',
+    taskId: null,
+    courseCode: null,
     isLeader: false,
     startTimestamp: 0,
     accumulatedSeconds: 0,
@@ -76,6 +80,14 @@ class GlobalFocusTimer {
         } else if (type === 'ACTION_SET_LABEL') {
           if (this.state.isLeader && typeof payload?.label === 'string') {
             this.setLabelInternal(payload.label);
+          }
+        } else if (type === 'ACTION_START_TASK') {
+          if (this.state.isLeader && payload) {
+            this.startTaskFocusInternal(payload);
+          }
+        } else if (type === 'ACTION_CLEAR_TASK') {
+          if (this.state.isLeader) {
+            this.clearTaskContextInternal();
           }
         }
       };
@@ -257,6 +269,8 @@ class GlobalFocusTimer {
           totalSeconds: this.state.totalSeconds,
           isRunning: this.state.isRunning,
           label: this.state.label,
+          taskId: this.state.taskId ?? null,
+          courseCode: this.state.courseCode ?? null,
           startTimestamp: this.state.startTimestamp,
           accumulatedSeconds: this.state.accumulatedSeconds,
         },
@@ -300,7 +314,66 @@ class GlobalFocusTimer {
   }
 
   public resetStopwatch() {
+    this.clearTaskContext();
     this.reset(0, 'stopwatch');
+  }
+
+  public startTaskFocus(opts: {
+    taskId: string;
+    title: string;
+    courseCode?: string | null;
+    durationSeconds?: number;
+  }) {
+    if (
+      typeof window !== 'undefined' &&
+      'Notification' in window &&
+      Notification.permission === 'default'
+    ) {
+      Notification.requestPermission().catch(() => {});
+    }
+    if (this.state.isLeader) {
+      this.startTaskFocusInternal(opts);
+    } else if (this.channel) {
+      this.channel.postMessage({ type: 'ACTION_START_TASK', payload: opts });
+    }
+  }
+
+  public clearTaskContext() {
+    if (this.state.isLeader) {
+      this.clearTaskContextInternal();
+    } else {
+      this.clearTaskContextInternal();
+      this.channel?.postMessage({ type: 'ACTION_CLEAR_TASK' });
+    }
+  }
+
+  private clearTaskContextInternal() {
+    if (!this.state.taskId && !this.state.courseCode) return;
+    this.state.taskId = null;
+    this.state.courseCode = null;
+    this.notify();
+  }
+
+  private startTaskFocusInternal(opts: {
+    taskId: string;
+    title: string;
+    courseCode?: string | null;
+    durationSeconds?: number;
+  }) {
+    const dur =
+      opts.durationSeconds && opts.durationSeconds > 0
+        ? opts.durationSeconds
+        : DEFAULT_DURATION_SECONDS;
+    this.pauseInternal();
+    this.state.mode = 'countdown';
+    this.state.totalSeconds = dur;
+    this.state.secondsRemaining = dur;
+    this.state.elapsedSeconds = 0;
+    this.state.accumulatedSeconds = 0;
+    this.state.taskId = opts.taskId;
+    this.state.courseCode = opts.courseCode || null;
+    this.state.label = opts.title.trim() || 'Focus Session';
+    this.startInternal();
   }
 
   public setLabel(label: string) {

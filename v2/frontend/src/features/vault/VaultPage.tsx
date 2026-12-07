@@ -21,7 +21,14 @@ import {
 import { apiFetch } from '../../lib/api';
 import { VaultItem, VaultSearchHit } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
-import { Badge, Button, Card, EmptyState, Input } from '../../components/ui/Primitives';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  WorkspaceSkeleton,
+} from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { OmniReaderModal } from './OmniReaderModal';
 
@@ -495,7 +502,7 @@ export const VaultPage: React.FC<VaultPageProps> = ({
             )}
           </div>
         ) : loading ? (
-          <div className="py-12 text-center text-sm text-[var(--text-dim)]">Loading vault…</div>
+          <WorkspaceSkeleton label="Loading vault…" rows={5} />
         ) : itemsInCwd.length === 0 ? (
           <EmptyState
             icon={<Folder className="h-6 w-6" />}

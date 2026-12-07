@@ -11,12 +11,13 @@ import {
   Sparkles,
   Star,
 } from 'lucide-react';
-import { apiFetch, isSafeHttpUrl } from '../../lib/api';
+import { apiFetch, getIstTodayIso, isSafeHttpUrl } from '../../lib/api';
 import { GamificationSnapshot } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, Card, Input, PillTabs } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 import { ProjectsPanel } from './ProjectsPanel';
+import { ReviewPanel } from '../dashboard/ReviewPanel';
 
 type ProfileTab = 'analytics' | 'projects';
 
@@ -69,6 +70,8 @@ interface ProfileCpResponse {
     total_sessions?: number;
     this_week_minutes?: number;
     total_hours?: number;
+    total_minutes?: number;
+    days?: Array<{ date: string; minutes: number; sessions: number }>;
   };
 }
 
@@ -122,6 +125,11 @@ export const ProfilePage: React.FC = () => {
 
   useEffect(() => {
     loadProfile();
+    const onSessionSaved = () => {
+      loadProfile();
+    };
+    window.addEventListener('omnidash:session-saved', onSessionSaved);
+    return () => window.removeEventListener('omnidash:session-saved', onSessionSaved);
   }, [loadProfile]);
 
   const handleSync = async () => {
@@ -325,6 +333,74 @@ export const ProfilePage: React.FC = () => {
             </Card>
           </div>
 
+          {/* 26-Week Focus Activity Heatmap */}
+          {(() => {
+            const dayMap = new Map<string, { minutes: number; sessions: number }>();
+            for (const d of focus?.days || []) {
+              dayMap.set(d.date, { minutes: Number(d.minutes || 0), sessions: Number(d.sessions || 0) });
+            }
+            const todayIso = getIstTodayIso();
+            const [ty, tm, td] = todayIso.split('-').map(Number);
+            const todayUtc = new Date(Date.UTC(ty, (tm || 1) - 1, td || 1));
+            const weekdayMon0 = (todayUtc.getUTCDay() + 6) % 7;
+            const totalWeeks = 26;
+            const totalCells = (totalWeeks - 1) * 7 + (weekdayMon0 + 1);
+            const weeks: Array<Array<{ date: string; minutes: number; sessions: number }>> = [];
+            for (let i = totalCells - 1; i >= 0; i--) {
+              const dt = new Date(todayUtc.getTime() - i * 86400000);
+              const iso = dt.toISOString().slice(0, 10);
+              const entry = dayMap.get(iso) || { minutes: 0, sessions: 0 };
+              const weekIdx = Math.floor((totalCells - 1 - i) / 7);
+              if (!weeks[weekIdx]) weeks[weekIdx] = [];
+              weeks[weekIdx].push({ date: iso, ...entry });
+            }
+            const activeDays = (focus?.days || []).filter((d) => d.minutes > 0).length;
+            const cellColor = (mins: number) => {
+              if (mins <= 0) return 'bg-[var(--surface-2)] border-[var(--line)]';
+              if (mins < 25) return 'bg-[var(--sec-accent)]/25 border-[var(--sec-accent)]/35';
+              if (mins < 60) return 'bg-[var(--sec-accent)]/50 border-[var(--sec-accent)]/60';
+              if (mins < 120) return 'bg-[var(--sec-accent)]/75 border-[var(--sec-accent)]/85';
+              return 'bg-[var(--sec-accent)] border-[var(--sec-accent)]';
+            };
+            return (
+              <Card className="space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h2 className="text-base font-semibold text-[var(--text)]">Focus Activity Heatmap</h2>
+                    <p className="text-xs font-time tabular text-[var(--text-dim)]">
+                      {activeDays} active day{activeDays === 1 ? '' : 's'} · {focus?.total_hours ?? 0}h logged (rolling 6 months)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-dim)]">
+                    <span>Less</span>
+                    {[0, 15, 45, 90, 150].map((sample) => (
+                      <span
+                        key={sample}
+                        className={`h-3 w-3 rounded-[3px] border ${cellColor(sample)}`}
+                      />
+                    ))}
+                    <span>More</span>
+                  </div>
+                </div>
+                <div className="overflow-x-auto pb-1">
+                  <div className="inline-flex gap-1">
+                    {weeks.map((wk, wIdx) => (
+                      <div key={wIdx} className="flex flex-col gap-1">
+                        {wk.map((cell) => (
+                          <div
+                            key={cell.date}
+                            title={`${cell.date}: ${cell.minutes}m (${cell.sessions} session${cell.sessions === 1 ? '' : 's'})`}
+                            className={`h-3.5 w-3.5 rounded-[3px] border transition-colors ${cellColor(cell.minutes)}`}
+                          />
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            );
+          })()}
+
           {/* Distributions */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card className="space-y-4">
@@ -338,7 +414,7 @@ export const ProfilePage: React.FC = () => {
                   {ratingBars.map((b) => (
                     <div key={b.label} className="grid grid-cols-[52px_1fr_40px] items-center gap-3 text-xs">
                       <span className="font-time tabular text-[var(--text-muted)]">{b.label}</span>
-                      <div className="h-2.5 rounded-full bg-[var(--bg)] overflow-hidden">
+                      <div className="h-2.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[var(--sec-accent)]"
                           style={{ width: `${(b.count / maxRatingBar) * 100}%` }}
@@ -360,9 +436,9 @@ export const ProfilePage: React.FC = () => {
               ) : (
                 <div className="space-y-2.5">
                   {tagBars.map((b) => (
-                    <div key={b.label} className="grid grid-cols-[120px_1fr_40px] items-center gap-3 text-xs">
-                      <span className="truncate text-[var(--text-muted)]">{b.label}</span>
-                      <div className="h-2.5 rounded-full bg-[var(--bg)] overflow-hidden">
+                    <div key={b.label} className="grid grid-cols-[minmax(140px,180px)_1fr_40px] items-center gap-3 text-xs">
+                      <span className="truncate text-[var(--text-muted)]" title={b.label}>{b.label}</span>
+                      <div className="h-2.5 rounded-full bg-[var(--surface-2)] overflow-hidden">
                         <div
                           className="h-full rounded-full bg-[var(--ok)]"
                           style={{ width: `${(b.count / maxTagBar) * 100}%` }}
@@ -378,15 +454,29 @@ export const ProfilePage: React.FC = () => {
             </Card>
           </div>
 
+          {/* Weekly Sunday Review */}
+          <Card className="space-y-4">
+            <h2 className="text-base font-semibold text-[var(--text)]">
+              Weekly Review & Task Rollover
+            </h2>
+            <ReviewPanel onRefreshDashboard={loadProfile} />
+          </Card>
+
           {/* GitHub Recent Repos */}
           {gh?.recent_repos && gh.recent_repos.length > 0 && (
             <Card className="space-y-4">
               <h2 className="text-base font-semibold text-[var(--text)]">Recent Repositories</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+              <div
+                className={`grid gap-3 ${
+                  gh.recent_repos.slice(0, 6).length === 4
+                    ? 'grid-cols-1 md:grid-cols-2'
+                    : 'grid-cols-1 md:grid-cols-2 xl:grid-cols-3'
+                }`}
+              >
                 {gh.recent_repos.slice(0, 6).map((repo) => (
                   <div
                     key={repo.name}
-                    className="rounded-xl bg-[var(--bg)] border border-[var(--line)] p-3.5 flex flex-col justify-between gap-2"
+                    className="rounded-xl bg-[var(--surface-2)] border border-[var(--line)] shadow-[var(--shadow-tile)] p-3.5 flex flex-col justify-between gap-2"
                   >
                     <div>
                       <div className="flex items-center justify-between gap-2">

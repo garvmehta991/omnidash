@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import {
   Activity,
   ExternalLink,
+  FolderOpen,
   GitBranch,
   Pin,
   Plus,
@@ -10,10 +11,21 @@ import {
   Edit3,
   Globe,
 } from 'lucide-react';
+import { WorkspacePreviewModal } from '../vault/WorkspacePreviewModal';
 import { apiFetch, isSafeHttpUrl } from '../../lib/api';
 import { ProjectItem } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
-import { Badge, Button, Card, EmptyState, Input, Select, Textarea } from '../../components/ui/Primitives';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Input,
+  Select,
+  StatusDot,
+  Textarea,
+  WorkspaceSkeleton,
+} from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
 
 const STATUS_BADGE: Record<string, { tone: 'success' | 'warning' | 'danger' | 'neutral'; label: string }> = {
@@ -37,10 +49,12 @@ export const ProjectsPanel: React.FC = () => {
   const [url, setUrl] = useState('');
   const [healthUrl, setHealthUrl] = useState('');
   const [repoUrl, setRepoUrl] = useState('');
+  const [vaultPath, setVaultPath] = useState('');
   const [category, setCategory] = useState('web');
   const [techStack, setTechStack] = useState('');
   const [isPinned, setIsPinned] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [workspaceProject, setWorkspaceProject] = useState<ProjectItem | null>(null);
 
   const fetchProjects = useCallback(async () => {
     try {
@@ -64,6 +78,7 @@ export const ProjectsPanel: React.FC = () => {
     setUrl('');
     setHealthUrl('');
     setRepoUrl('');
+    setVaultPath('');
     setCategory('web');
     setTechStack('');
     setIsPinned(false);
@@ -77,6 +92,7 @@ export const ProjectsPanel: React.FC = () => {
     setUrl(p.url);
     setHealthUrl(p.health_url || '');
     setRepoUrl(p.repo_url || '');
+    setVaultPath(p.vault_path || '');
     setCategory(p.category || 'web');
     setTechStack((p.tech_stack || []).join(', '));
     setIsPinned(Boolean(p.is_pinned));
@@ -94,6 +110,7 @@ export const ProjectsPanel: React.FC = () => {
         url: url.trim(),
         health_url: healthUrl.trim() || null,
         repo_url: repoUrl.trim() || null,
+        vault_path: vaultPath.trim() || null,
         category,
         tech_stack: techStack
           .split(',')
@@ -195,7 +212,9 @@ export const ProjectsPanel: React.FC = () => {
       </div>
 
       {loading ? (
-        <Card className="py-12 text-center text-sm text-[var(--text-dim)]">Loading projects…</Card>
+        <Card>
+          <WorkspaceSkeleton label="Loading projects…" rows={3} />
+        </Card>
       ) : projects.length === 0 ? (
         <Card>
           <EmptyState
@@ -227,6 +246,18 @@ export const ProjectsPanel: React.FC = () => {
                       <span className="text-xs text-[var(--text-dim)] capitalize">{p.category}</span>
                     </div>
                     <Badge tone={st.tone}>
+                      <StatusDot
+                        status={
+                          p.last_status === 'online'
+                            ? 'online'
+                            : p.last_status === 'degraded'
+                              ? 'warn'
+                              : p.last_status === 'offline'
+                                ? 'danger'
+                                : 'idle'
+                        }
+                        pulse={p.last_status === 'online'}
+                      />
                       {st.label}
                       {typeof p.last_latency_ms === 'number' && p.last_status !== 'unknown'
                         ? ` · ${p.last_latency_ms}ms`
@@ -243,7 +274,7 @@ export const ProjectsPanel: React.FC = () => {
                       {p.tech_stack.map((tech) => (
                         <span
                           key={tech}
-                          className="rounded-md bg-[var(--bg)] border border-[var(--line)] px-2 py-0.5 text-[11px] font-mono text-[var(--text-muted)]"
+                          className="rounded-md bg-[var(--surface-2)] border border-[var(--line)] px-2 py-0.5 text-[11px] font-mono text-[var(--text-muted)]"
                         >
                           {tech}
                         </span>
@@ -275,6 +306,23 @@ export const ProjectsPanel: React.FC = () => {
                         <GitBranch className="h-3.5 w-3.5" />
                       </a>
                     )}
+                    <button
+                      type="button"
+                      onClick={() => setWorkspaceProject(p)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                        p.vault_path
+                          ? 'bg-[var(--surface-2)] text-[var(--ok)] hover:opacity-90'
+                          : 'text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]'
+                      }`}
+                      title={
+                        p.vault_path
+                          ? `Open workspace (${p.vault_path})`
+                          : 'Link local/Vault workspace folder'
+                      }
+                    >
+                      <FolderOpen className="h-3.5 w-3.5" />
+                      <span>Notes</span>
+                    </button>
                   </div>
 
                   <div className="flex items-center gap-1">
@@ -383,6 +431,17 @@ export const ProjectsPanel: React.FC = () => {
 
           <div>
             <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
+              Vault / Local Workspace Folder (optional)
+            </label>
+            <Input
+              value={vaultPath}
+              onChange={(e) => setVaultPath(e.target.value)}
+              placeholder="Projects/omnidash or /home/insan/omnidash"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-medium text-[var(--text-muted)]">
               Tech Stack (comma-separated)
             </label>
             <Input
@@ -412,6 +471,32 @@ export const ProjectsPanel: React.FC = () => {
           </label>
         </form>
       </Modal>
+
+      <WorkspacePreviewModal
+        isOpen={Boolean(workspaceProject)}
+        onClose={() => setWorkspaceProject(null)}
+        title={workspaceProject?.name || 'Project Workspace'}
+        subtitle="Project README, TODO checkboxes & local folder files"
+        courseCode={workspaceProject?.name}
+        initialVaultPath={workspaceProject?.vault_path || ''}
+        externalUrl={workspaceProject?.repo_url || workspaceProject?.url}
+        onSaveVaultPath={async (nextPath) => {
+          if (!workspaceProject) return;
+          const res = await apiFetch<{ project?: ProjectItem }>(
+            `/api/v2/projects/${encodeURIComponent(workspaceProject.id)}`,
+            {
+              method: 'PATCH',
+              body: JSON.stringify({ vault_path: nextPath || null }),
+            }
+          );
+          if (res.project) {
+            setProjects((prev) =>
+              prev.map((item) => (item.id === workspaceProject.id ? res.project! : item))
+            );
+            setWorkspaceProject(res.project);
+          }
+        }}
+      />
     </div>
   );
 };

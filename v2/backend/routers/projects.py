@@ -41,6 +41,7 @@ BLOCKED_HOSTNAMES = frozenset(
     }
 )
 PROJECT_REPO_KV_KEY = "project_repo_urls"
+PROJECT_VAULT_KV_KEY = "project_vault_paths"
 PROBE_TIMEOUT_SECONDS = 3.0
 
 
@@ -260,8 +261,9 @@ class ProjectCreatePayload(BaseModel):
     tech_stack: Union[List[str], str] = []
     display_order: int = 0
     is_pinned: bool = False
+    vault_path: Optional[str] = None
 
-    @field_validator("health_url", "repo_url", mode="before")
+    @field_validator("health_url", "repo_url", "vault_path", mode="before")
     @classmethod
     def _empty_to_none(cls, value: Any) -> Optional[str]:
         if value is None:
@@ -281,8 +283,9 @@ class ProjectPatchPayload(BaseModel):
     tech_stack: Optional[Union[List[str], str]] = None
     display_order: Optional[int] = None
     is_pinned: Optional[bool] = None
+    vault_path: Optional[str] = None
 
-    @field_validator("health_url", "repo_url", mode="before")
+    @field_validator("health_url", "repo_url", "vault_path", mode="before")
     @classmethod
     def _empty_to_none(cls, value: Any) -> Optional[str]:
         if value is None:
@@ -324,9 +327,42 @@ async def _set_repo_url_entry(
     return current
 
 
+async def _load_vault_path_map(db: AsyncSession) -> Dict[str, str]:
+    res = await db.execute(
+        select(AppStateKV).where(AppStateKV.key == PROJECT_VAULT_KV_KEY)
+    )
+    row = res.scalar_one_or_none()
+    if row is None or not isinstance(row.value, dict):
+        return {}
+    return {str(k): str(v) for k, v in row.value.items() if v}
+
+
+async def _set_vault_path_entry(
+    db: AsyncSession, project_id: str, vault_path: Optional[str]
+) -> Dict[str, str]:
+    current = await _load_vault_path_map(db)
+    if vault_path:
+        current[project_id] = vault_path
+    else:
+        current.pop(project_id, None)
+
+    now_dt = datetime.now(IST)
+    stmt = (
+        pg_insert(AppStateKV)
+        .values(key=PROJECT_VAULT_KV_KEY, value=current, updated_at=now_dt)
+        .on_conflict_do_update(
+            index_elements=["key"],
+            set_={"value": current, "updated_at": now_dt},
+        )
+    )
+    await db.execute(stmt)
+    return current
+
+
 def _serialize_project(
     project: Project,
     repo_url: Optional[str] = None,
+    vault_path: Optional[str] = None,
 ) -> Dict[str, Any]:
     return {
         "id": project.id,
@@ -335,6 +371,7 @@ def _serialize_project(
         "url": project.url,
         "health_url": project.health_url,
         "repo_url": repo_url,
+        "vault_path": vault_path or "",
         "category": project.category or "web",
         "tech_stack": list(project.tech_stack or []),
         "display_order": int(project.display_order or 0),
@@ -477,7 +514,11 @@ async def api_list_projects(db: AsyncSession = Depends(get_db)):
     )
     projects = list(res.scalars().all())
     repo_map = await _load_repo_url_map(db)
-    serialized = [_serialize_project(p, repo_url=repo_map.get(p.id)) for p in projects]
+    vault_map = await _load_vault_path_map(db)
+    serialized = [
+        _serialize_project(p, repo_url=repo_map.get(p.id), vault_path=vault_map.get(p.id))
+        for p in projects
+    ]
     return {"status": "success", "projects": serialized, "count": len(serialized)}
 
 
@@ -508,6 +549,13 @@ async def api_create_project(
         if payload.repo_url
         else None
     )
+    from v2.backend.services.vault_workspace import validate_workspace_link_value
+
+    safe_vault_path = (
+        await asyncio.to_thread(validate_workspace_link_value, payload.vault_path)
+        if payload.vault_path
+        else None
+    )
 
     tech_stack = _normalize_tech_stack(payload.tech_stack)
     category = (payload.category or "web").strip() or "web"
@@ -534,10 +582,14 @@ async def api_create_project(
 
     if safe_repo_url:
         await _set_repo_url_entry(db, proj_id, safe_repo_url)
+    if safe_vault_path:
+        await _set_vault_path_entry(db, proj_id, safe_vault_path)
 
     return {
         "status": "success",
-        "project": _serialize_project(project, repo_url=safe_repo_url),
+        "project": _serialize_project(
+            project, repo_url=safe_repo_url, vault_path=safe_vault_path
+        ),
     }
 
 
@@ -590,6 +642,18 @@ async def api_update_project(
         )
         await _set_repo_url_entry(db, project_id, repo_url)
 
+    vault_map = await _load_vault_path_map(db)
+    vault_path = vault_map.get(project_id)
+    if "vault_path" in updates:
+        from v2.backend.services.vault_workspace import validate_workspace_link_value
+
+        vault_path = (
+            await asyncio.to_thread(validate_workspace_link_value, updates["vault_path"])
+            if updates["vault_path"]
+            else None
+        )
+        await _set_vault_path_entry(db, project_id, vault_path)
+
     if "description" in updates and updates["description"] is not None:
         project.description = str(updates["description"]).strip()
     if "category" in updates and updates["category"] is not None:
@@ -607,7 +671,7 @@ async def api_update_project(
 
     return {
         "status": "success",
-        "project": _serialize_project(project, repo_url=repo_url),
+        "project": _serialize_project(project, repo_url=repo_url, vault_path=vault_path),
     }
 
 
@@ -626,6 +690,9 @@ async def api_delete_project(
     repo_map = await _load_repo_url_map(db)
     if project_id in repo_map:
         await _set_repo_url_entry(db, project_id, None)
+    vault_map = await _load_vault_path_map(db)
+    if project_id in vault_map:
+        await _set_vault_path_entry(db, project_id, None)
 
     return {"status": "success", "deleted": project_id}
 

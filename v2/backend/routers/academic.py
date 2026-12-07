@@ -28,11 +28,28 @@ from v2.backend.services.config import (
     update_deadline,
     upsert_course,
 )
-from v2.backend.services.db import db_get_ritual_status, db_save_ritual_status
-from v2.backend.services.gamification import VALID_RITUAL_ITEMS
+from v2.backend.services.habits import (
+    get_habit_status,
+    get_milestones,
+    save_milestones,
+    set_active_habit_mode,
+    toggle_habit_item,
+    update_mode_habits,
+)
+from v2.backend.services.rules import (
+    get_course_aliases,
+    get_email_triage_rules,
+    reset_rules_to_defaults,
+    save_course_aliases,
+    save_email_triage_rules,
+)
 from v2.backend.services.schedule_sync import (
     deterministic_event_id,
     upsert_timetable_event_from_due,
+)
+from v2.backend.services.vault_workspace import (
+    attach_course_vault_paths,
+    set_course_vault_path,
 )
 
 router = APIRouter(tags=["academic"])
@@ -62,11 +79,13 @@ class CoursePayload(BaseModel):
     code: str
     name: str
     url: str = ""
+    vault_path: Optional[str] = None
 
 
 class CoursePatchPayload(BaseModel):
     name: Optional[str] = None
     url: Optional[str] = None
+    vault_path: Optional[str] = None
 
 
 class DeadlineCreatePayload(BaseModel):
@@ -92,9 +111,50 @@ class DeadlineUpdatePayload(BaseModel):
     completed: Optional[bool] = None
 
 
+SEMESTER_2_2_COURSES = [
+    {
+        "code": "BEE-102",
+        "name": "Introduction to Computational Biology",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["bee", "compbio", "computational biology"],
+    },
+    {
+        "code": "CSC-202",
+        "name": "Theory of Computation",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["toc", "automata"],
+    },
+    {
+        "code": "CSC-204",
+        "name": "Operating Systems",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["os", "opsys"],
+    },
+    {
+        "code": "CSC-206",
+        "name": "Software Engineering",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["se", "softeng"],
+    },
+    {
+        "code": "DAI-101",
+        "name": "Data Science",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["dai", "ds", "data science"],
+    },
+    {
+        "code": "MAO-101",
+        "name": "Optimization Techniques",
+        "url": "https://drive.google.com/drive/folders/11q1soB97Frs9RTz9HL_16i319-vIKink",
+        "aliases": ["mao", "opt", "optimization"],
+    },
+]
+
+
 @router.get("/api/v2/courses")
 async def api_get_courses():
-    courses = await asyncio.to_thread(load_courses)
+    raw_courses = await asyncio.to_thread(load_courses)
+    courses = await asyncio.to_thread(attach_course_vault_paths, raw_courses)
     return {"status": "success", "courses": courses}
 
 
@@ -106,8 +166,59 @@ async def api_save_course(payload: CoursePayload):
     if not code or not name:
         raise HTTPException(status_code=400, detail="Course code and name are required")
     await asyncio.to_thread(upsert_course, code, name, safe_url)
-    courses = await asyncio.to_thread(load_courses)
+    if payload.vault_path is not None:
+        await asyncio.to_thread(set_course_vault_path, code, payload.vault_path)
+    raw_courses = await asyncio.to_thread(load_courses)
+    courses = await asyncio.to_thread(attach_course_vault_paths, raw_courses)
     return {"status": "success", "courses": courses}
+
+
+@router.post("/api/v2/courses/import-semester-2-2")
+async def api_import_semester_2_2():
+    """Import Semester 2.2 courses (Class Work/2.2, starting Jan 7) + shorthand aliases."""
+    from pathlib import Path
+    from v2.backend.core.storage import vault_supervisor
+
+    existing = await asyncio.to_thread(load_courses)
+    tier = await vault_supervisor.check_tier_health()
+    active_dir = vault_supervisor.get_active_read_dir(tier)
+
+    added: list[str] = []
+    aliases = await asyncio.to_thread(get_course_aliases)
+    for item in SEMESTER_2_2_COURSES:
+        code = item["code"]
+        prev = existing.get(code, {})
+        url = (prev.get("url") if isinstance(prev, dict) else "") or item["url"]
+        await asyncio.to_thread(upsert_course, code, item["name"], url)
+        if code not in existing:
+            added.append(code)
+        aliases[code] = sorted(
+            {
+                a.strip().lower()
+                for a in ([*(aliases.get(code) or []), *item["aliases"]])
+                if str(a).strip()
+            }
+        )
+        # Auto-link matching local Vault folder if present (e.g., Class Work/2.2/CSC-204* or 2.2/CSC-204*)
+        for parent_rel in ("Class Work/2.2", "2.2", "Courses"):
+            parent_dir = active_dir / parent_rel
+            if parent_dir.is_dir():
+                for child in parent_dir.iterdir():
+                    if child.is_dir() and child.name.upper().startswith(code.upper()):
+                        rel_link = f"{parent_rel}/{child.name}"
+                        await asyncio.to_thread(set_course_vault_path, code, rel_link)
+                        break
+
+    await asyncio.to_thread(save_course_aliases, aliases)
+    raw_courses = await asyncio.to_thread(load_courses)
+    courses = await asyncio.to_thread(attach_course_vault_paths, raw_courses)
+    return {
+        "status": "success",
+        "added": added,
+        "count": len(SEMESTER_2_2_COURSES),
+        "courses": courses,
+        "aliases": aliases,
+    }
 
 
 @router.patch("/api/v2/courses/{code}")
@@ -123,8 +234,15 @@ async def api_update_course(code: str, payload: CoursePatchPayload):
     raw_url = payload.url if payload.url is not None else existing.get("url", "")
     safe_url = _validate_safe_course_url(raw_url)
     course = await asyncio.to_thread(upsert_course, code, name, safe_url)
-    updated_courses = await asyncio.to_thread(load_courses)
-    return {"status": "success", "course": course, "courses": updated_courses}
+    if payload.vault_path is not None:
+        await asyncio.to_thread(set_course_vault_path, code, payload.vault_path)
+    raw_updated = await asyncio.to_thread(load_courses)
+    updated_courses = await asyncio.to_thread(attach_course_vault_paths, raw_updated)
+    return {
+        "status": "success",
+        "course": updated_courses.get(code, course),
+        "courses": updated_courses,
+    }
 
 
 @router.delete("/api/v2/courses/{code}")
@@ -132,6 +250,7 @@ async def api_delete_course(code: str):
     ok = await asyncio.to_thread(delete_course, code)
     if not ok:
         raise HTTPException(status_code=404, detail="Course not found or delete failed")
+    await asyncio.to_thread(set_course_vault_path, code, None)
     return {"status": "success"}
 
 
@@ -265,32 +384,124 @@ class RitualTogglePayload(BaseModel):
     date: Optional[str] = None
 
 
+class HabitModePayload(BaseModel):
+    mode_id: str
+
+
+class HabitItemsPayload(BaseModel):
+    mode_id: str
+    mode_name: Optional[str] = None
+    description: Optional[str] = None
+    items: list[Dict[str, Any]]
+
+
+class MilestonesPayload(BaseModel):
+    milestones: list[Dict[str, Any]]
+
+
+class CourseAliasesPayload(BaseModel):
+    aliases: Dict[str, str]
+
+
+class EmailTriageRulesPayload(BaseModel):
+    event_keywords: Optional[list[str]] = None
+    noise_triggers: Optional[list[str]] = None
+    noise_sender_domains: Optional[list[str]] = None
+    category_rules: Optional[Dict[str, list[str]]] = None
+
+
+class RulesResetPayload(BaseModel):
+    target: str = "all"
+
+
 @router.get("/api/v2/ritual")
 async def api_get_ritual(date: Optional[str] = None):
-    status = await asyncio.to_thread(db_get_ritual_status, date)
+    status = await asyncio.to_thread(get_habit_status, date)
     return {"status": "success", "data": status}
 
 
 @router.post("/api/v2/ritual/toggle")
 async def api_toggle_ritual(payload: RitualTogglePayload):
-    item = (payload.item or "").strip().lower()
-    if item not in VALID_RITUAL_ITEMS:
+    ok, res = await asyncio.to_thread(toggle_habit_item, payload.item, payload.date)
+    if not ok:
         raise HTTPException(
             status_code=422,
-            detail=f"Invalid ritual item {payload.item!r}; expected one of {sorted(VALID_RITUAL_ITEMS)}",
+            detail=res.get("detail", f"Invalid habit item {payload.item!r}"),
         )
+    return {"status": "success", "data": res}
 
-    status = await asyncio.to_thread(db_get_ritual_status, payload.date)
-    commitments: Dict[str, Any] = status.get("commitments") or {}
-    current_val = bool(commitments.get(item, False))
-    new_val = not current_val
 
-    updated = await asyncio.to_thread(
-        db_save_ritual_status,
-        target_date=payload.date,
-        math=new_val if item == "math" else bool(commitments.get("math", False)),
-        prob=new_val if item == "prob" else bool(commitments.get("prob", False)),
-        cp=new_val if item == "cp" else bool(commitments.get("cp", False)),
-        course=new_val if item == "course" else bool(commitments.get("course", False)),
-    )
+@router.get("/api/v2/habits")
+async def api_get_habits(date: Optional[str] = None):
+    status = await asyncio.to_thread(get_habit_status, date)
+    milestones = await asyncio.to_thread(get_milestones)
+    return {"status": "success", "data": status, "milestones": milestones}
+
+
+@router.put("/api/v2/habits/mode")
+async def api_set_habit_mode(payload: HabitModePayload):
+    try:
+        updated = await asyncio.to_thread(set_active_habit_mode, payload.mode_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"status": "success", "data": updated}
+
+
+@router.put("/api/v2/habits/items")
+async def api_update_habit_items(payload: HabitItemsPayload):
+    try:
+        updated = await asyncio.to_thread(
+            update_mode_habits,
+            payload.mode_id,
+            payload.items,
+            mode_name=payload.mode_name,
+            description=payload.description,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "success", "data": updated}
+
+
+@router.get("/api/v2/milestones")
+async def api_get_milestones():
+    items = await asyncio.to_thread(get_milestones)
+    return {"status": "success", "milestones": items}
+
+
+@router.put("/api/v2/milestones")
+async def api_put_milestones(payload: MilestonesPayload):
+    try:
+        saved = await asyncio.to_thread(save_milestones, payload.milestones)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "success", "milestones": saved}
+
+
+@router.get("/api/v2/rules")
+async def api_get_rules():
+    aliases = await asyncio.to_thread(get_course_aliases)
+    triage = await asyncio.to_thread(get_email_triage_rules)
+    return {"status": "success", "course_aliases": aliases, "email_triage_rules": triage}
+
+
+@router.put("/api/v2/rules/course-aliases")
+async def api_put_course_aliases(payload: CourseAliasesPayload):
+    try:
+        saved = await asyncio.to_thread(save_course_aliases, payload.aliases)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"status": "success", "course_aliases": saved}
+
+
+@router.put("/api/v2/rules/email-triage")
+async def api_put_email_triage(payload: EmailTriageRulesPayload):
+    body = payload.model_dump(exclude_none=True)
+    saved = await asyncio.to_thread(save_email_triage_rules, body)
+    return {"status": "success", "email_triage_rules": saved}
+
+
+@router.post("/api/v2/rules/reset")
+async def api_reset_rules(payload: Optional[RulesResetPayload] = None):
+    target = payload.target if payload else "all"
+    res = await asyncio.to_thread(reset_rules_to_defaults, target)
+    return {"status": "success", **res}

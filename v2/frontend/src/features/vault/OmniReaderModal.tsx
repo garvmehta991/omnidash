@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { keyRegistry } from '../../core/keyregistry';
 import { apiFetch, loadLocalVendorScript } from '../../lib/api';
-import { Button } from '../../components/ui/Primitives';
+import { Button, WorkspaceSkeleton } from '../../components/ui/Primitives';
 
 interface VaultFilePayload {
   path: string;
@@ -104,11 +104,13 @@ function parseCsvRows(text: string): string[][] {
 
 interface OmniReaderModalProps {
   filePath: string | null;
+  workspaceRoot?: string | null;
   onClose: () => void;
 }
 
 export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
   filePath,
+  workspaceRoot,
   onClose,
 }) => {
   const [data, setData] = useState<VaultFilePayload | null>(null);
@@ -160,9 +162,11 @@ export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
     setPdfPage(1);
     setPdfPages(0);
 
-    apiFetch<VaultFilePayload>(
-      `/api/v2/vault/file?path=${encodeURIComponent(filePath)}`
-    )
+    const endpoint = workspaceRoot
+      ? `/api/v2/vault/workspace-file?root=${encodeURIComponent(workspaceRoot)}&rel=${encodeURIComponent(filePath)}`
+      : `/api/v2/vault/file?path=${encodeURIComponent(filePath)}`;
+
+    apiFetch<VaultFilePayload>(endpoint)
       .then((res) => {
         if (!cancelled) setData(res);
       })
@@ -176,7 +180,7 @@ export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [filePath]);
+  }, [filePath, workspaceRoot]);
 
   const ext = (data?.ext || filePath?.split('.').pop() || '').toLowerCase();
   const isMarkdown = ext === 'md' || ext === 'markdown';
@@ -218,7 +222,9 @@ export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
   }, [data, isCode, isMarkdown, isPdf]);
 
   const rawUrl = useMemo(() => {
-    if (data?.raw_url && data.raw_url.startsWith('/vault/')) return data.raw_url;
+    if (data?.raw_url && (data.raw_url.startsWith('/vault/') || data.raw_url.startsWith('/api/v2/vault/'))) {
+      return data.raw_url;
+    }
     if (filePath) return `/vault/${filePath.replace(/^\/+/, '')}`;
     return '';
   }, [data, filePath]);
@@ -390,7 +396,7 @@ export const OmniReaderModal: React.FC<OmniReaderModalProps> = ({
 
         {/* Viewer Body */}
         <div className="flex-1 overflow-auto p-6 bg-[var(--bg)]">
-          {loading && <div className="py-12 text-center text-sm text-[var(--text-dim)]">Loading file…</div>}
+          {loading && <WorkspaceSkeleton label="Loading file…" rows={5} />}
           {error && <div className="py-12 text-center text-sm text-[var(--danger)]">{error}</div>}
 
           {!loading && !error && data && (

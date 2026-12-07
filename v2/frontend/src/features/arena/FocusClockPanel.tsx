@@ -2,16 +2,18 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Flag,
+  Link2,
   Pause,
   Play,
   Plus,
   RotateCcw,
   Save,
   Trash2,
+  X,
 } from 'lucide-react';
 import { globalTimer, TimerMode, TimerState } from '../../core/timer_lock';
 import { keyRegistry } from '../../core/keyregistry';
-import { apiFetch, emitRitualUpdated } from '../../lib/api';
+import { apiFetch, emitRitualUpdated, emitSessionSaved } from '../../lib/api';
 import { CourseMap, GamificationSnapshot } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, Card, EmptyState, Input, Select } from '../../components/ui/Primitives';
@@ -77,6 +79,7 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
   const [period, setPeriod] = useState<HistoryPeriod>('day');
   const [sessions, setSessions] = useState<TimerSessionItem[]>([]);
   const [saving, setSaving] = useState(false);
+  const [completeLinkedTask, setCompleteLinkedTask] = useState(false);
 
   const [customOpen, setCustomOpen] = useState(false);
   const [customMins, setCustomMins] = useState('30');
@@ -171,10 +174,17 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
         studyMode === 'class_study' && selectedCourse
           ? `${selectedCourse} Study`
           : timerState.label || 'Focus Session';
+      const resolvedCourseCode =
+        studyMode === 'class_study' && selectedCourse
+          ? selectedCourse
+          : timerState.courseCode && courses[timerState.courseCode]
+            ? timerState.courseCode
+            : null;
 
       const res = await apiFetch<{
         xp_awarded?: number;
         ritual_updated?: boolean;
+        task_completed?: boolean;
         gamification?: GamificationSnapshot;
       }>('/api/v2/timer/sessions', {
         method: 'POST',
@@ -182,15 +192,25 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
           label: labelVal,
           duration_ms: durMs,
           mode: modeVal,
-          course_code: studyMode === 'class_study' && selectedCourse ? selectedCourse : null,
+          course_code: resolvedCourseCode,
           ritual_category: studyMode === 'class_study' ? 'course' : undefined,
+          task_id: timerState.taskId || null,
+          complete_task: Boolean(timerState.taskId && completeLinkedTask),
           laps: laps.map((l) => ({ idx: l.idx, elapsed_ms: l.elapsed_ms })),
         }),
       });
       if (res.gamification) onGamificationUpdate(res.gamification);
       if (res.ritual_updated) emitRitualUpdated();
-      showToast(`Saved session (+${res.xp_awarded || 0} XP)`, 'success');
+      emitSessionSaved();
+      showToast(
+        res.task_completed
+          ? `Saved session (+${res.xp_awarded || 0} XP) & completed task`
+          : `Saved session (+${res.xp_awarded || 0} XP)`,
+        'success'
+      );
       setLaps([]);
+      setCompleteLinkedTask(false);
+      globalTimer.clearTaskContext();
       globalTimer.reset(
         studyMode === 'stopwatch' ? 0 : timerState.totalSeconds,
         studyMode === 'stopwatch' ? 'stopwatch' : 'countdown'
@@ -293,6 +313,36 @@ export const FocusClockPanel: React.FC<FocusClockPanelProps> = ({
 
         {/* Giant Crisp Clock Readout */}
         <div className="w-full max-w-md text-center space-y-4">
+          {timerState.taskId && (
+            <div className="mx-auto flex flex-wrap items-center justify-center gap-2 rounded-lg border border-[var(--sec-border)] bg-[var(--sec-soft)] px-3 py-1.5 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--sec-text-accent)] min-w-0">
+                <Link2 className="h-3.5 w-3.5 shrink-0" />
+                <span className="truncate max-w-[220px]">{timerState.label}</span>
+              </span>
+              <label className="inline-flex items-center gap-1 text-[11px] text-[var(--text-muted)] cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={completeLinkedTask}
+                  onChange={(e) => setCompleteLinkedTask(e.target.checked)}
+                  className="accent-[var(--sec-accent)]"
+                />
+                <span>Done on save</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompleteLinkedTask(false);
+                  globalTimer.clearTaskContext();
+                }}
+                className="rounded p-0.5 text-[var(--text-dim)] hover:text-[var(--text)] cursor-pointer"
+                title="Unlink task"
+                aria-label="Unlink task"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
           <div className="text-6xl sm:text-7xl font-semibold font-time tabular tracking-tight text-[var(--text)]">
             {timerState.mode === 'stopwatch'
               ? formatClock(timerState.elapsedSeconds)

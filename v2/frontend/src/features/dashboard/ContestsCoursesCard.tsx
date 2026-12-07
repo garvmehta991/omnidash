@@ -3,6 +3,8 @@ import {
   BookOpen,
   CalendarPlus,
   ExternalLink,
+  FolderOpen,
+  GraduationCap,
   Plus,
   RefreshCw,
   Trash2,
@@ -13,6 +15,7 @@ import { ContestItem, CourseMap } from '../../lib/types';
 import { Modal } from '../../components/ui/Modal';
 import { Badge, Button, EmptyState, Input } from '../../components/ui/Primitives';
 import { useToast } from '../../components/ui/Toast';
+import { WorkspacePreviewModal } from '../vault/WorkspacePreviewModal';
 
 type PlatformFilter = 'all' | 'codeforces' | 'codechef' | 'atcoder';
 
@@ -55,7 +58,15 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
   const [newCode, setNewCode] = useState('');
   const [newName, setNewName] = useState('');
   const [newUrl, setNewUrl] = useState('');
+  const [newVaultPath, setNewVaultPath] = useState('');
   const [savingCourse, setSavingCourse] = useState(false);
+  const [importingSem22, setImportingSem22] = useState(false);
+  const [workspaceCourse, setWorkspaceCourse] = useState<{
+    code: string;
+    name: string;
+    url: string;
+    vaultPath: string;
+  } | null>(null);
 
   const filteredContests = useMemo(() => {
     if (filter === 'all') return contests;
@@ -111,17 +122,38 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
           code: newCode.trim().toUpperCase(),
           name: newName.trim(),
           url: newUrl.trim(),
+          vault_path: newVaultPath.trim() || undefined,
         }),
       });
       setNewCode('');
       setNewName('');
       setNewUrl('');
+      setNewVaultPath('');
       showToast('Course saved', 'success');
       await onRefresh();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save course', 'error');
     } finally {
       setSavingCourse(false);
+    }
+  };
+
+  const handleImportSemester22 = async () => {
+    setImportingSem22(true);
+    try {
+      const res = await apiFetch<{ added?: string[]; count?: number }>(
+        '/api/v2/courses/import-semester-2-2',
+        { method: 'POST' }
+      );
+      showToast(
+        `Semester 2.2 synced (${res.count ?? 6} courses, ${(res.added || []).length} newly added)`,
+        'success'
+      );
+      await onRefresh();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Semester 2.2 import failed', 'error');
+    } finally {
+      setImportingSem22(false);
     }
   };
 
@@ -143,18 +175,23 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
       <div>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1 rounded-full bg-[var(--bg)] p-0.5 border border-[var(--line)]">
-            {(['all', 'codeforces', 'codechef', 'atcoder'] as const).map((p) => (
+            {([
+              { id: 'all', label: 'All' },
+              { id: 'codeforces', label: 'Codeforces' },
+              { id: 'codechef', label: 'CodeChef' },
+              { id: 'atcoder', label: 'AtCoder' },
+            ] as const).map((p) => (
               <button
-                key={p}
+                key={p.id}
                 type="button"
-                onClick={() => setFilter(p)}
-                className={`rounded-full px-2.5 py-1 text-xs font-medium capitalize cursor-pointer transition-colors ${
-                  filter === p
+                onClick={() => setFilter(p.id)}
+                className={`rounded-full px-2.5 py-1 text-xs font-medium cursor-pointer transition-colors ${
+                  filter === p.id
                     ? 'bg-[var(--sec-soft)] text-[var(--sec-text-accent)]'
                     : 'text-[var(--text-dim)] hover:text-[var(--text)]'
                 }`}
               >
-                {p === 'all' ? 'All' : p}
+                {p.label}
               </button>
             ))}
           </div>
@@ -222,43 +259,91 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
 
       {/* Courses Section */}
       <div className="pt-4 border-t border-[var(--line)]">
-        <div className="mb-2.5 flex items-center justify-between">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--text-dim)]">
             <BookOpen className="h-3.5 w-3.5" />
             Courses ({Object.keys(courses).length})
           </div>
-          <Button variant="ghost" size="sm" onClick={() => setCoursesModalOpen(true)}>
-            Manage
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="tonal"
+              size="sm"
+              onClick={handleImportSemester22}
+              disabled={importingSem22}
+              title="Import Class Work/2.2 Semester Courses (Jan 7)"
+            >
+              <GraduationCap className="h-3.5 w-3.5" />
+              {importingSem22 ? 'Loading…' : 'Sem 2.2'}
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setCoursesModalOpen(true)}>
+              Manage
+            </Button>
+          </div>
         </div>
 
         <div className="flex flex-wrap gap-2">
-          {Object.entries(courses).map(([code, info]) =>
-            isSafeLinkUrl(info.url) ? (
-              <a
-                key={code}
-                href={info.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                title={info.name}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] border border-[var(--line)] hover:border-[var(--sec-border)] px-3 py-1.5 text-xs text-[var(--text)] transition-colors"
+          {Object.entries(courses).map(([code, info]) => (
+            <div
+              key={code}
+              className="inline-flex items-center gap-1 rounded-full bg-[var(--surface-2)] border border-[var(--line)] hover:border-[var(--sec-border)] pl-3 pr-1.5 py-1 text-xs text-[var(--text)] transition-colors shadow-[var(--shadow-tile)]"
+            >
+              <button
+                type="button"
+                onClick={() =>
+                  setWorkspaceCourse({
+                    code,
+                    name: info.name,
+                    url: info.url || '',
+                    vaultPath: info.vault_path || '',
+                  })
+                }
+                title={`Open ${code} notes & TODOs${info.vault_path ? ` (${info.vault_path})` : ''}`}
+                className="inline-flex items-center gap-1.5 text-left cursor-pointer"
               >
-                <span className="font-mono font-semibold text-[var(--sec-text-accent)]">{code}</span>
-                <span className="max-w-[140px] truncate text-[var(--text-muted)]">{info.name}</span>
-              </a>
-            ) : (
-              <span
-                key={code}
-                title={info.name}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[var(--bg)] border border-[var(--line)] px-3 py-1.5 text-xs"
-              >
-                <span className="font-mono font-semibold text-[var(--sec-text-accent)]">{code}</span>
-                <span className="max-w-[140px] truncate text-[var(--text-muted)]">{info.name}</span>
-              </span>
-            )
-          )}
+                <FolderOpen
+                  className={`h-3 w-3 shrink-0 ${
+                    info.vault_path ? 'text-[var(--ok)]' : 'text-[var(--text-dim)]'
+                  }`}
+                />
+                <span className="font-semibold text-[var(--sec-text-accent)]">{code}</span>
+                <span className="max-w-[130px] truncate text-[var(--text-muted)]">{info.name}</span>
+              </button>
+              {isSafeLinkUrl(info.url) && (
+                <a
+                  href={info.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full p-1 text-[var(--text-dim)] hover:bg-[var(--surface-2)] hover:text-[var(--text)]"
+                  title="Open external link"
+                >
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              )}
+            </div>
+          ))}
         </div>
       </div>
+
+      {/* Workspace Modal for Course */}
+      <WorkspacePreviewModal
+        isOpen={Boolean(workspaceCourse)}
+        onClose={() => setWorkspaceCourse(null)}
+        title={workspaceCourse ? `${workspaceCourse.code} · ${workspaceCourse.name}` : 'Course Workspace'}
+        subtitle="Linked Vault / Drive Sync folder notes, TODO checkboxes & course files"
+        courseCode={workspaceCourse?.code}
+        initialVaultPath={workspaceCourse?.vaultPath || ''}
+        externalUrl={workspaceCourse?.url}
+        onSaveVaultPath={async (nextPath) => {
+          if (!workspaceCourse) return;
+          await apiFetch(`/api/v2/courses/${encodeURIComponent(workspaceCourse.code)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ vault_path: nextPath }),
+          });
+          setWorkspaceCourse((prev) => (prev ? { ...prev, vaultPath: nextPath } : prev));
+          await onRefresh();
+        }}
+        onTasksUpdated={onRefresh}
+      />
 
       {/* Course Manager Modal */}
       <Modal
@@ -285,6 +370,11 @@ export const ContestsCoursesCard: React.FC<ContestsCoursesCardProps> = ({
                 required
               />
             </div>
+            <Input
+              value={newVaultPath}
+              onChange={(e) => setNewVaultPath(e.target.value)}
+              placeholder="Vault / Local Folder (optional, e.g. Class Work/2.2/CSC-204)"
+            />
             <div className="flex gap-2">
               <Input
                 value={newUrl}

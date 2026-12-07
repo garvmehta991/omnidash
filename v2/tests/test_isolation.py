@@ -116,12 +116,18 @@ def test_typing_stats_write_never_touches_seed_stats(tmp_path, monkeypatch):
     v2_data = tmp_path / "typing_iso_data"
     monkeypatch.setenv("OMNIDASH_V2_DATA_DIR", str(v2_data))
 
+    from v2.backend.services.db import db_get_app_state
+
     saved = save_typing_stats({"runs": 99, "bestWpm": 142, "completedIds": ["binpow"]})
     assert saved["runs"] == 99
     assert load_typing_stats()["bestWpm"] == 142
 
-    expected_file = v2_data / "runtime" / "typing" / "stats.json"
-    assert expected_file.is_file()
+    pg_stats = db_get_app_state("typing_stats", default={})
+    assert pg_stats.get("runs") == 99
+    assert pg_stats.get("bestWpm") == 142
+
+    legacy_file = v2_data / "runtime" / "typing" / "stats.json"
+    assert not legacy_file.exists()
 
     if before_bytes is not None:
         assert seed_stats.read_bytes() == before_bytes

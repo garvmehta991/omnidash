@@ -1,6 +1,6 @@
 import React from 'react';
 import { Modal } from '../ui/Modal';
-import { Button } from '../ui/Primitives';
+import { Button, Kbd } from '../ui/Primitives';
 
 interface ShortcutsModalProps {
   isOpen: boolean;
@@ -85,9 +85,7 @@ export const ShortcutsModal: React.FC<ShortcutsModalProps> = ({
                   className="flex items-center justify-between px-4 py-2.5 text-sm"
                 >
                   <span className="text-[var(--text)]">{item.label}</span>
-                  <kbd className="rounded-md bg-[var(--surface-2)] border border-[var(--line-hi)] px-2 py-0.5 text-xs font-mono text-[var(--text-muted)]">
-                    {item.keys}
-                  </kbd>
+                  <Kbd className="px-2 py-1 text-xs">{item.keys}</Kbd>
                 </div>
               ))}
             </div>
